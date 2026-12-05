@@ -119,5 +119,8 @@ jobs:
           test -f dist/Sobreiro.exe || { echo "dist/Sobreiro.exe is missing"; exit 1; }
           prerelease=()
           case "$VERSION" in *-*) prerelease=(--prerelease) ;; esac
+          # The hash in the notes, so a download can be checked without the API.
+          hash="$(sha256sum dist/Sobreiro.exe | cut -d' ' -f1)"
+          notes="$(printf 'SHA-256 of Sobreiro.exe: `%s`\n\nTo check a download in PowerShell: `(Get-FileHash Sobreiro.exe).Hash` shows the same hash, in capitals.' "$hash")"
           gh release create "$TAG" dist/Sobreiro.exe --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --generate-notes --title "Sobreiro $VERSION" "${prerelease[@]}"
+            --notes "$notes" --generate-notes --title "Sobreiro $VERSION" "${prerelease[@]}"
