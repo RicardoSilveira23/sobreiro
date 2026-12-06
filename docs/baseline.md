@@ -64,8 +64,8 @@ taskbar and wholly inside it. Nothing in the app is switched on for the measurem
 same tool can time any shell that draws a pill there. The tool and its tests are in
 `tools/baseline`; `scripts/baseline.ps1` runs it after `cargo build --release --locked`.
 
-The rows below were measured on one PC: Ryzen 7 7700X, 32 GB, Windows 11 Pro 26200, a
-2560 × 1440 display at 100%. Figures from another PC are not comparable with them.
+The rows below were measured on one desktop PC running Windows 11, with a 2560 × 1440 display
+at 100%. Figures from another PC are not comparable with them.
 
 ## Releases
 

@@ -2,8 +2,8 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "sobreiro",
   "compatibility_date": "2026-10-15",
-  // Staging: the workers.dev address and each pull request's preview URL, all behind a GitHub
-  // login (Cloudflare Access). See .github/workflows/site.yml.
+  // Staging: the workers.dev address and each pull request's preview URL, not public.
+  // See .github/workflows/site.yml.
   "workers_dev": true,
   "preview_urls": true,
   // The public address, as a custom domain: deploying creates its DNS record and certificate.
