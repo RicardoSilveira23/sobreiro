@@ -336,28 +336,10 @@ little script, with no build step, in its own look. Design: [design.md](design.m
 - `.github/workflows/site.yml` runs the tests and the site check (`scripts/check-site.mjs`), then a `wrangler` dry
   run, on pull requests and pushes that touch it.
 - Deploys: a Cloudflare Worker serving `site/` as it is.
-  Each push to `main` goes to the public address, and to staging at `sobreiro.<host>`; each
-  pull request gets `pr-<number>-sobreiro.<host>` (its `preview` deployment carries no link).
-  `<host>` is the repository secret `WORKERS_SUBDOMAIN`, and the account id is the repository
-  secret `CLOUDFLARE_ACCOUNT_ID`. Staging and previews are behind the GitHub login (Cloudflare
-  Access), so a pull request's preview is the check before anything goes public.
-  `scripts/smoke.mjs` checks each one; a failed check on `main` rolls the deploy back. It stays
-  off until the repository variable `DEPLOY` is `true`. The Access application covers
-  everything under `<host>`, so a new Worker needs no Access change, and the custom domain is
-  outside it. To switch it on, once:
-  1. A Cloudflare API token for this repo alone, `sobreiro-ci`
-     (dash.cloudflare.com/profile/api-tokens): Workers Scripts Edit and Account Settings Read on
-     the account, User Details Read and Memberships Read, Zone, Workers
-     Routes, Edit on the `ricardosilveira.dev` zone only, no IP filter. Then
-     `gh secret set CLOUDFLARE_API_TOKEN`.
-  2. `gh secret set CLOUDFLARE_ACCOUNT_ID` (wrangler reads it from the environment; it is not
-     in the repository) and `gh secret set WORKERS_SUBDOMAIN` (the account's workers.dev host,
-     `<name>.workers.dev`, in lower case).
-  3. `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`: an Access service token for CI.
-  4. The first deploy creates the `sobreiro` Worker, and previews only work once it exists:
-     `npm ci`, then `npx wrangler deploy` once, with `CLOUDFLARE_ACCOUNT_ID` in the
-     environment.
-  5. `gh variable set DEPLOY --body true`.
+  Each push to `main` goes to the public address; staging and each pull request's preview are
+  private, so a pull request's preview is the check before anything goes public.
+  `scripts/smoke.mjs` checks each one; a failed check on `main` rolls the deploy back. Deploys
+  stay off until the repository variable `DEPLOY` is `true`.
 - The pictures are rendered by the app itself: `scripts/media.ps1` runs `Sobreiro.exe --media`,
   encodes them into `media/`, bakes the README hero and copies the site's picks
   (`media/picks.json`). The taskbar under the hero is one real capture

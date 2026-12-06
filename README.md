@@ -251,8 +251,8 @@ branch `1.x`, which holds its C# source.
 The site is plain HTML and CSS in `site/`, with no build step. Preview it with
 `python -m http.server` from `site/`, or with `npm ci` then `npm run dev` to serve it as
 Cloudflare does, and check it with `npm run check`. A Cloudflare Worker serves it: `main` at
-<https://sobreiro.ricardosilveira.dev>, and a staging copy and each pull request's preview
-behind a GitHub login. [docs/plan.md](docs/plan.md) has the setup.
+<https://sobreiro.ricardosilveira.dev>, with a staging copy and each pull request's preview
+kept private.
 
 ## Layout
 

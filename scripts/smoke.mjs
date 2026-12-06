@@ -4,9 +4,8 @@
 //   npm run smoke                          the public address, from wrangler.jsonc
 //   npm run smoke -- http://localhost:8787 (npm run dev)
 //
-// The public address needs no login. Staging (workers.dev and each pull request's preview) is
-// behind a GitHub login: CI gets through with a Cloudflare Access service token, from
-// CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET; without them, every page there is the login.
+// The public address is open. Staging (workers.dev and each pull request's preview) is not:
+// CI reaches it with credentials from its environment, and without them it sees no pages.
 import { readdirSync } from "node:fs";
 import { siteAddress } from "./check-site.mjs";
 
