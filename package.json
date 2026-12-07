@@ -1,6 +1,7 @@
 {
   "name": "sobreiro-site",
   "private": true,
+  "engines": { "node": ">=26 <27" },
   "description": "Tools for the static site in site/: Cloudflare's wrangler for staging, and checks.",
   "scripts": {
     "check": "node --test scripts/check-site.test.mjs scripts/page.test.mjs scripts/manual.test.mjs scripts/comparison.test.mjs && node scripts/check-site.mjs",
@@ -9,6 +10,6 @@
     "dev": "wrangler dev"
   },
   "devDependencies": {
-    "wrangler": "^4.156.0"
+    "wrangler": "^4.171.1"
   }
 }
