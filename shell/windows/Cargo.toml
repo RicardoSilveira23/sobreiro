@@ -14,7 +14,7 @@ path = "src/main.rs"
 
 [dependencies]
 # The UI toolkit, pinned to one exact version: the pill's window leans on how this version makes
-# and shows a window (docs/shell-comparison.md, "B, for 2.0: the pill's three open questions").
+# and shows a window.
 # Drawn in software; none of the toolkit's unstable features.
 slint = { version = "=1.18.1", default-features = false, features = [
     "std",

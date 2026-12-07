@@ -68,6 +68,15 @@ and a timestamp are there.
    width.
 4. Stop the dev server.
 
+## Traps
+
+- Each new exe path starts in the tray's hidden overflow: launch live builds from one fixed
+  path, and click the icon from its rect (`Shell_NotifyIconGetRect`), not from guessed
+  coordinates.
+- A running 1.x pill takes the taskbar slot and 2.0's pill hides: quit 1.x first.
+- A copy of the workspace built with the same `CARGO_TARGET_DIR` overwrites this one's build:
+  give the copy its own. If a run looks wrong after a build elsewhere, touch `core/src/lib.rs`.
+
 ## Rules
 
 - Never print or store a token while verifying.

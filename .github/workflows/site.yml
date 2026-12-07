@@ -4,7 +4,7 @@
 # Production: main at https://sobreiro.ricardosilveira.dev, public, the Worker's custom domain
 # (wrangler.jsonc).
 # Staging: main also on the Worker's workers.dev address, and each PR at a preview URL of its
-# own, neither of them public. A PR's preview is the check before anything goes public.
+# own. A PR's preview is the check before anything goes public.
 #
 # Off until the repository variable DEPLOY is "true" and the secrets the jobs read are set.
 # Setting DEPLOY to anything else stops it.
@@ -54,7 +54,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
       - name: Tests
         run: node --test scripts/check-site.test.mjs scripts/page.test.mjs scripts/manual.test.mjs scripts/comparison.test.mjs
@@ -65,8 +65,8 @@ jobs:
       - name: The Worker uploads (size limits, config)
         run: npx wrangler deploy --dry-run
 
-  # main to the public address and staging. The token goes only to the steps that use it:
-  # `npm ci` runs packages' install scripts.
+  # main to the public address and staging. Installs run with `--ignore-scripts`, so no package
+  # code runs before the deploy step.
   deploy:
     needs: check
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY == 'true'
@@ -82,7 +82,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Deploy
         run: npx wrangler deploy --message "$GITHUB_SHA"
         env:
@@ -90,8 +90,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # wrangler prints the staging host in the log; it is passed only so the log masks it.
           WORKERS_SUBDOMAIN: ${{ secrets.WORKERS_SUBDOMAIN }}
-      # The public address needs no Access token. On the very first deploy its certificate can
-      # take a few minutes: if this fails then, re-run the job.
+      # On the very first deploy the public address's certificate can take a few minutes: if this
+      # fails then, re-run the job.
       - name: The site works
         id: smoke
         run: |
@@ -105,9 +105,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WORKERS_SUBDOMAIN: ${{ secrets.WORKERS_SUBDOMAIN }}
 
-  # Each pull request's site at its own preview URL, behind the same GitHub login as staging. It
-  # uploads a version without deploying it, so the public site is untouched. Forks and Dependabot
-  # get no secrets, so they have no preview.
+  # Each pull request's site at its own preview URL. It uploads a version without deploying it,
+  # so the public site is untouched.
   preview:
     needs: check
     if: >-
@@ -136,7 +135,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Upload the preview
         run: npx wrangler versions upload --preview-alias "pr-$PR" --message "PR $PR at $SHA"
         env:

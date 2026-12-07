@@ -1,6 +1,5 @@
 //! A window that is born owned by another window and is never activated, made without the
-//! toolkit's unstable window-attributes hook (docs/shell-comparison.md, "Owned by the taskbar and
-//! not activated").
+//! toolkit's unstable window-attributes hook.
 //!
 //! The toolkit only notes that a window is to be shown and makes it a turn of the event loop
 //! later, so there is no moment to reach it first. A `WH_CBT` hook on the UI thread takes the next

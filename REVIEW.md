@@ -16,3 +16,5 @@ diff: check only the items whose trigger matches. A bug that got past review add
 | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | Versions stay pinned, and a new dependency has a stated reason. |
 | `site/` | The change follows `docs/design.md`. |
 | Any text or new file | `npm run check:exposure` passes. |
+| Public text: docs, README, workflow comments | No word on how staging is protected, a token's permissions or the deploy's hosts. `docs/` keeps standing rules only: no dated log, rejected options or plan. |
+| `npm ci` or `npm install` in a workflow | It runs with `--ignore-scripts`, so no install script runs before a step that holds a secret. |
