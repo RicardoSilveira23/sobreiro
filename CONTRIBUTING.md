@@ -10,7 +10,7 @@ requests are open to collaborators only. You can still help:
 - **Fork it.** Sobreiro is free software under the [GPL-3.0-or-later](LICENSE), so you can
   change it however you like. Any copy you hand out, changed or not, keeps the same licence
   and comes with its source. [Building from source](README.md#building-from-source) has the
-  steps, and [the plan and its milestones](docs/plan.md) say where it is going.
+  steps, and [the architecture](docs/architecture.md) says how it is put together.
 
 Not every idea gets built, and a reply can take a few days.
 

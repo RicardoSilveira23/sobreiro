@@ -41,11 +41,9 @@ GitHub Copilot shows how many of your monthly AI credits you've used on github.c
 editors' Copilot menus. Claude Code shows its session and weekly limits when you ask for `/status`,
 or in the VS Code extension. Sobreiro keeps those numbers on the taskbar for whichever you use, or
 both: a small pill beside the clock and a tray icon for each, with a badge that says whether you're
-on track or when you'd run out at this pace. Inspired by
-[luisg0nc/claude-pill](https://github.com/luisg0nc/claude-pill), which does this for Hyprland on
-Linux. The Battery and Thermometer styles come from the dashboard in
-[MSpiechowicz/harness-useful-dashboard](https://github.com/MSpiechowicz/harness-useful-dashboard),
-which is worth a look on its own.
+on track or when you'd run out at this pace. Credit: the idea came from
+[luisg0nc/claude-pill](https://github.com/luisg0nc/claude-pill), and the Battery and Thermometer
+styles from [MSpiechowicz/harness-useful-dashboard](https://github.com/MSpiechowicz/harness-useful-dashboard).
 
 ## What it shows
 

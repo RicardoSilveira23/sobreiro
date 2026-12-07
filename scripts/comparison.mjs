@@ -157,7 +157,7 @@ export function rustMark(svgText) {
   );
 }
 
-// Why 2.0 is in Rust, from docs/roadmap.md, "The decision". No figures: the cards carry them.
+// Why 2.0 is in Rust. No figures: the cards carry them.
 const whyTitle = (c) => (c.charted.length ? "Why 2.0 moved to Rust" : "Why 2.0 moves to Rust");
 const WHY =
   "Of three other shells built and measured the same way, the Rust one rested lowest and ships as" +

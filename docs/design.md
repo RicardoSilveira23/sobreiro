@@ -1,9 +1,8 @@
 # Sobreiro's page (design)
 
-2026-11-11. The design of Sobreiro's site: the landing page, `site/index.html`, and the manual
-beside it.
+The design of Sobreiro's site: the landing page, `site/index.html`, and the manual beside it.
 
-It replaces the site's first look. Every colour and motion the page uses is written here, and every size that shapes it. A colour
+Every colour and motion the page uses is written here, and every size that shapes it. A colour
 that is not here is not used.
 
 ## Why
@@ -19,8 +18,8 @@ a small tool from a stranger:
 
 Readers are developers on Windows 11 who use Claude Code or GitHub Copilot.
 
-The page it replaces wore a look made to be shared by several projects. This one is designed
-from what the tool does: it asks two addresses for numbers and draws them as rings.
+The look comes from what the tool does: it asks two addresses for numbers and draws them as
+rings.
 
 ## Goals
 
@@ -87,6 +86,9 @@ Footer ............................................
 | Sobreiro.exe | The mark, the file name, "asks every 5 minutes" |
 | Two wires, side by side | |
 | Two address boxes, side by side | **Claude Code usage** `api.anthropic.com` `/api/oauth/usage` and **Copilot AI credits** `api.github.com` `/copilot_internal/user` |
+
+The pill is drawn live on the page, not a capture; it is the one picture the app does not render.
+Every other picture is rendered by the app itself.
 
 The scale is hidden from screen readers. They get one line instead: "A ring is purple below
 70%, amber from 70% and red from 90%."
@@ -288,6 +290,8 @@ the switches stay hidden.
 
 - Show another company's logo. The one exception is GitHub's mark on the Download button:
   unmodified, white, 24 px. "Claude Code" and "GitHub Copilot" are plain text.
+- Use Rust anywhere but the 2.0 mark on its line in the comparison. Violet stays the brand: the
+  mark, favicon, share picture and app icon stay violet.
 - Use violet as a ground, for the page or for a section.
 - Stretch to the window's height, or leave tall empty bands between parts.
 - Put anything in the header besides the name.
@@ -296,34 +300,3 @@ the switches stay hidden.
 - Use a colour outside the two lists above, or load a font from another server.
 - Move anything outside the motion table.
 - Hide content behind script or a tap.
-
-## Decisions
-
-| Decision | Reason |
-|---|---|
-| Sobreiro gets a design of its own, suited to what the tool does | The page before was made to be shared by several projects |
-| A light lavender ground, violet as accent only | A violet field was too strong |
-| Headline, buttons and steps on the left, the diagram on the right | |
-| Download carries GitHub's mark; Manual is a second button beside it; the header holds only the name | The download is on GitHub |
-| The pill is drawn and live, not a capture | Rings that grow and change colour are what appeals, not the current assets |
-| Rings grow and figures count up each time an answer lands, in the app's colours and at its thresholds | |
-| No large empty bands; the page does not stretch to the window's height | |
-| Headline 36 px on a desktop, 26 px on a phone | 46 px is too large |
-| The two notes sit beside the content on one row, each under a violet rule: "Before you install" under the words, "What it sends" under the diagram | |
-| The steps sit under a "Run it" heading and end level with the diagram's bottom | |
-| No Claude or Copilot logos; product names in plain text | |
-| With no script the dots still travel and the pill stays at its first reading | The style stays |
-| The manual is rewritten in this look, and the README updated to match, in the same change | |
-| A public repository names no other repository | |
-| Violet stays the brand; Rust marks only the 2.0 release, on its line in the comparison | A rust brand would sit beside the pill's amber and red and read as a warning; the mark, favicon, share picture and app icon stay violet |
-On the drawn pill: the rule for this project's pictures was that only the app draws them. Drawing the
-pill on this page is the exception, for this page's diagram. The rule holds everywhere else.
-
-On the logos: Anthropic's trademark guidelines ask for approval before its marks are used, and
-GitHub retired the standalone Copilot logo.
-
-## Not settled
-
-- The manual's look above is drawn from the landing page's and is not rendered yet.
-- A dark theme. The page is light only, and the theme switch is gone.
-- The README's hero still shows the earlier purple field.
