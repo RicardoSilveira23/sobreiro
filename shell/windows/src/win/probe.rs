@@ -5,7 +5,7 @@
 
 use crate::win::taskbar;
 use sobreiro_core::display::flyout_placement::PixelRect;
-use sobreiro_core::taskbar::taskbar_layout::{self, TaskbarAnchors};
+use sobreiro_core::taskbar::taskbar_layout::{self, Element, FRAME_CLASS, TaskbarAnchors};
 use std::ffi::c_void;
 use std::sync::mpsc::{self, Receiver, SendError, Sender};
 use windows::Win32::Foundation::{HWND, RECT};
@@ -17,9 +17,6 @@ use windows::Win32::UI::Accessibility::{
     TreeScope_Element, UIA_BoundingRectanglePropertyId, UIA_ClassNamePropertyId,
     UIA_ProcessIdPropertyId,
 };
-
-/// The class of the element whose children are the task buttons.
-const FRAME_CLASS: &str = "Taskbar.TaskbarFrameAutomationPeer";
 
 /// What is done with an answer, on the worker thread.
 pub type Reply = Box<dyn FnOnce(Option<TaskbarAnchors>) + Send>;
@@ -89,13 +86,12 @@ fn client() -> Option<IUIAutomation> {
     unsafe { CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER) }.ok()
 }
 
-/// The taskbar's children and their children, as 1.1 reads them: each child of the taskbar's
-/// element is read again with its own children, and the task buttons are the children of the
-/// frame among them. None on any failure.
+/// The taskbar's tree, as far as [`taskbar_layout::anchors_from_tree`] reads it: each child of
+/// the taskbar's element with its own children, and the frame's children among those. None on
+/// any failure.
 fn query(automation: &IUIAutomation, taskbar: isize) -> Option<TaskbarAnchors> {
     let bounds = taskbar::window_rect(taskbar)?;
-    let mut items: Vec<(String, PixelRect, u32)> = Vec::new();
-    let mut buttons: Vec<PixelRect> = Vec::new();
+    let mut level1: Vec<Element> = Vec::new();
     // SAFETY: COM calls on interfaces this thread made, with arguments that live across each
     // call; the handle is only read by UI Automation, which fails on one that is no window.
     unsafe {
@@ -109,32 +105,57 @@ fn query(automation: &IUIAutomation, taskbar: isize) -> Option<TaskbarAnchors> {
         let root = automation
             .ElementFromHandleBuildCache(HWND(taskbar as *mut c_void), &cache)
             .ok()?;
-        for level1 in cached_children(&root)? {
-            let level1 = level1.BuildUpdatedCache(&cache).ok()?;
-            for child in cached_children(&level1)? {
-                let class_name = child.CachedClassName().ok()?.to_string();
-                let rect = to_pixels(child.CachedBoundingRectangle().ok()?);
-                let process_id = child.CachedProcessId().ok()? as u32;
-                let is_frame = class_name == FRAME_CLASS;
-                items.push((class_name, rect, process_id));
-                if !is_frame {
-                    continue;
+        for parent in cached_children(&root)? {
+            let parent = parent.BuildUpdatedCache(&cache).ok()?;
+            let mut children = Vec::new();
+            for child in cached_children(&parent)? {
+                let mut element = read(&child)?;
+                if element.class_name == FRAME_CLASS {
+                    let frame = child.BuildUpdatedCache(&cache).ok()?;
+                    for button in cached_children(&frame)? {
+                        // Only the rectangle is a must, as before the tray moved into the frame:
+                        // a child whose class or process cannot be read is a task button.
+                        let inner = match read(&button) {
+                            Some(inner) => inner,
+                            None => Element {
+                                class_name: String::new(),
+                                rect: to_pixels(button.CachedBoundingRectangle().ok()?),
+                                process_id: 0,
+                                children: Vec::new(),
+                            },
+                        };
+                        element.children.push(inner);
+                    }
                 }
-                let frame = child.BuildUpdatedCache(&cache).ok()?;
-                for button in cached_children(&frame)? {
-                    buttons.push(to_pixels(button.CachedBoundingRectangle().ok()?));
-                }
+                children.push(element);
             }
+            // Only its children are read: the parent itself is never an item.
+            level1.push(Element {
+                class_name: String::new(),
+                rect: bounds,
+                process_id: 0,
+                children,
+            });
         }
     }
-    taskbar_layout::anchors(
-        bounds,
-        items
-            .iter()
-            .map(|(class_name, rect, process_id)| (class_name.as_str(), *rect, *process_id)),
-        buttons,
-        std::process::id(),
-    )
+    taskbar_layout::anchors_from_tree(bounds, &level1, std::process::id())
+}
+
+/// An element's cached class name, rectangle and process id, without its children. None when
+/// UI Automation fails.
+///
+/// # Safety
+/// The element must be one this thread holds, read with a cache that has those properties.
+unsafe fn read(element: &IUIAutomationElement) -> Option<Element> {
+    // SAFETY: COM calls on an interface this thread holds, as the caller promises.
+    unsafe {
+        Some(Element {
+            class_name: element.CachedClassName().ok()?.to_string(),
+            rect: to_pixels(element.CachedBoundingRectangle().ok()?),
+            process_id: element.CachedProcessId().ok()? as u32,
+            children: Vec::new(),
+        })
+    }
 }
 
 /// The cached children of an element, or None when UI Automation fails, as 1.1's query throws
