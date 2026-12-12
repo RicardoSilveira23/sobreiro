@@ -508,3 +508,50 @@ fn command_of_answers_as_the_csharp_did() {
         assert_eq!(command_of(Some(json)).as_deref(), *expected, "{json:?}");
     }
 }
+
+#[test]
+fn a_line_comment_may_hold_text_that_shares_bytes_with_a_line_separator() {
+    // U+2014 is E2 80 94 and U+20AC is E2 82 AC: neither is U+2028 or U+2029 (E2 80 A8/A9).
+    for note in ["\u{2014} dash", "\u{20ac}", "\u{2014}"] {
+        let text = format!("{{\"statusLine\":1 // {note}\n}}");
+        assert_eq!(read_status_line(&text), Ok(Some("1")), "{note}");
+    }
+    assert_eq!(
+        read_status_line("{\"statusLine\":1 // \u{2028}\n}"),
+        Err(SettingsError::NotJson)
+    );
+}
+
+#[test]
+fn false_is_not_an_object() {
+    assert_eq!(read_status_line("false"), Err(SettingsError::NotAnObject));
+}
+
+#[test]
+fn a_comment_before_the_comma_does_not_hide_the_comma() {
+    let text = "{\"statusLine\": 1 // note\n, \"other\": 2}";
+    assert_eq!(with(text, None), "{\"other\": 2}");
+    let last = "{\"other\": 2 // note\n, \"statusLine\": 1 /* n */}";
+    assert_eq!(with(last, None), "{\"other\": 2 // note\n /* n */}");
+    assert_eq!(
+        with(last, Some("9")),
+        "{\"other\": 2 // note\n, \"statusLine\": 9 /* n */}"
+    );
+    let before_comma = "{\"other\": 2 // note\n}";
+    assert_eq!(
+        with(before_comma, Some("V")),
+        "{\"other\": 2,\n  \"statusLine\": V // note\n}"
+    );
+}
+
+#[test]
+fn a_block_comment_is_kept_whole() {
+    for comment in ["/*/ x */", "/* a * b / c */"] {
+        let text = format!("{{\"statusLine\": 1 {comment}, \"other\": 2}}");
+        assert_eq!(
+            with(&text, Some("9")),
+            format!("{{\"statusLine\": 9 {comment}, \"other\": 2}}")
+        );
+        assert_eq!(with(&text, None), "{\"other\": 2}", "{comment}");
+    }
+}
