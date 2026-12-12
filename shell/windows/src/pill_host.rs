@@ -32,12 +32,12 @@ use chrono::TimeDelta;
 use slint::{ComponentHandle, Timer, TimerMode};
 use sobreiro_core::colours::{BarColourOption, TaskbarColours};
 use sobreiro_core::diagnostics::catalogue;
-use sobreiro_core::diagnostics::log_quiet::LogQuiet;
+use sobreiro_core::diagnostics::placement_log::{Placed, PlacementLog};
 use sobreiro_core::display::pill_model::PillModel;
 use sobreiro_core::live::claude_sign_in::{self as sign_in, ClaudeCommand, Offer};
 use sobreiro_core::polling::ProviderState;
 use sobreiro_core::taskbar::full_screen::is_full_screen;
-use sobreiro_core::taskbar::pill_placement::{self, PillHidden};
+use sobreiro_core::taskbar::pill_placement;
 use sobreiro_core::taskbar::pill_show::{self, PillShowStep, ZOrder};
 use sobreiro_core::taskbar::taskbar_layout::TaskbarAnchors;
 use sobreiro_core::taskbar::taskbar_query_schedule::TaskbarQuerySchedule;
@@ -99,7 +99,7 @@ pub fn start(setup: Setup) -> bool {
         diagnostics: setup.diagnostics,
         config_file: setup.config_file,
         component_failed: false,
-        placed: LogQuiet::starting_at(None),
+        placed: PlacementLog::new(),
         window_failed: false,
         tooltip_failed: false,
         timer: Timer::default(),
@@ -323,8 +323,8 @@ struct Host {
     config_file: PathBuf,
     /// The pill's component or window could not be made at the last try, so it is told once.
     component_failed: bool,
-    /// The placement outcome last told to the log: why the pill is hidden, or none when it shows.
-    placed: LogQuiet<Option<PillHidden>>,
+    /// The placement outcome last told to the log, once the probe has answered for the anchors.
+    placed: PlacementLog,
     window_failed: bool,
     tooltip_failed: bool,
     timer: Timer,
@@ -452,6 +452,7 @@ impl Host {
 
     fn drop_anchors(&mut self) {
         self.anchors = None;
+        self.placed.anchors_dropped();
         self.generation = self.generation.wrapping_add(1);
         self.schedule = TaskbarQuerySchedule::default();
     }
@@ -639,6 +640,7 @@ impl Host {
         // stale. No answer (auto-hidden, restarting) keeps the last good anchors.
         if taskbar == self.taskbar && generation == self.generation {
             self.schedule = self.schedule.answered(answer);
+            self.placed.probe_answered();
             if answer.is_some() {
                 self.anchors = answer;
                 self.anchors_dpi = taskbar::dpi_of(taskbar);
@@ -703,16 +705,15 @@ impl Host {
             size.1,
             gap_at(dpi),
         );
-        if self.placed.changed(place.hidden) {
-            match place.hidden {
-                Some(why) => {
-                    self.diagnostics
-                        .warn(catalogue::pill_hidden(why), "the pill is hidden");
-                }
-                None => {
-                    self.diagnostics.info("the pill is shown again");
-                }
+        match self.placed.note(place.hidden) {
+            Some(Placed::Hidden(why)) => {
+                self.diagnostics
+                    .warn(catalogue::pill_hidden(why), "the pill is hidden");
             }
+            Some(Placed::Shown) => {
+                self.diagnostics.info("the pill is shown again");
+            }
+            None => {}
         }
         if !place.is_shown() {
             self.hide_window(window);

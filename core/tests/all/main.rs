@@ -74,6 +74,7 @@ mod pill_model;
 mod pill_placement;
 mod pill_show;
 mod pill_stale;
+mod placement_log;
 mod provider_poller;
 mod rate_limits_json;
 mod reset_period;

@@ -36,9 +36,9 @@ type ReadCache = Box<dyn Fn() -> Option<CopilotReading> + Send + Sync>;
 struct Kept {
     live: Option<CopilotReading>,
     cache: Option<CopilotReading>,
-    /// The state last told to the log, with the word about the cache, so that a line is told
-    /// again only when one of them changes.
-    quiet: LogQuiet<(ProviderState, &'static str)>,
+    /// The state last told to the log, so that a line is told again only when it changes. The
+    /// word about the cache rides in the line and is not part of the key.
+    quiet: LogQuiet<ProviderState>,
 }
 
 impl Kept {
@@ -200,7 +200,7 @@ fn keep(
             "older"
         };
         let line = format!("{poll_log} cache={cache_word}");
-        if !kept.quiet.changed((state, cache_word)) {
+        if !kept.quiet.changed(state) {
             return;
         }
         line

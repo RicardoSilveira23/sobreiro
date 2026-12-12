@@ -60,7 +60,7 @@ pub const B102: ErrorCode = entry(
     "B102",
     Level::Warn,
     "The bridge in the data folder could not be checked or brought up to date.",
-    "Choose Connect again, and if it lasts, report it with the diagnostics.",
+    "Choose Reconnect to Claude Code, or Disconnect from Claude Code and Connect to Claude Code again.",
 );
 
 pub const C101: ErrorCode = entry(
@@ -146,7 +146,7 @@ pub const F101: ErrorCode = entry(
     "F101",
     Level::Warn,
     "The data folder could not be opened in Explorer.",
-    "Open %LOCALAPPDATA%\\Sobreiro in Explorer by hand.",
+    "Open the data folder by hand in Explorer.",
 );
 pub const F102: ErrorCode = entry(
     "F102",

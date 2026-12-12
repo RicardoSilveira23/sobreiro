@@ -93,6 +93,7 @@ struct Rig {
     poll: Arc<Mutex<CopilotPollResult>>,
     cache: Arc<Mutex<Option<CopilotReading>>>,
     logged: Arc<Mutex<Vec<String>>>,
+    codes: Arc<Mutex<Vec<Option<&'static str>>>>,
     provider: CopilotProvider,
 }
 
@@ -105,16 +106,24 @@ impl Rig {
         )));
         let cache = Arc::new(Mutex::new(None));
         let logged = Arc::new(Mutex::new(Vec::new()));
+        let codes: Arc<Mutex<Vec<Option<&'static str>>>> = Arc::new(Mutex::new(Vec::new()));
         let (poll_of, cache_of) = (poll.clone(), cache.clone());
         let provider = CopilotProvider::with_poll(
             move |_, _, _| Ok(poll_of.lock().unwrap().clone()),
             move || cache_of.lock().unwrap().clone(),
-            trace_into(&logged),
+            {
+                let (logged, codes) = (logged.clone(), codes.clone());
+                Arc::new(move |code, line: &str| {
+                    logged.lock().unwrap().push(line.to_string());
+                    codes.lock().unwrap().push(code.map(|code| code.code));
+                })
+            },
         );
         Rig {
             poll,
             cache,
             logged,
+            codes,
             provider,
         }
     }
@@ -122,6 +131,10 @@ impl Rig {
     fn returns(&self, result: CopilotPollResult, cache: Option<CopilotReading>) {
         *self.poll.lock().unwrap() = result;
         *self.cache.lock().unwrap() = cache;
+    }
+
+    fn codes(&self) -> Vec<Option<&'static str>> {
+        self.codes.lock().unwrap().clone()
     }
 
     fn logged(&self) -> Vec<String> {
@@ -258,6 +271,24 @@ fn the_line_is_logged_only_when_it_changes() {
     );
     rig.kept();
     assert_eq!(rig.logged().len(), 2);
+    // The state brought its code with it.
+    assert_eq!(rig.codes(), [None, Some("G102")]);
+}
+
+#[test]
+fn a_change_of_the_cache_word_alone_logs_nothing() {
+    let rig = Rig::new();
+    rig.returns(
+        poll_result(ProviderState::Ok, Some(live(now())), OK_LOG),
+        None,
+    );
+    rig.kept();
+    rig.returns(
+        poll_result(ProviderState::Ok, Some(live(now())), OK_LOG),
+        Some(cache(now() - minutes(5))),
+    );
+    rig.kept();
+    assert_eq!(rig.logged(), [format!("{OK_LOG} cache=none")]);
 }
 
 #[test]

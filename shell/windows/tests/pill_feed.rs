@@ -21,6 +21,7 @@ use sobreiro_core::connect::ConnectionState;
 use sobreiro_core::copilot::copilot_poll::CopilotPollResult;
 use sobreiro_core::copilot::copilot_provider::CopilotProvider;
 use sobreiro_core::copilot::{CopilotReading, CopilotSource};
+use sobreiro_core::diagnostics::catalogue;
 use sobreiro_core::display::ClockFormat;
 use sobreiro_core::display::pill_model::PillModel;
 use sobreiro_core::display::zone::Zone;
@@ -396,6 +397,31 @@ fn a_poll_line_is_logged_once_until_it_changes() {
         assert!(matches!(service, Service::Claude | Service::Copilot));
         assert_eq!(feed.done(service, poll.run(), later).log, None);
     }
+}
+
+#[test]
+fn each_service_s_line_carries_its_own_code() {
+    let mut feed = Feed::new(
+        Arc::new(Fake::new(providers::CLAUDE, Vec::new()).stopped()),
+        Arc::new(Fake::new(providers::COPILOT, Vec::new()).stopped()),
+    );
+    let started = feed.start(now());
+    let mut codes = Vec::new();
+    for Run { service, poll } in started {
+        let line = feed.done(service, poll.run(), now()).log.unwrap();
+        codes.push((service, line.code));
+    }
+    let claude = catalogue::claude_state(ProviderState::Offline).unwrap();
+    let copilot = catalogue::copilot_state(ProviderState::Offline).unwrap();
+    assert_ne!(claude.code, copilot.code);
+    assert!(
+        codes.contains(&(Service::Claude, Some(claude))),
+        "{codes:?}"
+    );
+    assert!(
+        codes.contains(&(Service::Copilot, Some(copilot))),
+        "{codes:?}"
+    );
 }
 
 #[test]

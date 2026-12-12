@@ -69,7 +69,7 @@ impl Step {
     }
 
     /// Runs Core's rule on the limits shown and returns the toasts: at most one for each service.
-    /// A changed state is kept first and saved after; a failed save is told once through `say`,
+    /// A changed state is kept first and saved after; a failed save is told once through `warn`,
     /// with the file's name and nothing else.
     pub fn run(&mut self, figures: &Figures, warn: &dyn Fn(&ErrorCode, &str)) -> Vec<Toast> {
         let mut shown: Vec<Limit> = Vec::new();
