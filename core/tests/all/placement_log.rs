@@ -54,3 +54,25 @@ fn placement_log_is_silent_again_after_the_anchors_are_dropped() {
     log.probe_answered();
     assert_eq!(log.note(None), None);
 }
+
+#[test]
+fn the_hidden_line_names_the_missing_part_with_a_fixed_word() {
+    use sobreiro_core::diagnostics::placement_log::hidden_words;
+    use sobreiro_core::taskbar::taskbar_layout::MissingPart;
+    assert_eq!(
+        hidden_words(PillHidden::NoAnchors, Some(MissingPart::Band)),
+        "the pill is hidden: no anchors (band not found)"
+    );
+    assert_eq!(
+        hidden_words(PillHidden::NoAnchors, Some(MissingPart::Buttons)),
+        "the pill is hidden: no anchors (buttons not found)"
+    );
+    assert_eq!(
+        hidden_words(PillHidden::NoAnchors, None),
+        "the pill is hidden"
+    );
+    assert_eq!(
+        hidden_words(PillHidden::NoRoom, Some(MissingPart::Tray)),
+        "the pill is hidden"
+    );
+}

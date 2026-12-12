@@ -26,7 +26,7 @@ use crate::providers::Locations;
 use crate::tooltip::{self, Hover, Step};
 use crate::tooltip_window::TooltipWindow;
 use crate::ui::Pill;
-use crate::win::probe::Prober;
+use crate::win::probe::{Found, Prober};
 use crate::win::taskbar::{self, Broadcast, WinEvent, WinEventHook};
 use crate::win::{born, known_folders, menu, message_box};
 use chrono::TimeDelta;
@@ -34,14 +34,14 @@ use slint::{ComponentHandle, Timer, TimerMode};
 use sobreiro_core::colours::{BarColourOption, TaskbarColours};
 use sobreiro_core::diagnostics::catalogue;
 use sobreiro_core::diagnostics::diagnostics_text::{Placement, ProbeOutcome};
-use sobreiro_core::diagnostics::placement_log::{Placed, PlacementLog};
+use sobreiro_core::diagnostics::placement_log::{Placed, PlacementLog, hidden_words};
 use sobreiro_core::display::pill_model::PillModel;
 use sobreiro_core::live::claude_sign_in::{self as sign_in, ClaudeCommand, Offer};
 use sobreiro_core::polling::ProviderState;
 use sobreiro_core::taskbar::full_screen::is_full_screen;
 use sobreiro_core::taskbar::pill_placement;
 use sobreiro_core::taskbar::pill_show::{self, PillShowStep, ZOrder};
-use sobreiro_core::taskbar::taskbar_layout::TaskbarAnchors;
+use sobreiro_core::taskbar::taskbar_layout::{MissingPart, TaskbarAnchors};
 use sobreiro_core::taskbar::taskbar_query_schedule::TaskbarQuerySchedule;
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -123,6 +123,7 @@ pub fn start(setup: Setup) -> bool {
         taskbar: 0,
         tray_notify: 0,
         anchors: None,
+        missing: None,
         anchors_dpi: 0,
         querying: false,
         requery: false,
@@ -360,6 +361,9 @@ struct Host {
     taskbar: isize,
     tray_notify: isize,
     anchors: Option<TaskbarAnchors>,
+    /// The part of the taskbar the last answer did not find; it names the part only when the pill
+    /// has no anchors.
+    missing: Option<MissingPart>,
     /// The taskbar's DPI when the anchors were read.
     anchors_dpi: u32,
     querying: bool,
@@ -466,6 +470,7 @@ impl Host {
 
     fn drop_anchors(&mut self) {
         self.anchors = None;
+        self.missing = None;
         self.probe = ProbeOutcome::NotAsked;
         self.placed.anchors_dropped();
         self.generation = self.generation.wrapping_add(1);
@@ -651,21 +656,25 @@ impl Host {
         }
     }
 
-    fn on_probed(&mut self, taskbar: isize, generation: u64, answer: Option<TaskbarAnchors>) {
+    fn on_probed(&mut self, taskbar: isize, generation: u64, answer: Found) {
+        let found = answer.ok();
         self.querying = false;
         // The taskbar changed or the anchors were dropped while the question ran: the answer is
         // stale. No answer (auto-hidden, restarting) keeps the last good anchors.
         if taskbar == self.taskbar && generation == self.generation {
-            self.schedule = self.schedule.answered(answer);
+            self.schedule = self.schedule.answered(found);
             self.placed.probe_answered();
-            if answer.is_some() {
-                self.anchors = answer;
+            if found.is_some() {
+                self.anchors = found;
                 self.anchors_dpi = taskbar::dpi_of(taskbar);
+                self.missing = None;
+            } else if let Err(Some(part)) = answer {
+                self.missing = Some(part);
             }
             self.probe = if self.anchors.is_some() {
                 ProbeOutcome::Found
             } else {
-                ProbeOutcome::NotFound
+                ProbeOutcome::NotFound(self.missing)
             };
             self.place();
         }
@@ -730,8 +739,10 @@ impl Host {
         self.placement = place.hidden.map_or(Placement::Shown, Placement::Hidden);
         match self.placed.note(place.hidden) {
             Some(Placed::Hidden(why)) => {
-                self.diagnostics
-                    .warn(catalogue::pill_hidden(why), "the pill is hidden");
+                self.diagnostics.warn(
+                    catalogue::pill_hidden(why),
+                    &hidden_words(why, self.missing),
+                );
             }
             Some(Placed::Shown) => {
                 self.diagnostics.info("the pill is shown again");

@@ -15,13 +15,17 @@ use sobreiro_core::copilot::copilot_usage_client::CopilotUsageClient;
 use sobreiro_core::copilot::{CopilotReading, CopilotSource, GitHubToken};
 use sobreiro_core::diagnostics::catalogue::{self, ErrorCode};
 use sobreiro_core::diagnostics::log_entry;
+use sobreiro_core::diagnostics::placement_log::{Placed, PlacementLog, hidden_words};
 use sobreiro_core::display::Zone;
 use sobreiro_core::display::flyout_model::{FlyoutModel, FlyoutOptions};
+use sobreiro_core::display::flyout_placement::PixelRect;
 use sobreiro_core::io::http::{Answer, NoAnswer};
 use sobreiro_core::live::claude_provider::ClaudeProvider;
 use sobreiro_core::live::live_schedule::LiveSchedule;
 use sobreiro_core::live::live_usage_client::LiveUsageClient;
 use sobreiro_core::polling::{Provider, ProviderPoll, ProviderState, Trace};
+use sobreiro_core::taskbar::pill_placement;
+use sobreiro_core::taskbar::taskbar_layout::{Element, FRAME_CLASS, anchors_from_tree};
 
 use crate::{FakeSender, TestFolder, en_us, time};
 
@@ -161,4 +165,68 @@ fn forced_failure_a_401_to_copilot_shows_g103_in_the_log_and_the_flyout() {
         note.as_deref(),
         Some("GitHub didn't accept the sign-in. Sign in again with the Copilot CLI or gh. (G103)")
     );
+}
+
+#[test]
+fn forced_failure_a_taskbar_without_tray_items_gives_p101_naming_the_tray() {
+    let bar = PixelRect {
+        left: 0,
+        top: 1392,
+        right: 2560,
+        bottom: 1440,
+    };
+    let button = |left: i32| Element {
+        class_name: "ToggleButton".to_string(),
+        rect: PixelRect {
+            left,
+            top: 1392,
+            right: left + 44,
+            bottom: 1440,
+        },
+        process_id: 4556,
+        children: Vec::new(),
+    };
+    let frame = Element {
+        class_name: FRAME_CLASS.to_string(),
+        rect: bar,
+        process_id: 4556,
+        children: vec![button(994), button(1039)],
+    };
+    let site = Element {
+        class_name: "Windows.UI.Input.InputSite.WindowClass".to_string(),
+        rect: bar,
+        process_id: 4556,
+        children: vec![frame],
+    };
+    let monitor = PixelRect {
+        left: 0,
+        top: 0,
+        right: 2560,
+        bottom: 1440,
+    };
+
+    let anchors = anchors_from_tree(bar, &[site], 444);
+    let missing = anchors.err();
+    let place = pill_placement::place(monitor, bar, anchors.ok(), 88, 38, 4);
+    let mut log = PlacementLog::new();
+    log.probe_answered();
+    let Some(Placed::Hidden(why)) = log.note(place.hidden) else {
+        panic!("the hidden pill was not written");
+    };
+    let entry = catalogue::pill_hidden(why);
+    let at: DateTime<FixedOffset> = now().fixed_offset();
+    let line = log_entry::format(
+        at,
+        7,
+        entry.level.into(),
+        Some(entry.code),
+        &hidden_words(why, missing),
+        None,
+    );
+    assert!(
+        line.contains("WARN [P101] the pill is hidden: no anchors (tray not found)"),
+        "{line}"
+    );
+    // Written once: the same outcome again says nothing.
+    assert_eq!(log.note(place.hidden), None);
 }

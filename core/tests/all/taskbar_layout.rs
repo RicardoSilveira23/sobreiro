@@ -1,7 +1,7 @@
 //! Ported from `tests/Sobreiro.Tests/TaskbarLayoutTests.cs`, with tests of its own since.
 use sobreiro_core::display::flyout_placement::PixelRect;
 use sobreiro_core::taskbar::taskbar_layout::{
-    Element, FRAME_CLASS, TaskbarAnchors, anchors, anchors_from_tree,
+    Element, FRAME_CLASS, MissingPart, TaskbarAnchors, anchors, anchors_from_tree,
 };
 
 const BAR: PixelRect = rect(0, 1392, 2560, 1440);
@@ -53,12 +53,12 @@ fn anchors_from_the_spike() {
     let buttons = [rect(972, 1392, 1017, 1440), rect(1545, 1392, 1589, 1440)];
     assert_eq!(
         anchors(BAR, items, buttons, OWN),
-        Some(expected(2314, 1589, 0, 48))
+        Ok(expected(2314, 1589, 0, 48))
     );
 }
 
 #[test]
-fn anchors_without_tray_items_is_none() {
+fn anchors_without_tray_items_names_the_tray() {
     assert_eq!(
         anchors(
             BAR,
@@ -66,7 +66,7 @@ fn anchors_without_tray_items_is_none() {
             [],
             OWN
         ),
-        None
+        Err(MissingPart::Tray)
     );
 }
 
@@ -83,7 +83,7 @@ fn empty_tray_items_are_skipped() {
             [],
             OWN
         ),
-        None
+        Err(MissingPart::Tray)
     );
 }
 
@@ -115,7 +115,7 @@ fn anchors_are_offsets_from_the_taskbar() {
             [rect(2050, 1392, 2089, 1440)],
             OWN
         ),
-        Some(expected(314, 89, 0, 48))
+        Ok(expected(314, 89, 0, 48))
     );
 }
 
@@ -182,7 +182,7 @@ fn an_own_tray_item_is_not_a_tray_item() {
             [],
             OWN
         ),
-        None
+        Err(MissingPart::Band)
     );
 }
 
@@ -263,7 +263,7 @@ fn after_the_update(frame_extra: Vec<Element>) -> Vec<Element> {
 fn tray_buttons_inside_the_frame_are_the_tray_not_task_buttons() {
     assert_eq!(
         anchors_from_tree(BAR, &after_the_update(Vec::new()), OWN),
-        Some(expected(2378, 1567, 0, 48))
+        Ok(expected(2378, 1567, 0, 48))
     );
 }
 
@@ -272,7 +272,7 @@ fn own_windows_inside_the_frame_are_ignored() {
     let pill = element("Window", rect(2196, 1392, 2370, 1440), OWN, Vec::new());
     assert_eq!(
         anchors_from_tree(BAR, &after_the_update(vec![pill]), OWN),
-        Some(expected(2378, 1567, 0, 48))
+        Ok(expected(2378, 1567, 0, 48))
     );
 }
 
@@ -301,6 +301,53 @@ fn tray_buttons_beside_the_frame_still_give_the_spike_anchors() {
     )];
     assert_eq!(
         anchors_from_tree(BAR, &tree, OWN),
-        Some(expected(2314, 1589, 0, 48))
+        Ok(expected(2314, 1589, 0, 48))
     );
+}
+
+#[test]
+fn a_taskbar_with_nothing_in_it_is_missing_its_band() {
+    assert_eq!(anchors_from_tree(BAR, &[], OWN), Err(MissingPart::Band));
+    assert_eq!(
+        anchors_from_tree(BAR, &[leaf("Pane", BAR)], OWN),
+        Err(MissingPart::Band)
+    );
+    assert_eq!(anchors(BAR, [], [], OWN), Err(MissingPart::Band));
+}
+
+#[test]
+fn a_taskbar_without_its_frame_is_missing_its_buttons() {
+    let tree = vec![element(
+        "Windows.UI.Input.InputSite.WindowClass",
+        BAR,
+        EXPLORER,
+        vec![leaf("Pane", rect(0, 1392, 100, 1440))],
+    )];
+    assert_eq!(
+        anchors_from_tree(BAR, &tree, OWN),
+        Err(MissingPart::Buttons)
+    );
+}
+
+#[test]
+fn a_frame_without_tray_items_is_missing_its_tray() {
+    let tree = vec![element(
+        "Windows.UI.Input.InputSite.WindowClass",
+        BAR,
+        EXPLORER,
+        vec![element(
+            FRAME_CLASS,
+            BAR,
+            EXPLORER,
+            vec![leaf("ToggleButton", rect(994, 1392, 1039, 1440))],
+        )],
+    )];
+    assert_eq!(anchors_from_tree(BAR, &tree, OWN), Err(MissingPart::Tray));
+}
+
+#[test]
+fn the_part_is_a_fixed_word() {
+    assert_eq!(MissingPart::Band.word(), "band");
+    assert_eq!(MissingPart::Buttons.word(), "buttons");
+    assert_eq!(MissingPart::Tray.word(), "tray");
 }

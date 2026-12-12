@@ -12,6 +12,7 @@
 use super::catalogue::{self, ErrorCode};
 use crate::polling::ProviderState;
 use crate::taskbar::pill_placement::PillHidden;
+use crate::taskbar::taskbar_layout::MissingPart;
 
 /// How many log lines the text holds, the newest.
 pub const MAX_LOG_LINES: usize = 50;
@@ -29,8 +30,9 @@ pub enum ProbeOutcome {
     NotAsked,
     /// The probe found the taskbar's buttons and tray icons.
     Found,
-    /// The probe answered, and found no buttons or no tray icons.
-    NotFound,
+    /// The probe answered, and found no buttons or no tray icons: the part it missed, when it
+    /// could say which.
+    NotFound(Option<MissingPart>),
 }
 
 /// Where the pill stands.
@@ -83,11 +85,17 @@ pub fn build(snapshot: &DiagnosticsSnapshot) -> String {
     };
     line(&mut text, "Theme", theme);
     let probe = match snapshot.probe {
-        ProbeOutcome::NotAsked => "not asked yet",
-        ProbeOutcome::Found => "found the taskbar's buttons and tray icons",
-        ProbeOutcome::NotFound => "did not find the taskbar's buttons or tray icons",
+        ProbeOutcome::NotAsked => "not asked yet".to_string(),
+        ProbeOutcome::Found => "found the taskbar's buttons and tray icons".to_string(),
+        ProbeOutcome::NotFound(None) => {
+            "did not find the taskbar's buttons or tray icons".to_string()
+        }
+        ProbeOutcome::NotFound(Some(part)) => format!(
+            "did not find the taskbar's buttons or tray icons ({} not found)",
+            part.word()
+        ),
     };
-    line(&mut text, "Taskbar probe", probe);
+    line(&mut text, "Taskbar probe", &probe);
     let placement = match snapshot.placement {
         Placement::Unknown => "not placed yet".to_string(),
         Placement::Shown => "shown".to_string(),
