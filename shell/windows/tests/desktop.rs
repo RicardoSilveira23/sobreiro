@@ -374,7 +374,9 @@ impl Run {
         wait_for_idle_desktop();
         // Idle takes seconds: another one may have started meanwhile.
         no_other_sobreiro();
-        let base = Path::new(env!("CARGO_TARGET_TMPDIR")).join("desktop");
+        // One path for every checkout and build: the tray keeps an icon's place by the exe's
+        // path, so the copy's icons stay where a person once put them.
+        let base = std::env::temp_dir().join("sobreiro-desktop-test");
         let folder = base.join("app");
         std::fs::create_dir_all(&folder).unwrap();
         let exe = folder.join("Sobreiro.exe");
