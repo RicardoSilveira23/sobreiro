@@ -1791,3 +1791,12 @@ fn glyph_fill_answers_as_the_csharp_did() {
         assert_eq!(fill.soon_percent.to_bits(), soon_bits, "{row}");
     }
 }
+
+#[test]
+fn projection_past_what_is_left_fills_only_what_is_left() {
+    let fill = GlyphFill::from(&view(0.8, Some(1.3), true));
+    assert_eq!(fill.left_cells, 2);
+    assert_eq!(fill.soon_cells, 2);
+    close(fill.left_percent, 20.0);
+    close(fill.soon_percent, 20.0);
+}
