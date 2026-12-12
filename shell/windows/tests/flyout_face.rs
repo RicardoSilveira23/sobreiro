@@ -2,7 +2,7 @@
 //! has, in the colours Core gives, with a row's label, figure and unit on one baseline and a far
 //! `Ends` badge's resets-in text on a line of its own.
 // A test fails by panicking, in the helpers below as in the tests themselves.
-#![allow(clippy::unwrap_used, clippy::expect_used)]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use chrono::{DateTime, TimeDelta};
 use sobreiro_core::colours::bar_colour::pick;
@@ -12,8 +12,9 @@ use sobreiro_core::display::glyph_fill::GlyphFill;
 use sobreiro_core::display::{ClockFormat, Zone};
 use sobreiro_core::limits::{Limit, LimitKind};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::sync::OnceLock;
+use std::time::{Duration, Instant};
 
 const EXE: &str = env!("CARGO_BIN_EXE_Sobreiro");
 const SCALES: [(&str, f32); 3] = [("1", 1.0), ("1.5", 1.5), ("2", 2.0)];
@@ -180,24 +181,8 @@ fn name(state: &str, style: &str, theme: &str, colour: &str, scale: &str) -> Str
 fn pictures() -> &'static Path {
     static FOLDER: OnceLock<PathBuf> = OnceLock::new();
     FOLDER.get_or_init(|| {
-        let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("flyout");
-        let _ = std::fs::remove_dir_all(&folder);
-        std::fs::create_dir_all(&folder).unwrap();
-        let exe = folder.join("Sobreiro.exe");
-        std::fs::copy(EXE, &exe).unwrap();
-        let output = Command::new(&exe)
-            .arg("--flyout-pictures")
-            .arg("pictures")
-            .current_dir(&folder)
-            .env("SOBREIRO_DATA_DIR", folder.join("data"))
-            .env("CLAUDE_CONFIG_DIR", folder.join("claude"))
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
+        let folder = fresh_folder("flyout");
+        draw(&folder, &["--flyout-pictures", "pictures"]);
         let left: std::collections::BTreeSet<_> = std::fs::read_dir(&folder)
             .unwrap()
             .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
@@ -878,29 +863,76 @@ fn a_detail_line_is_where_1_1_puts_it() {
     }
 }
 
+/// How long one drawing run may take. A debug build draws every picture in about 100 s when it
+/// runs alone; a run past this is stuck, and it is stopped so that no copy outlives the test.
+const DRAW_LIMIT: Duration = Duration::from_secs(600);
+
+/// A new folder for this run under the target's temporary folder, named `<name>-<pid>`. The
+/// folders of earlier runs are removed when they can be; one that a stuck copy still holds is
+/// left, and does not stop this run.
+fn fresh_folder(name: &str) -> PathBuf {
+    let base = Path::new(env!("CARGO_TARGET_TMPDIR"));
+    let prefix = format!("{name}-");
+    if let Ok(entries) = std::fs::read_dir(base) {
+        for entry in entries.flatten() {
+            let old = entry.file_name().to_string_lossy().into_owned();
+            let earlier = old == name
+                || old
+                    .strip_prefix(&prefix)
+                    .is_some_and(|pid| !pid.is_empty() && pid.bytes().all(|b| b.is_ascii_digit()));
+            if earlier {
+                let _ = std::fs::remove_dir_all(entry.path());
+            }
+        }
+    }
+    let folder = base.join(format!("{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    folder
+}
+
+/// Copies the exe into `folder` and runs it there with `args`, with a data folder and a Claude
+/// config folder of its own. It waits at most `DRAW_LIMIT`: a run past it is stopped, and fails.
+fn draw(folder: &Path, args: &[&str]) {
+    let exe = folder.join("Sobreiro.exe");
+    std::fs::copy(EXE, &exe).unwrap();
+    let mut child = Command::new(&exe)
+        .args(args)
+        .current_dir(folder)
+        .env("SOBREIRO_DATA_DIR", folder.join("data"))
+        .env("CLAUDE_CONFIG_DIR", folder.join("claude"))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stderr = child.stderr.take().unwrap();
+    let errors = std::thread::spawn(move || {
+        let mut text = String::new();
+        let _ = std::io::Read::read_to_string(&mut stderr, &mut text);
+        text
+    });
+    let end = Instant::now() + DRAW_LIMIT;
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if Instant::now() >= end {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("the drawing run took over {DRAW_LIMIT:?} and was stopped");
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    };
+    let errors = errors.join().unwrap();
+    assert!(status.success(), "{errors}");
+}
+
 /// Like `pictures()`, with `--shapes`: the card drawn with no text, in a folder of its own.
 fn shapes() -> &'static Path {
     static FOLDER: OnceLock<PathBuf> = OnceLock::new();
     FOLDER.get_or_init(|| {
-        let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("flyout-shapes");
-        let _ = std::fs::remove_dir_all(&folder);
-        std::fs::create_dir_all(&folder).unwrap();
-        let exe = folder.join("Sobreiro.exe");
-        std::fs::copy(EXE, &exe).unwrap();
-        let output = Command::new(&exe)
-            .arg("--flyout-pictures")
-            .arg("pictures")
-            .arg("--shapes")
-            .current_dir(&folder)
-            .env("SOBREIRO_DATA_DIR", folder.join("data"))
-            .env("CLAUDE_CONFIG_DIR", folder.join("claude"))
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
+        let folder = fresh_folder("flyout-shapes");
+        draw(&folder, &["--flyout-pictures", "pictures", "--shapes"]);
         folder.join("pictures")
     })
 }
