@@ -14,6 +14,7 @@ diff: check only the items whose trigger matches. A bug that got past review add
 | Drawing in `shell/windows/` (pill, tooltip, flyout, menu) | Looked at on a real taskbar at 100%, 150% and 200% scale, in both themes, with the taskbar moved. The flyout closes on Esc and on focus loss. |
 | Error handling or log lines | The log says what failed, without a token or a response body, and a warn or error line carries a catalogued code. |
 | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | Versions stay pinned, and a new dependency has a stated reason. |
+| `[dev-dependencies]` features on a crate the exe also uses | The same features are in `[dependencies]`, so `cargo test --release` and `cargo build --release` make the same exe. |
 | `site/` | The change follows `docs/design.md`. |
 | Any text or new file | `npm run check:exposure` passes. |
 | Public text: docs, README, workflow comments | No word on how staging is protected, a token's permissions or the deploy's hosts. `docs/` keeps standing rules only: no dated log, rejected options or plan. |

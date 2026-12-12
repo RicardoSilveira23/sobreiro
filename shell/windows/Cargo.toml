@@ -38,6 +38,8 @@ chrono = { version = "0.4", default-features = false, features = ["std"] }
 # need COM, OLE and VARIANT; monitors are in GDI; the notification state is the shell's. The
 # theme and the Windows build are read from the registry, the time zone is asked of Windows, the
 # Copilot CLI's sign-in is read from Credential Manager, and Copy diagnostics writes the clipboard.
+# Every feature the tests ask for is listed here too: cargo test builds the exe with the features
+# of both lists, and the release ships only the exe its tests ran.
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Globalization",
@@ -48,12 +50,14 @@ windows = { version = "0.62", features = [
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
     "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_IO",
     "Win32_System_JobObjects",
     "Win32_System_LibraryLoader",
     "Win32_System_Memory",
     "Win32_System_Ole",
     "Win32_System_Registry",
+    "Win32_System_SystemInformation",
     "Win32_System_Threading",
     "Win32_System_Time",
     "Win32_System_Variant",
