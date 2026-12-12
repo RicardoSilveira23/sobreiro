@@ -422,12 +422,14 @@ fn pill_of(pid: u32) -> Option<HWND> {
 }
 
 /// The flyout: the visible titled window that is not on the taskbar. Its window is only hidden
-/// when it closes, so a closed flyout is not found.
+/// when it closes, so a closed flyout is not found. A window still parked off screen (where it is
+/// made, at -32000) is not open yet: a person sees nothing until it is moved into place.
 fn flyout_of(pid: u32) -> Option<HWND> {
     let taskbar = taskbar_rect();
-    face_windows(pid)
-        .into_iter()
-        .find(|window| !rect_inside(rect_of(*window), taskbar))
+    face_windows(pid).into_iter().find(|window| {
+        let rect = rect_of(*window);
+        !rect_inside(rect, taskbar) && rect.left > -30000 && rect.top > -30000
+    })
 }
 
 /// What the process's windows are, for a message when one is not found.
@@ -854,6 +856,8 @@ struct Item {
     /// changes, its id does not), else its class and name.
     key: String,
     name: String,
+    class: String,
+    id: String,
     rect: (i32, i32, i32, i32),
 }
 
@@ -911,6 +915,8 @@ fn taskbar_items() -> Vec<Item> {
                     items.push(Item {
                         key: format!("{base} #{seen}"),
                         name,
+                        class: class_name,
+                        id,
                         rect: (rect.left, rect.top, rect.right, rect.bottom),
                     });
                 }
@@ -1148,4 +1154,128 @@ fn other_apps_stay_untouched_across_quit_and_restart() {
         quit_through_tray_menu(&mut run, pid);
         assert_untouched(&first, &run, &format!("the {round} quit"), false);
     }
+}
+
+// ---- Placement at the desktop's scale and theme --------------------------------------------
+
+use windows::Win32::Graphics::Gdi::{
+    GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
+};
+use windows::Win32::UI::HiDpi::GetDpiForWindow;
+
+/// The theme the desktop has, read with `reg query` (read only): the taskbar's and the system's
+/// `SystemUsesLightTheme`.
+const PERSONALIZE_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+
+/// "light" or "dark", from `SystemUsesLightTheme` (0x0 is dark); "unknown" when it is not set.
+fn theme_name() -> &'static str {
+    let output = Command::new("reg")
+        .args(["query", PERSONALIZE_KEY, "/v", "SystemUsesLightTheme"])
+        .creation_flags(0x0800_0000)
+        .output()
+        .expect("reg.exe did not start");
+    let text = String::from_utf8_lossy(&output.stdout);
+    match text.split_whitespace().last() {
+        Some("0x0") => "dark",
+        Some("0x1") => "light",
+        _ => "unknown",
+    }
+}
+
+/// Whether two rectangles share any area.
+fn overlap(a: RECT, b: RECT) -> bool {
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+}
+
+fn as_rect(rect: (i32, i32, i32, i32)) -> RECT {
+    RECT {
+        left: rect.0,
+        top: rect.1,
+        right: rect.2,
+        bottom: rect.3,
+    }
+}
+
+/// Whether a taskbar element is a button of the taskbar's left side: an app's button (class
+/// `Taskbar.TaskListButtonAutomationPeer`), or one of the shell's own (Start, Task View, Search,
+/// Widgets, Chat, Copilot), which are `ToggleButton` or `Button` elements whose id ends in
+/// `Button`. The tray's buttons have another class (`SystemTray.*`) and are covered by the
+/// `TrayNotifyWnd` element.
+fn is_taskbar_button(item: &Item) -> bool {
+    item.class == "Taskbar.TaskListButtonAutomationPeer"
+        || ((item.class == "ToggleButton" || item.class == "Button") && item.id.ends_with("Button"))
+}
+
+/// R11: at the scale and theme the desktop has, the pill lies inside the taskbar and overlaps
+/// neither the tray nor a taskbar button, and the open flyout lies inside the work area of the
+/// pill's monitor. Prints the scale and theme it ran under; the scale and theme are switched
+/// between runs with `scripts/desktop/scale.ps1` and `theme.ps1`, never by this test.
+#[test]
+#[ignore = "drives the real desktop; run with --ignored --test-threads=1 on an idle desktop"]
+fn the_pill_and_flyout_are_placed_inside_the_taskbar_and_work_area() {
+    let (_run, pid, pill) = start_with_pill();
+
+    // SAFETY: looks the taskbar up by its class and reads its DPI.
+    let taskbar = unsafe { FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()) }.unwrap();
+    // SAFETY: reads the DPI of a window handle.
+    let scale = unsafe { GetDpiForWindow(taskbar) } * 100 / 96;
+    println!("ran under: scale {scale}%, theme {}", theme_name());
+
+    let pill_rect = rect_of(pill);
+    let taskbar_rect = rect_of(taskbar);
+    assert!(
+        rect_inside(pill_rect, taskbar_rect),
+        "the pill {pill_rect:?} is not inside the taskbar {taskbar_rect:?}"
+    );
+
+    let items = taskbar_items();
+    let tray: Vec<&Item> = items
+        .iter()
+        .filter(|i| i.class == "TrayNotifyWnd")
+        .collect();
+    assert_eq!(
+        tray.len(),
+        1,
+        "expected one TrayNotifyWnd element, found {}",
+        tray.len()
+    );
+    let tray_rect = as_rect(tray[0].rect);
+    assert!(
+        !overlap(pill_rect, tray_rect),
+        "the pill {pill_rect:?} overlaps the tray area {tray_rect:?}"
+    );
+    let buttons: Vec<&Item> = items.iter().filter(|i| is_taskbar_button(i)).collect();
+    assert!(
+        !buttons.is_empty(),
+        "no taskbar button was found; the elements: {:?}",
+        items.iter().map(|i| (&i.class, &i.id)).collect::<Vec<_>>()
+    );
+    for button in &buttons {
+        let rect = as_rect(button.rect);
+        assert!(
+            !overlap(pill_rect, rect),
+            "the pill {pill_rect:?} overlaps the taskbar button {:?} {rect:?}",
+            button.name
+        );
+    }
+
+    let flyout = open_flyout(pid, pill);
+    let flyout_rect = rect_of(flyout);
+    // SAFETY: asks Windows for the monitor of a window and its work area, into a struct of ours.
+    let work = unsafe {
+        let monitor = MonitorFromWindow(pill, MONITOR_DEFAULTTONEAREST);
+        let mut info = MONITORINFO {
+            cbSize: u32::try_from(std::mem::size_of::<MONITORINFO>()).unwrap(),
+            ..Default::default()
+        };
+        assert!(
+            GetMonitorInfoW(monitor, &mut info).as_bool(),
+            "the pill's monitor did not answer"
+        );
+        info.rcWork
+    };
+    assert!(
+        rect_inside(flyout_rect, work),
+        "the flyout {flyout_rect:?} is not inside the work area {work:?}"
+    );
 }
