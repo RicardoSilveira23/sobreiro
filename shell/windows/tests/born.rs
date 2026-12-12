@@ -202,9 +202,18 @@ fn look(born: HWND, setting: &Setting, looks: u32, visible: Option<bool>) {
 
         let foreground = GetForegroundWindow();
         assert_ne!(foreground, born, "the window became the foreground one");
-        if holds_foreground {
-            assert_eq!(foreground, mine, "the foreground moved off the test window");
-        }
+        // Another program can take the foreground while the test runs (another test binary, a
+        // notification): that says nothing of the exe, so this look skips the test window's hold.
+        // The foreground on any window of the exe's own process still fails.
+        let mut exe = 0u32;
+        GetWindowThreadProcessId(born, Some(&mut exe));
+        let mut owner = 0u32;
+        GetWindowThreadProcessId(foreground, Some(&mut owner));
+        assert!(
+            foreground.0.is_null() || owner != exe,
+            "look {looks}: the foreground moved to a window of the exe"
+        );
+        let holds_foreground = holds_foreground && foreground == mine;
         let mut info = GUITHREADINFO {
             cbSize: size_of::<GUITHREADINFO>() as u32,
             ..Default::default()
