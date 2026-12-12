@@ -1,9 +1,9 @@
 //! Sobreiro's Windows shell. With no argument it shows the pill on the taskbar with live figures,
 //! one copy per data folder: a second launch on the same folder asks the first to show its details
-//! and exits. The arguments say its version, draw the specimen of its fonts and the pill's
-//! pictures, run the born test, bring the bridge in the data folder up to date, and run Connect or
-//! Disconnect alone; they take no part in the one-copy rule. The flyout and the tray icons come
-//! next.
+//! and exits. The arguments say its version, explain an error code, draw the specimen of its fonts
+//! and the pill's pictures, run the born test, bring the bridge in the data folder up to date, and
+//! run Connect or Disconnect alone; they take no part in the one-copy rule. The flyout and the tray
+//! icons come next.
 #![windows_subsystem = "windows"]
 
 mod about;
@@ -83,6 +83,7 @@ fn main() -> ExitCode {
             println!("Sobreiro {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
+        Some("--explain") => explain(args.next().as_deref().and_then(|arg| arg.to_str())),
         Some("--specimen") => specimen::run(),
         // Hidden: what the born test launches.
         Some("--born") => born_test::run(args.next().as_deref().and_then(|arg| arg.to_str())),
@@ -95,6 +96,22 @@ fn main() -> ExitCode {
         Some("--icon-pictures") => icon_pictures::run(args.next()),
         Some("--flyout-pictures") => flyout::pictures::run(args.next(), args),
         _ => ExitCode::from(2),
+    }
+}
+
+/// `--explain <code>`: prints the code, its cause and its fix. An unknown or missing code exits 2.
+fn explain(code: Option<&str>) -> ExitCode {
+    match code.and_then(sobreiro_core::diagnostics::catalogue::lookup) {
+        Some(entry) => {
+            println!("{}", entry.code);
+            println!("Cause: {}", entry.cause);
+            println!("Fix: {}", entry.fix);
+            ExitCode::SUCCESS
+        }
+        None => {
+            println!("Unknown code: {}", code.unwrap_or("(none given)"));
+            ExitCode::from(2)
+        }
     }
 }
 

@@ -30,6 +30,7 @@ mod bridge_install;
 mod bridge_locator;
 mod bridge_refresh;
 mod bridge_runner;
+mod catalogue;
 mod claude_credentials;
 mod claude_paths;
 mod claude_provider;
