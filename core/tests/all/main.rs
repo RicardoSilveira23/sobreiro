@@ -278,6 +278,29 @@ impl TestFolder {
         std::fs::create_dir_all(&self.0).unwrap();
     }
 
+    /// The folder as a path relative to the working directory (the crate folder under
+    /// `cargo test`), such as `..\\target\\tmp\\core\\name`. Both paths are made full first, and
+    /// the folder must exist.
+    fn relative_to_working_directory(&self) -> String {
+        let folder = std::fs::canonicalize(&self.0).unwrap();
+        let working = std::fs::canonicalize(std::env::current_dir().unwrap()).unwrap();
+        let folder: Vec<_> = folder.components().collect();
+        let working: Vec<_> = working.components().collect();
+        let shared = folder
+            .iter()
+            .zip(&working)
+            .take_while(|(a, b)| a == b)
+            .count();
+        assert!(shared > 1, "no folder in common with the working directory");
+        let mut parts = vec![String::from(".."); working.len() - shared];
+        parts.extend(
+            folder[shared..]
+                .iter()
+                .map(|part| part.as_os_str().to_string_lossy().into_owned()),
+        );
+        parts.join("\\")
+    }
+
     /// The files in the folder, sorted. Empty when the folder does not exist.
     fn files(&self) -> Vec<PathBuf> {
         let Ok(entries) = std::fs::read_dir(&self.0) else {

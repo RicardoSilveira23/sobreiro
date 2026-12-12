@@ -38,6 +38,23 @@ fn the_path_lookup_finds_gh_exe_in_an_absolute_entry_and_skips_empty_and_relativ
 }
 
 #[test]
+fn a_relative_or_empty_entry_is_not_looked_in_even_when_gh_exe_is_under_the_working_directory() {
+    let folder = TestFolder::new("gh_cli-relative");
+    folder.create();
+    std::fs::write(folder.file("gh.exe"), "").unwrap();
+    let relative = folder.relative_to_working_directory();
+    assert!(
+        std::path::Path::new(&relative).join("gh.exe").is_file(),
+        "{relative}"
+    );
+
+    assert_eq!(gh_cli::find(Some(&relative)), None);
+    assert_eq!(gh_cli::find(Some(&format!(";{relative};"))), None);
+    // An empty entry does not stand for the working directory.
+    assert_eq!(gh_cli::find(Some(";")), None);
+}
+
+#[test]
 fn the_path_lookup_takes_the_first_entry_that_holds_gh_exe() {
     let first = TestFolder::new("gh_cli-first");
     let second = TestFolder::new("gh_cli-second");
