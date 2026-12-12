@@ -683,3 +683,14 @@ fn half_a_character_where_a_text_is_read_makes_the_reply_no_use() {
         assert_eq!(usage_api_json::parse(json), None, "{json}");
     }
 }
+
+#[test]
+fn a_time_with_one_wrong_date_separator_is_no_time() {
+    for written in ["2026/11-09T14:00:00Z", "2026-11/09T14:00:00Z"] {
+        let json = format!("{{\"five_hour\":{{\"utilization\":10,\"resets_at\":\"{written}\"}}}}");
+
+        let limits = usage_api_json::parse(&json).unwrap();
+
+        assert_eq!(limits.five_hour.unwrap().resets_at, None, "{written}");
+    }
+}
