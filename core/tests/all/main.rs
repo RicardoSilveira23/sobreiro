@@ -54,6 +54,7 @@ mod duration;
 mod elsewhere_connection;
 mod flyout_model;
 mod flyout_placement;
+mod forced_failure;
 mod from_1_1;
 mod full_screen;
 mod gh_cli;
