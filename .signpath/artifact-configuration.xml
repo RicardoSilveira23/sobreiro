@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The artifact configuration the SignPath project uses: a zip holding Sobreiro.exe, signed with
+     Authenticode. It is set in the SignPath project; this copy shows what to paste there. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="Sobreiro.exe">
+      <authenticode-sign/>
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

@@ -57,7 +57,7 @@ jobs:
       - run: npm ci --ignore-scripts
 
       - name: Tests
-        run: node --test scripts/check-site.test.mjs scripts/page.test.mjs scripts/manual.test.mjs scripts/comparison.test.mjs
+        run: node --test scripts/check-site.test.mjs scripts/page.test.mjs scripts/manual.test.mjs scripts/comparison.test.mjs scripts/signing.test.mjs
 
       - name: Check the site
         run: node scripts/check-site.mjs
