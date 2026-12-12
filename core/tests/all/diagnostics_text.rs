@@ -249,3 +249,81 @@ fn diagnostics_text_drops_a_bare_login_only_when_it_is_listed() {
     snap.private_words.push("octocatmira".to_string());
     assert!(!build(&snap).contains("octocatmira"));
 }
+
+const TIME: &str = "2026-11-09T14:03:12.345+01:00";
+
+/// Whether `build` shows `line` once, whole.
+fn shows(line: &str) -> bool {
+    let text = build(&snapshot(vec![line.to_string()]));
+    let shown = text.contains(&format!("{line}\n"));
+    assert_eq!(text.contains(LEFT_OUT), !shown, "{line}");
+    shown
+}
+
+fn assert_dropped(lines: &[&str]) {
+    for line in lines {
+        assert!(!shows(line), "kept: {line}");
+    }
+}
+
+fn assert_kept(lines: &[&str]) {
+    for line in lines {
+        assert!(shows(line), "dropped: {line}");
+    }
+}
+
+#[test]
+fn diagnostics_text_drops_a_time_shaped_word_after_the_first() {
+    assert_dropped(&[&format!("{TIME} INFO again {TIME}")]);
+    assert_kept(&[&format!("{TIME} INFO fine")]);
+}
+
+#[test]
+fn diagnostics_text_drops_a_line_that_does_not_start_with_a_time_or_two_spaces() {
+    assert_dropped(&[" hello", "  x", "123456 text", "hello"]);
+    assert_kept(&["  xy"]);
+}
+
+#[test]
+fn diagnostics_text_judges_a_name_value_word_by_its_value_only_for_a_fixed_name() {
+    // An upper-case name is not a fixed word: the whole word, 23 characters with a digit, counts.
+    // A name over 24 characters is not one either.
+    assert_dropped(&[
+        &format!("{TIME} INFO Name1Name1Name1Name1=ab"),
+        &format!("{TIME} INFO abcdefghijklmnopqrstuvwxy-z=ab"),
+    ]);
+    // A name with dashes and underscores is one, so a short value is kept.
+    assert_kept(&[
+        &format!("{TIME} INFO some-long-name-here=ab"),
+        &format!("{TIME} INFO some_long_name_here=ab"),
+    ]);
+}
+
+#[test]
+fn diagnostics_text_a_long_word_is_a_token_only_with_a_digit_a_dash_or_a_dot() {
+    assert_kept(&[&format!("{TIME} INFO unconditionallyreasonable")]);
+    assert_dropped(&[
+        &format!("{TIME} INFO unconditionally-reasonable"),
+        &format!("{TIME} INFO unconditionally.reasonable"),
+        &format!("{TIME} INFO unconditionally1reasonable"),
+    ]);
+}
+
+#[test]
+fn diagnostics_text_a_crash_place_needs_a_file_name_a_line_and_a_column() {
+    assert_kept(&[
+        &format!("{TIME} ERROR at some_long_file_name_here.rs:12:45"),
+        &format!("{TIME} ERROR at some_long_file_name_here.rs:123456:45"),
+    ]);
+    assert_dropped(&[
+        &format!("{TIME} ERROR at some_long_file_name_here.rs::45"),
+        &format!("{TIME} ERROR at some_long_file_name_here.rs:12345678:45"),
+        &format!("{TIME} ERROR at some_long_file_name_here.rs:45:"),
+        &format!("{TIME} ERROR at Some_Long_Name_File_1.rs:ab:cd"),
+        &format!("{TIME} ERROR at Bad-File-Name.rs:12:34"),
+        &format!("{TIME} ERROR at Bad-File-Name-Of-Something.rs:12:34"),
+        &format!("{TIME} ERROR at long_file_name_here_x1.rs:abc:45"),
+        &format!("{TIME} ERROR at {}.rs:12:34", "a".repeat(41)),
+        &format!("{TIME} ERROR at .rs:12:34 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"),
+    ]);
+}
