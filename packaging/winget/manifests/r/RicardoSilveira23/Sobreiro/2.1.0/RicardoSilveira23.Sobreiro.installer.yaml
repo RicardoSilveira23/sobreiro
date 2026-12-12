@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 
 PackageIdentifier: RicardoSilveira23.Sobreiro
 PackageVersion: 2.1.0
@@ -9,4 +9,4 @@ Installers:
   InstallerUrl: https://github.com/RicardoSilveira23/sobreiro/releases/download/v2.1.0/Sobreiro.exe
   InstallerSha256: 0C3243E996FFECCE7FBBB1BA55EB5698C6182C38B8B27B1C4FC55654BD86009A
 ManifestType: installer
-ManifestVersion: 1.12.0
+ManifestVersion: 1.28.0
