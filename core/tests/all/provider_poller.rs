@@ -1415,3 +1415,63 @@ fn the_latest_ask_that_waited_decides_whether_a_wait_is_ignored() {
         "asked again as a sign-in, which respects the wait"
     );
 }
+
+/// An answer whose schedule holds a wait that ends at `until`.
+fn waiting_until(
+    until: DateTime<Utc>,
+) -> impl Fn(&LiveSchedule, DateTime<Utc>, &AtomicBool) -> Result<ProviderPoll, Cancelled>
++ Send
++ Sync
++ 'static {
+    move |_, _, _| {
+        let mut schedule = LiveSchedule::start(now());
+        schedule.wait_until = Some(until);
+        schedule.next_due = until;
+        Ok(with_schedule(schedule))
+    }
+}
+
+#[test]
+fn a_sign_in_at_the_very_end_of_a_wait_polls() {
+    let mut h = Harness::new();
+    h.start(now());
+    let until = now() + minutes(10);
+    h.finish(0, waiting_until(until), now());
+    let run = h.poller.sign_in_changed(until - seconds(1), false);
+    h.took(run);
+    assert_eq!(h.runs.len(), 1, "inside the wait");
+    let run = h.poller.sign_in_changed(until, false);
+    h.took(run);
+    assert_eq!(h.runs.len(), 2, "the wait is over at its end");
+}
+
+#[test]
+fn a_sign_out_after_a_wait_ended_leaves_no_wait_behind() {
+    // At the end of the wait, and after it.
+    for after in [0, 1] {
+        let mut h = Harness::new();
+        h.start(now());
+        let until = now() + minutes(10);
+        h.finish(0, waiting_until(until), now());
+        let run = h.poller.sign_in_changed(until + seconds(after), true);
+        h.took(run);
+        assert_eq!(h.runs.len(), 2, "the sign-out polls");
+        h.finish(
+            1,
+            |_, _, _| {
+                let mut schedule = LiveSchedule::start(now());
+                schedule.next_due = now() + minutes(11);
+                Ok(with_schedule(schedule))
+            },
+            until + seconds(after),
+        );
+        h.tick(now() + minutes(11));
+        assert_eq!(h.runs.len(), 3, "after {after} s");
+        let _finished = h.runs[2].take().unwrap().run();
+        let seen = h.provider.seen();
+        assert_eq!(
+            seen[2].0.wait_until, None,
+            "after {after} s: an ended wait is not held"
+        );
+    }
+}
