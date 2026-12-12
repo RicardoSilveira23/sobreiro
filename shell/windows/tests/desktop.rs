@@ -29,9 +29,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::Shell::{NOTIFYICONIDENTIFIER, Shell_NotifyIconGetRect};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, FindWindowW, GA_ROOT, GW_OWNER, GetAncestor, GetClassNameW, GetForegroundWindow,
-    GetWindow, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, IsChild, IsWindowVisible,
-    SetCursorPos, WindowFromPoint,
+    EnumWindows, FindWindowExW, FindWindowW, GA_ROOT, GW_OWNER, GetAncestor, GetClassNameW,
+    GetForegroundWindow, GetWindow, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId,
+    IsChild, IsWindowVisible, SetCursorPos, WindowFromPoint,
 };
 use windows::core::{BOOL, PCWSTR, w};
 
@@ -109,7 +109,10 @@ unsafe extern "system" fn collect(window: HWND, list: LPARAM) -> BOOL {
     true.into()
 }
 
-/// Every top-level window, visible or not.
+/// Every top-level window, visible or not. `EnumWindows` lists only desktop apps' windows: while
+/// the Start menu is open the shell moves the taskbar, and the windows it owns (the pill), into a
+/// band it leaves out. Walking the desktop's children with `FindWindowExW` still finds them, so
+/// that walk adds what `EnumWindows` missed.
 fn all_windows() -> Vec<HWND> {
     let mut windows: Vec<HWND> = Vec::new();
     // SAFETY: the callback only pushes onto the vector, which outlives the call.
@@ -118,6 +121,18 @@ fn all_windows() -> Vec<HWND> {
             Some(collect),
             LPARAM(&mut windows as *mut Vec<HWND> as isize),
         );
+    }
+    let mut previous: Option<HWND> = None;
+    // A window closed mid-walk ends it early; what `EnumWindows` listed stays.
+    // SAFETY: asks Windows for the desktop's next top-level window; any handle is allowed.
+    while let Ok(next) = unsafe { FindWindowExW(None, previous, PCWSTR::null(), PCWSTR::null()) } {
+        if next.0.is_null() {
+            break;
+        }
+        if !windows.contains(&next) {
+            windows.push(next);
+        }
+        previous = Some(next);
     }
     windows
 }
@@ -708,17 +723,29 @@ fn wait_foreground(window: HWND, what: &str) {
 /// R10's check: 2 s after `after`, the pill is visible and its rectangle lies inside the taskbar's.
 fn assert_pill_on_taskbar_after(pid: u32, after: &str) {
     std::thread::sleep(Duration::from_secs(2));
+    if let Err(windows) = pill_on_taskbar(pid) {
+        panic!("the pill is not visible inside the taskbar 2 s after {after}; {windows}");
+    }
+}
+
+/// Whether the pill is visible with its rectangle inside the taskbar's; when not, the taskbar and
+/// the exe's windows, for the message.
+fn pill_on_taskbar(pid: u32) -> Result<(), String> {
     let taskbar = taskbar_rect();
-    let pills = face_windows(pid);
-    assert!(
-        pills.iter().any(|w| rect_inside(rect_of(*w), taskbar)),
-        "the pill is not visible inside the taskbar 2 s after {after}; taskbar {},{} {},{}; windows: {}",
+    if face_windows(pid)
+        .iter()
+        .any(|w| rect_inside(rect_of(*w), taskbar))
+    {
+        return Ok(());
+    }
+    Err(format!(
+        "taskbar {},{} {},{}; windows: {}",
         taskbar.left,
         taskbar.top,
         taskbar.right,
         taskbar.bottom,
         describe_windows(pid)
-    );
+    ))
 }
 
 /// Opens the Start menu with the Windows key while `own` is the foreground window, checks the pill
@@ -731,21 +758,18 @@ fn start_menu_open_and_close(own: HWND, pid: u32) {
         (!now.0.is_null() && now != own).then_some(now)
     })
     .expect("the Start menu did not take the foreground within 3 s of the Windows key");
-    // While the Start menu is open the pill may be hidden;
-    // what R10 asks is that it is back once the menu has closed. What it was meanwhile is printed.
+    // What the pill is 2 s after the menu opened is only noted here: the check comes after the menu
+    // is closed, so a failing check never leaves it open.
     std::thread::sleep(Duration::from_secs(2));
-    println!(
-        "pill while the Start menu was open: {}",
-        if pill_of(pid).is_some() {
-            "shown"
-        } else {
-            "hidden"
-        }
-    );
+    let while_open = pill_on_taskbar(pid);
     // Esc goes to whichever window the Start menu has made the foreground one; `key` checks it
-    // still is, at the moment of sending. It is sent before any check, so a failing check never
-    // leaves the menu open.
+    // still is, at the moment of sending.
     key(start, VK_ESCAPE);
+    if let Err(windows) = while_open {
+        panic!(
+            "the pill is not visible inside the taskbar 2 s after the Start menu opened; {windows}"
+        );
+    }
     assert_pill_on_taskbar_after(pid, "the Start menu closed");
 }
 
