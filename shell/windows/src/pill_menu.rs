@@ -6,8 +6,9 @@
 //! The first items connect Claude Code's status line to the bridge or disconnect it, by where it
 //! stands now; the connect flow (`connect_flow`) does the work. Above them, while Claude Code is
 //! shown, comes Sign in to Claude Code when Live usage stopped for want of a sign-in, and Sign out
-//! of Claude Code otherwise (`claude_sign_in` runs Claude Code for both). Open data folder and About
-//! Sobreiro follow Start with Windows; `about` does their work.
+//! of Claude Code otherwise (`claude_sign_in` runs Claude Code for both). Open data folder, Copy
+//! diagnostics and About Sobreiro follow Start with Windows; `about` does the work of the first and
+//! last, `copy_diagnostics` of the middle one.
 use crate::win::menu::{Entry, Item};
 use sobreiro_core::colours::BarColourOption;
 use sobreiro_core::config::{AppConfig, ConfigError, ShowOption};
@@ -35,6 +36,7 @@ const OPEN_DATA_FOLDER: u32 = 15;
 const ABOUT: u32 = 16;
 const SIGN_IN: u32 = 17;
 const SIGN_OUT: u32 = 18;
+const COPY_DIAGNOSTICS: u32 = 19;
 
 /// The one key of `config.json` a choice in the menu changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,6 +59,8 @@ pub enum Command {
     SignOut,
     ToggleAutoStart,
     OpenDataFolder,
+    /// Puts a report that is safe to paste in a public issue on the clipboard.
+    CopyDiagnostics,
     About,
     Quit,
 }
@@ -142,6 +146,7 @@ pub fn entries(
         Entry::Separator,
         Entry::Item(item(AUTO_START, "Start with Windows", auto_start)),
         Entry::Item(item(OPEN_DATA_FOLDER, "Open data folder", false)),
+        Entry::Item(item(COPY_DIAGNOSTICS, "Copy diagnostics", false)),
         Entry::Item(item(ABOUT, "About Sobreiro", false)),
         Entry::Separator,
         Entry::Item(item(QUIT, "Quit", false)),
@@ -168,6 +173,7 @@ pub fn command(id: u32) -> Option<Command> {
         SIGN_OUT => Some(Command::SignOut),
         AUTO_START => Some(Command::ToggleAutoStart),
         OPEN_DATA_FOLDER => Some(Command::OpenDataFolder),
+        COPY_DIAGNOSTICS => Some(Command::CopyDiagnostics),
         ABOUT => Some(Command::About),
         QUIT => Some(Command::Quit),
         _ => None,
@@ -343,6 +349,7 @@ mod tests {
                 "-",
                 "Start with Windows",
                 "Open data folder",
+                "Copy diagnostics",
                 "About Sobreiro",
                 "-",
                 "Quit",
@@ -354,9 +361,9 @@ mod tests {
     #[test]
     fn the_menu_is_in_1_1s_order_with_its_texts() {
         let menu = connected(&AppConfig::default(), false);
-        assert_eq!(menu.len(), 11);
+        assert_eq!(menu.len(), 12);
         assert_eq!(menu[5], Entry::Separator);
-        assert_eq!(menu[9], Entry::Separator);
+        assert_eq!(menu[10], Entry::Separator);
         let titles: Vec<_> = (1..5).map(|at| submenu(&menu, at).0).collect();
         assert_eq!(titles, ["Style", "Bar colour", "Pace", "Show"]);
         let names = |at: usize| {
@@ -373,8 +380,9 @@ mod tests {
         assert_eq!(item(&menu, 0).0, "Disconnect from Claude Code");
         assert_eq!(item(&menu, 6).0, "Start with Windows");
         assert_eq!(item(&menu, 7).0, "Open data folder");
-        assert_eq!(item(&menu, 8).0, "About Sobreiro");
-        assert_eq!(item(&menu, 10).0, "Quit");
+        assert_eq!(item(&menu, 8).0, "Copy diagnostics");
+        assert_eq!(item(&menu, 9).0, "About Sobreiro");
+        assert_eq!(item(&menu, 11).0, "Quit");
     }
 
     #[test]
@@ -432,7 +440,7 @@ mod tests {
                 Entry::Submenu { items, .. } => ids.extend(items.iter().map(|item| item.id)),
             }
         }
-        assert_eq!(ids.len(), 17);
+        assert_eq!(ids.len(), 18);
         assert!(ids.iter().all(|id| *id != 0 && command(*id).is_some()));
         let mut unique = ids.clone();
         unique.sort_unstable();
@@ -463,6 +471,7 @@ mod tests {
         );
         assert_eq!(command(AUTO_START), Some(Command::ToggleAutoStart));
         assert_eq!(command(OPEN_DATA_FOLDER), Some(Command::OpenDataFolder));
+        assert_eq!(command(COPY_DIAGNOSTICS), Some(Command::CopyDiagnostics));
         assert_eq!(command(ABOUT), Some(Command::About));
         assert_eq!(command(QUIT), Some(Command::Quit));
         assert_eq!(command(0), None);

@@ -15,6 +15,7 @@ mod carried_bridge;
 mod claude_sign_in;
 mod clock;
 mod connect_flow;
+mod copy_diagnostics;
 mod diagnostics;
 mod flyout;
 mod icon_pictures;
