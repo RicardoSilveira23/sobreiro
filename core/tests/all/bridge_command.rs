@@ -494,3 +494,16 @@ fn is_bridge_answers_as_the_csharp_did() {
         assert_eq!(is_bridge(*command), *ours, "{command:?}");
     }
 }
+
+// Not in the C# tests.
+
+/// The message of the refusal is shown to the user as written.
+#[test]
+fn an_unsafe_path_error_reads_as_its_sentence() {
+    let error = command_for(Path::new(r"C:\Apps\$HOME\sobreiro-bridge.exe")).unwrap_err();
+
+    assert_eq!(
+        error.to_string(),
+        "The folder that holds Sobreiro's status line bridge has a character in its path ($, a backtick, a double quote or a curly quote) that Claude Code's status line cannot run safely. Nothing was changed."
+    );
+}

@@ -81,6 +81,7 @@ mod placement_log;
 mod provider_poller;
 mod rate_limits_json;
 mod reset_period;
+mod rgb;
 mod rings_model;
 mod settings_json;
 mod status_line_text;

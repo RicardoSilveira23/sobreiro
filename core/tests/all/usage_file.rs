@@ -134,3 +134,17 @@ fn read_skips_a_byte_order_mark() {
 
     assert_eq!(usage_file::read(&path), Some(sample()));
 }
+
+/// A number that JSON cannot hold comes back as an io error that says so.
+#[test]
+fn write_refuses_a_number_json_cannot_hold_and_says_so() {
+    let folder = TestFolder::new("usage-write-not-finite");
+    let path = folder.file("usage.json");
+    let mut snapshot = sample();
+    snapshot.limits.five_hour = Some(window(f64::NAN, None));
+
+    let error = usage_file::write(&path, &snapshot).unwrap_err();
+
+    assert_eq!(error.to_string(), "a number that JSON cannot hold");
+    assert!(!path.exists());
+}
