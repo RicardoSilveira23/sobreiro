@@ -14,3 +14,7 @@ scripts/.venv-media/
 scripts/__pycache__/
 media/.stage-*/
 target/
+
+# Local mutation runs
+mutants.out*/
+mutants-*/
