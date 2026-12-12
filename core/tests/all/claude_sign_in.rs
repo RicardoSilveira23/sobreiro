@@ -79,6 +79,30 @@ fn claude_is_found_on_the_path_exe_before_cmd_and_skipping_relative_entries() {
 }
 
 #[test]
+fn a_relative_path_entry_is_not_looked_in_even_when_claude_exe_is_under_the_working_directory() {
+    let folder = TestFolder::new("claude_sign_in-relative");
+    folder.create();
+    std::fs::write(folder.file("claude.exe"), "").unwrap();
+    let relative = folder.relative_to_working_directory();
+    assert!(
+        Path::new(&relative).join("claude.exe").is_file(),
+        "{relative}"
+    );
+    let nobody = folder.file("nobody");
+
+    assert_eq!(claude_sign_in::find(Some(&relative), &nobody), None);
+    assert_eq!(
+        claude_sign_in::find(Some(&format!(";{relative};")), &nobody),
+        None
+    );
+}
+
+#[test]
+fn the_console_is_watched_for_fifteen_minutes() {
+    assert_eq!(WATCH_LIMIT, Duration::from_secs(900));
+}
+
+#[test]
 fn claude_is_found_in_the_native_installers_folder_when_the_path_has_none() {
     let folder = TestFolder::new("claude_sign_in-native");
     folder.create();
