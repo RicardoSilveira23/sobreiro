@@ -631,6 +631,8 @@ impl Host {
         );
         if !sent {
             self.querying = false;
+            // No answer will come: a pill left without anchors is written as hidden.
+            self.placed.probe_answered();
         }
     }
 
