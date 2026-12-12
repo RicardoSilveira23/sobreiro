@@ -361,7 +361,8 @@ struct Host {
     taskbar: isize,
     tray_notify: isize,
     anchors: Option<TaskbarAnchors>,
-    /// The part of the taskbar the last answer did not find, while there are no anchors.
+    /// The part of the taskbar the last answer did not find; it names the part only when the pill
+    /// has no anchors.
     missing: Option<MissingPart>,
     /// The taskbar's DPI when the anchors were read.
     anchors_dpi: u32,

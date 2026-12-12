@@ -21,7 +21,7 @@ pub enum MissingPart {
     Band,
     /// The frame that holds the task buttons was not found.
     Buttons,
-    /// The frame was found, or items were, but none of them is a tray icon.
+    /// The frame was found, but none of its items is a tray icon.
     Tray,
 }
 
