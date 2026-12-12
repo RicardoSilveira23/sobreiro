@@ -1,9 +1,16 @@
 //! The sentence the flyout shows when Live usage is on and not working.
+use crate::diagnostics::catalogue;
 use crate::polling::ProviderState;
 
-/// The sentence at the foot of the flyout for `state`. `None` for `Off` and `Ok`, which need
-/// none.
-pub fn footer(state: ProviderState) -> Option<&'static str> {
+/// The sentence at the foot of the flyout for `state`, ending with the state's code in
+/// parentheses. `None` for `Off` and `Ok`, which need none.
+pub fn footer(state: ProviderState) -> Option<String> {
+    let sentence = sentence(state)?;
+    let code = catalogue::claude_state(state)?.code;
+    Some(format!("{sentence} ({code})"))
+}
+
+fn sentence(state: ProviderState) -> Option<&'static str> {
     match state {
         ProviderState::Off | ProviderState::Ok => None,
         ProviderState::Expired => Some(

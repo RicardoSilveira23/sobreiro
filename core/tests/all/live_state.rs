@@ -7,31 +7,35 @@ fn each_problem_has_a_sentence() {
     let rows = [
         (
             ProviderState::Expired,
-            "Claude Code's sign-in has expired. Right-click Sobreiro and choose Sign in to Claude Code.",
+            "Claude Code's sign-in has expired. Right-click Sobreiro and choose Sign in to Claude Code. (C101)",
         ),
         (
             ProviderState::NoSignIn,
-            "Claude Code isn't signed in on this PC. Right-click Sobreiro and choose Sign in to Claude Code.",
+            "Claude Code isn't signed in on this PC. Right-click Sobreiro and choose Sign in to Claude Code. (C102)",
         ),
         (
             ProviderState::Refused,
-            "Anthropic didn't accept Claude Code's sign-in. Right-click Sobreiro and choose Sign in to Claude Code.",
+            "Anthropic didn't accept Claude Code's sign-in. Right-click Sobreiro and choose Sign in to Claude Code. (C103)",
         ),
         (
             ProviderState::RateLimited,
-            "Anthropic asked Sobreiro to wait. Nothing to do: it asks again by itself.",
+            "Anthropic asked Sobreiro to wait. Nothing to do: it asks again by itself. (C104)",
         ),
         (
             ProviderState::Offline,
-            "Sobreiro can't reach Anthropic. Check the connection; it tries again every 2 minutes.",
+            "Sobreiro can't reach Anthropic. Check the connection; it tries again every 2 minutes. (C105)",
         ),
         (
             ProviderState::BadAnswer,
-            "Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro.",
+            "Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)",
         ),
     ];
     for (state, text) in rows {
-        assert_eq!(live_state::footer(state), Some(text), "{state:?}");
+        assert_eq!(
+            live_state::footer(state).as_deref(),
+            Some(text),
+            "{state:?}"
+        );
     }
 }
 

@@ -68,7 +68,7 @@ fn format_cuts_an_entry_over_the_cap() {
 fn startup_failed_names_the_type_and_the_log() {
     assert_eq!(
         startup_failed("InvalidOperationException", r"C:\x\log.txt"),
-        "Sobreiro couldn't start (InvalidOperationException).\n\nThe details are in C:\\x\\log.txt"
+        "Sobreiro couldn't start (InvalidOperationException).\n\nThe details are in C:\\x\\log.txt\n\n(S105)"
     );
 }
 
@@ -76,7 +76,7 @@ fn startup_failed_names_the_type_and_the_log() {
 fn startup_failed_unlogged_names_the_type_and_the_folder() {
     assert_eq!(
         startup_failed_unlogged("IOException", r"C:\x"),
-        "Sobreiro couldn't start (IOException).\n\nIt couldn't write its log either. Check that this folder can be created and written to: C:\\x"
+        "Sobreiro couldn't start (IOException).\n\nIt couldn't write its log either. Check that this folder can be created and written to: C:\\x\n\n(S105)"
     );
 }
 
