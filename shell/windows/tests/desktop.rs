@@ -731,9 +731,20 @@ fn start_menu_open_and_close(own: HWND, pid: u32) {
         (!now.0.is_null() && now != own).then_some(now)
     })
     .expect("the Start menu did not take the foreground within 3 s of the Windows key");
-    assert_pill_on_taskbar_after(pid, "the Start menu opened");
+    // While the Start menu is open the pill may be hidden;
+    // what R10 asks is that it is back once the menu has closed. What it was meanwhile is printed.
+    std::thread::sleep(Duration::from_secs(2));
+    println!(
+        "pill while the Start menu was open: {}",
+        if pill_of(pid).is_some() {
+            "shown"
+        } else {
+            "hidden"
+        }
+    );
     // Esc goes to whichever window the Start menu has made the foreground one; `key` checks it
-    // still is, at the moment of sending.
+    // still is, at the moment of sending. It is sent before any check, so a failing check never
+    // leaves the menu open.
     key(start, VK_ESCAPE);
     assert_pill_on_taskbar_after(pid, "the Start menu closed");
 }
