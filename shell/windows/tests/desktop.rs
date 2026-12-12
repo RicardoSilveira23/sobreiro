@@ -812,3 +812,292 @@ fn the_pill_stays_on_the_taskbar() {
     take_foreground(other);
     start_menu_open_and_close(other, pid);
 }
+
+// ---- Other apps stay untouched -------------------------------------------------------------
+
+use std::collections::BTreeMap;
+use windows::Win32::System::Com::{
+    CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
+};
+use windows::Win32::UI::Accessibility::{CUIAutomation, IUIAutomation, TreeScope_Descendants};
+
+/// The Run key, read with `reg query` (read only; this key is never written).
+const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+
+/// One element of the taskbar's or the overflow window's UI Automation tree.
+struct Item {
+    /// What names it across snapshots: its automation id when it has one (the clock's text
+    /// changes, its id does not), else its class and name.
+    key: String,
+    name: String,
+    rect: (i32, i32, i32, i32),
+}
+
+/// Every descendant of the taskbar and of the tray overflow window (a taskbar button, a tray icon,
+/// the clock, ...) with its rectangle in physical pixels (the run is per-monitor DPI aware). Items
+/// whose name holds "Sobreiro" are Sobreiro's own icons and are left out. A repeated key gets an
+/// occurrence number, so two items alike are kept apart.
+fn taskbar_items() -> Vec<Item> {
+    let mut items: Vec<Item> = Vec::new();
+    // SAFETY: COM calls on interfaces this thread makes and drops before `CoUninitialize`; window
+    // handles are only read by UI Automation, which fails on one that is no window.
+    unsafe {
+        let started = CoInitializeEx(None, COINIT_MULTITHREADED).is_ok();
+        {
+            let automation: IUIAutomation =
+                CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER)
+                    .expect("UI Automation is not available");
+            let condition = automation.CreateTrueCondition().unwrap();
+            for class in [w!("Shell_TrayWnd"), w!("NotifyIconOverflowWindow")] {
+                let Ok(window) = FindWindowW(class, PCWSTR::null()) else {
+                    continue;
+                };
+                let Ok(root) = automation.ElementFromHandle(window) else {
+                    continue;
+                };
+                let Ok(found) = root.FindAll(TreeScope_Descendants, &condition) else {
+                    continue;
+                };
+                for index in 0..found.Length().unwrap_or(0) {
+                    let Ok(element) = found.GetElement(index) else {
+                        continue;
+                    };
+                    let name = element
+                        .CurrentName()
+                        .map(|n| n.to_string())
+                        .unwrap_or_default();
+                    if name.to_lowercase().contains("sobreiro") {
+                        continue;
+                    }
+                    let class_name = element
+                        .CurrentClassName()
+                        .map(|n| n.to_string())
+                        .unwrap_or_default();
+                    let id = element
+                        .CurrentAutomationId()
+                        .map(|n| n.to_string())
+                        .unwrap_or_default();
+                    let rect = element.CurrentBoundingRectangle().unwrap_or_default();
+                    let base = if id.is_empty() {
+                        format!("{class_name} {name:?}")
+                    } else {
+                        format!("{class_name} id {id:?}")
+                    };
+                    let seen = items.iter().filter(|i| i.key.starts_with(&base)).count();
+                    items.push(Item {
+                        key: format!("{base} #{seen}"),
+                        name,
+                        rect: (rect.left, rect.top, rect.right, rect.bottom),
+                    });
+                }
+            }
+        }
+        if started {
+            CoUninitialize();
+        }
+    }
+    items
+}
+
+/// A folder as `relative path -> contents` (`None` for a folder), every file and folder below it.
+fn folder_snapshot(root: &Path) -> BTreeMap<String, Option<Vec<u8>>> {
+    fn walk(dir: &Path, root: &Path, into: &mut BTreeMap<String, Option<Vec<u8>>>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            let relative = path.strip_prefix(root).unwrap().display().to_string();
+            if path.is_dir() {
+                into.insert(relative, None);
+                walk(&path, root, into);
+            } else {
+                into.insert(relative, Some(std::fs::read(&path).unwrap()));
+            }
+        }
+    }
+    let mut files = BTreeMap::new();
+    walk(root, root, &mut files);
+    files
+}
+
+/// Every value of the Run key, as `reg query` prints it (name, type and data); "absent" when the
+/// key does not exist.
+fn run_key_values() -> String {
+    let output = Command::new("reg")
+        .args(["query", RUN_KEY])
+        .creation_flags(0x0800_0000)
+        .output()
+        .expect("reg.exe did not start");
+    if output.status.success() {
+        String::from_utf8_lossy(&output.stdout).into_owned()
+    } else {
+        "absent".to_string()
+    }
+}
+
+/// What a run must leave alone, taken at one moment.
+struct Untouched {
+    foreground: HWND,
+    items: Vec<Item>,
+    claude: BTreeMap<String, Option<Vec<u8>>>,
+    exe_folder: BTreeMap<String, Option<Vec<u8>>>,
+    run_key: String,
+}
+
+impl Untouched {
+    fn take(run: &Run) -> Untouched {
+        Untouched {
+            foreground: foreground(),
+            items: taskbar_items(),
+            claude: folder_snapshot(&run.claude),
+            exe_folder: folder_snapshot(run.exe.parent().unwrap()),
+            run_key: run_key_values(),
+        }
+    }
+
+    /// What differs between this snapshot (the first) and `now`, one line each; empty when nothing.
+    fn differences(&self, now: &Untouched) -> Vec<String> {
+        let mut out = Vec::new();
+        if self.foreground != now.foreground {
+            out.push(format!(
+                "R12: the foreground window changed from {:?} ({:?}) to {:?} ({:?})",
+                self.foreground,
+                title_of(self.foreground),
+                now.foreground,
+                title_of(now.foreground)
+            ));
+        }
+        // Items of `now` that the first snapshot lacks are Sobreiro's own (or a new app's), and are
+        // not compared; every item of the first must be there, where it was.
+        let after: BTreeMap<&str, &Item> = now.items.iter().map(|i| (i.key.as_str(), i)).collect();
+        for item in &self.items {
+            match after.get(item.key.as_str()) {
+                None => out.push(format!(
+                    "R13: {} ({:?}) was at {:?} and is gone",
+                    item.key, item.name, item.rect
+                )),
+                Some(moved) if moved.rect != item.rect => out.push(format!(
+                    "R13: {} ({:?}) moved from {:?} to {:?} (left, top, right, bottom)",
+                    item.key, item.name, item.rect, moved.rect
+                )),
+                Some(_) => {}
+            }
+        }
+        for (label, before, after) in [
+            ("the Claude config folder", &self.claude, &now.claude),
+            ("the exe's folder", &self.exe_folder, &now.exe_folder),
+        ] {
+            for (path, content) in before {
+                match after.get(path) {
+                    None => out.push(format!("R14: {label}: {path} was removed")),
+                    Some(other) if other != content => {
+                        out.push(format!("R14: {label}: {path} changed"));
+                    }
+                    Some(_) => {}
+                }
+            }
+            for path in after.keys().filter(|path| !before.contains_key(*path)) {
+                out.push(format!("R14: {label}: {path} was added"));
+            }
+        }
+        if self.run_key != now.run_key {
+            out.push(format!(
+                "R14: the Run key changed from:\n{}\nto:\n{}",
+                self.run_key, now.run_key
+            ));
+        }
+        out
+    }
+}
+
+/// Quits the exe with this pid from its tray menu (as R15's test does) and waits for it to end.
+fn quit_through_tray_menu(run: &mut Run, pid: u32) {
+    let (_, _, rect) = wait_for(Duration::from_secs(10), || {
+        tray_icons_of(pid).into_iter().next()
+    })
+    .expect("no tray icon of the exe within 10 s");
+    right_click(tray_host(rect), rect);
+    assert!(
+        wait_for(Duration::from_secs(5), || windows_of(pid)
+            .into_iter()
+            .find(|w| class_of(*w) == MENU_CLASS && visible(*w)))
+        .is_some(),
+        "the tray menu did not open within 5 s"
+    );
+    let owner = wait_for(Duration::from_secs(3), || {
+        let now = foreground();
+        (pid_of(now) == pid).then_some(now)
+    })
+    .expect("no window of the exe took the foreground for the menu");
+    key(owner, VK_UP);
+    std::thread::sleep(Duration::from_millis(150));
+    key(owner, VK_RETURN);
+    assert!(
+        wait_for(Duration::from_secs(5), || (run.ended(pid)
+            && !process_exists(pid))
+        .then_some(()))
+        .is_some(),
+        "the exe had not ended within 5 s of Quit"
+    );
+}
+
+/// Compares the desktop with the first snapshot after a step, once the shell has settled; fails
+/// with every difference found.
+fn assert_untouched(first: &Untouched, run: &Run, after: &str) {
+    std::thread::sleep(Duration::from_secs(2));
+    let differences = first.differences(&Untouched::take(run));
+    assert!(
+        differences.is_empty(),
+        "after {after}, what the run must leave alone changed:\n{}",
+        differences.join("\n")
+    );
+}
+
+/// R12, R13, R14: across a start, a quit from the tray menu, a second start and a second quit, the
+/// foreground window, every other tray icon's and taskbar button's rectangle, the Claude config
+/// folder, the exe's folder and the Run key stay as they were before the first start.
+#[test]
+#[ignore = "drives the real desktop; run with --ignored --test-threads=1 on an idle desktop"]
+fn other_apps_stay_untouched_across_quit_and_restart() {
+    let mut run = Run::new();
+    seed_usage(&run.data);
+    std::fs::write(
+        run.claude.join("settings.json"),
+        "{\"theme\":\"dark\",\"model\":\"sample\"}",
+    )
+    .unwrap();
+    let exe_folder: Vec<String> = folder_snapshot(run.exe.parent().unwrap())
+        .into_keys()
+        .collect();
+    assert_eq!(
+        exe_folder,
+        ["Sobreiro.exe"],
+        "the exe's folder must hold only Sobreiro.exe before the run"
+    );
+    // A foreground that is known and stable: a window of this test's own, in another process.
+    let other = open_other_window(&mut run);
+    take_foreground(other);
+    std::thread::sleep(Duration::from_secs(1));
+    let first = Untouched::take(&run);
+    assert_eq!(
+        first.foreground, other,
+        "the foreground moved before the start"
+    );
+    println!(
+        "snapshot: {} taskbar items, {} files in the Claude folder, Run key {} bytes",
+        first.items.len(),
+        first.claude.len(),
+        first.run_key.len()
+    );
+
+    for round in ["first", "second"] {
+        let pid = run.start();
+        wait_for(Duration::from_secs(15), || pill_of(pid)).unwrap_or_else(|| {
+            panic!(
+                "no pill within 15 s of the {round} start; the exe's windows: {}",
+                describe_windows(pid)
+            )
+        });
+        assert_untouched(&first, &run, &format!("the {round} start"));
+        quit_through_tray_menu(&mut run, pid);
+        assert_untouched(&first, &run, &format!("the {round} quit"));
+    }
+}
