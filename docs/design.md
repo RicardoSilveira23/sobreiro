@@ -261,7 +261,7 @@ footer. Its words stay as they are; they are the app's facts. Nothing on it move
 |---|---|
 | Header | The mark and the name, linking home. Nothing else. |
 | Title | "Manual", in Sora 600 at the headline's size, with its one-line lead in Soft |
-| Contents | The seven section links in a wrapping row, Violet text, each at least 44 px tall |
+| Contents | The eight section links in a wrapping row, Violet text, each at least 44 px tall |
 | Section | Starts under a 2 px Violet rule. Heading in Sora 600, 20 px. 40 px above the rule. |
 | Row | Label, name, then text. From 1000 px: three columns of 96 px, 240 px and the rest. Narrower: label and name on one line, text under them. 1 px Line rule between rows. |
 | Label | Sora 600, 13 px, Violet text |

@@ -68,6 +68,7 @@ mod log_budget;
 mod log_codes;
 mod log_entry;
 mod log_quiet;
+mod manual_codes;
 mod pace;
 mod pill_model;
 mod pill_placement;

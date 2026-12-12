@@ -38,16 +38,16 @@ test("the manual wears the site's look", () => {
   assert.match(h, /<a [^>]*href="\.\.\/"/);
 });
 
-test("the seven sections are there, in order", () => {
-  const ids = ["install", "connect", "shows", "live", "data", "uninstall", "limits"];
+test("the eight sections are there, in order", () => {
+  const ids = ["install", "connect", "shows", "live", "data", "uninstall", "limits", "codes"];
   const found = [...html.matchAll(/<section class="section" id="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(found, ids);
   const nav = inner(html, '<nav aria-label="Contents"', "nav");
   assert.deepEqual([...nav.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]), ids);
 });
 
-test("the rows are all there: 44, six of them known limits", () => {
-  assert.equal(count(html, /class="row"/g), 44);
+test("the rows are all there: 44, six of them known limits, besides the error codes, which the catalogue gives", () => {
+  assert.equal(count(html.replace(section("codes"), ""), /class="row"/g), 44);
   assert.equal(count(section("limits"), /class="row"/g), 6);
   assert.match(inner(section("limits"), "<h2", "h2"), /<small>6<\/small>/);
   assert.equal(count(text(html), /A ring is purple below 70%, amber from 70% and red from 90%\./g), 1);
