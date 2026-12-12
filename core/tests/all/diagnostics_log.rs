@@ -76,6 +76,18 @@ fn append_never_rolls_an_empty_file() {
 }
 
 #[test]
+fn an_empty_file_already_on_disk_is_not_rolled_by_an_entry_over_the_cap() {
+    let dir = TestFolder::new("diagnostics_log_existing_empty_file");
+    dir.create();
+    fs::write(log_path(&dir), "").unwrap();
+    let log = DiagnosticsLog::with_max_bytes(&log_path(&dir), 100);
+    let big = "a".repeat(300) + "\n";
+    assert!(log.append(&big));
+    assert_eq!(text(&log_path(&dir)), big);
+    assert!(!previous_path(&dir).exists());
+}
+
+#[test]
 fn append_returns_false_when_the_path_is_a_directory() {
     let dir = TestFolder::new("diagnostics_log_path_is_directory");
     let path = log_path(&dir);
