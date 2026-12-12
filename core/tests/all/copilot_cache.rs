@@ -488,3 +488,11 @@ fn parse_answers_as_the_csharp_did() {
         }
     }
 }
+
+#[test]
+fn a_number_split_over_two_lines_is_not_joined() {
+    // Kept lines stay apart: "1" then "2000" must not read as 12000.
+    let split = business(12000, None).replace("12000", "1\n2000");
+    let text = cache(&[entry("v1:a", "2026-11-10T09:25:00Z", &split)]);
+    assert_eq!(copilot_cache::parse(&text), None);
+}
