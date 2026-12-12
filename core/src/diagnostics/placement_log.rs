@@ -2,6 +2,7 @@
 //! icons are, and only when the outcome changed.
 use super::log_quiet::LogQuiet;
 use crate::taskbar::pill_placement::PillHidden;
+use crate::taskbar::taskbar_layout::MissingPart;
 
 /// What a change of the pill's placement says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -10,6 +11,17 @@ pub enum Placed {
     Hidden(PillHidden),
     /// The pill is shown again after a hide that was written.
     Shown,
+}
+
+/// The words of the log line for a hidden pill. Without anchors they name the part of the taskbar
+/// that was not found, as a fixed word, when the probe said which.
+pub fn hidden_words(why: PillHidden, missing: Option<MissingPart>) -> String {
+    match (why, missing) {
+        (PillHidden::NoAnchors, Some(part)) => {
+            format!("the pill is hidden: no anchors ({} not found)", part.word())
+        }
+        _ => "the pill is hidden".to_string(),
+    }
 }
 
 /// Decides which placements are written. Before the probe has answered for the anchors now held,

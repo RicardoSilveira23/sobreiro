@@ -5,6 +5,7 @@ use sobreiro_core::diagnostics::diagnostics_text::{
 };
 use sobreiro_core::polling::ProviderState;
 use sobreiro_core::taskbar::pill_placement::PillHidden;
+use sobreiro_core::taskbar::taskbar_layout::MissingPart;
 
 const TOKEN: &str = "ghp_16C7e42F292c6912E7710c838347Ae178B4a";
 const USER: &str = "tavi";
@@ -43,7 +44,7 @@ fn stamp(n: usize, words: &str) -> String {
 #[test]
 fn diagnostics_text_holds_the_facts_and_the_codes() {
     let mut snap = snapshot(vec![stamp(1, "INFO start version=2.0.0 instance=Sobreiro")]);
-    snap.probe = ProbeOutcome::NotFound;
+    snap.probe = ProbeOutcome::NotFound(Some(MissingPart::Tray));
     snap.placement = Placement::Hidden(PillHidden::NoAnchors);
     snap.claude = ProviderState::Expired;
     snap.copilot = ProviderState::Offline;
@@ -53,7 +54,7 @@ fn diagnostics_text_holds_the_facts_and_the_codes() {
         "Windows build: 26300\n",
         "Display scale: 150%\n",
         "Theme: dark\n",
-        "Taskbar probe: did not find",
+        "Taskbar probe: did not find the taskbar's buttons or tray icons (tray not found)\n",
         "Pill: hidden (P101)\n",
         "Claude Code: sign-in expired (C101)\n",
         "GitHub Copilot: offline (G105)\n",

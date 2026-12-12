@@ -5,7 +5,9 @@
 
 use crate::win::taskbar;
 use sobreiro_core::display::flyout_placement::PixelRect;
-use sobreiro_core::taskbar::taskbar_layout::{self, Element, FRAME_CLASS, TaskbarAnchors};
+use sobreiro_core::taskbar::taskbar_layout::{
+    self, Element, FRAME_CLASS, MissingPart, TaskbarAnchors,
+};
 use std::ffi::c_void;
 use std::sync::mpsc::{self, Receiver, SendError, Sender};
 use windows::Win32::Foundation::{HWND, RECT};
@@ -18,8 +20,12 @@ use windows::Win32::UI::Accessibility::{
     UIA_ProcessIdPropertyId,
 };
 
+/// What the probe found: the anchors, or the part of the taskbar that was not found. No part when
+/// UI Automation failed before the tree was read.
+pub type Found = Result<TaskbarAnchors, Option<MissingPart>>;
+
 /// What is done with an answer, on the worker thread.
-pub type Reply = Box<dyn FnOnce(Option<TaskbarAnchors>) + Send>;
+pub type Reply = Box<dyn FnOnce(Found) + Send>;
 
 struct Question {
     taskbar: isize,
@@ -68,9 +74,10 @@ fn work(questions: Receiver<Question>) {
             if automation.is_none() {
                 automation = client();
             }
-            let answer = automation
-                .as_ref()
-                .and_then(|automation| query(automation, question.taskbar));
+            let answer = match automation.as_ref() {
+                Some(automation) => query(automation, question.taskbar),
+                None => Err(None),
+            };
             (question.reply)(answer);
         }
     }
@@ -87,9 +94,15 @@ fn client() -> Option<IUIAutomation> {
 }
 
 /// The taskbar's tree, as far as [`taskbar_layout::anchors_from_tree`] reads it: each child of
-/// the taskbar's element with its own children, and the frame's children among those. None on
-/// any failure.
-fn query(automation: &IUIAutomation, taskbar: isize) -> Option<TaskbarAnchors> {
+/// the taskbar's element with its own children, and the frame's children among those. Err(None)
+/// on any failure.
+fn query(automation: &IUIAutomation, taskbar: isize) -> Found {
+    let (bounds, level1) = read_tree(automation, taskbar).ok_or(None)?;
+    taskbar_layout::anchors_from_tree(bounds, &level1, std::process::id()).map_err(Some)
+}
+
+/// The taskbar's rectangle and the tree [`query`] reads, or None when UI Automation fails.
+fn read_tree(automation: &IUIAutomation, taskbar: isize) -> Option<(PixelRect, Vec<Element>)> {
     let bounds = taskbar::window_rect(taskbar)?;
     let mut level1: Vec<Element> = Vec::new();
     // SAFETY: COM calls on interfaces this thread made, with arguments that live across each
@@ -138,7 +151,7 @@ fn query(automation: &IUIAutomation, taskbar: isize) -> Option<TaskbarAnchors> {
             });
         }
     }
-    taskbar_layout::anchors_from_tree(bounds, &level1, std::process::id())
+    Some((bounds, level1))
 }
 
 /// An element's cached class name, rectangle and process id, without its children. None when
