@@ -27,6 +27,8 @@ on:
       - 'package-lock.json'
       - '.nvmrc'
       - '.github/workflows/site.yml'
+      # scripts/signing.test.mjs pins the release workflow's signing.
+      - '.github/workflows/release.yml'
   push:
     branches: [main]
     paths: *site-paths

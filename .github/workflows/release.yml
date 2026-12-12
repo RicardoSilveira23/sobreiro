@@ -91,7 +91,7 @@ jobs:
             throw "The exe's original file name is $($details.OriginalFilename)"
           }
           '{0}: {1} bytes, version {2}' -f $exe.Name, $exe.Length, $details.ProductVersion
-          'SHA-256: {0}' -f $hash
+          'SHA-256 (unsigned): {0}' -f $hash
 
       # Handed to the publish job only for a tag, and kept for a day.
       - if: github.event_name == 'push' && github.ref_type == 'tag'
@@ -113,7 +113,9 @@ jobs:
       github.event_name == 'push' && github.ref_type == 'tag' &&
       vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != ''
     runs-on: windows-latest
-    timeout-minutes: 30
+    # Each release waits for a hand approval in SignPath: up to three hours, then the job fails
+    # and nothing is published.
+    timeout-minutes: 190
     permissions:
       contents: read
       actions: read
@@ -130,9 +132,13 @@ jobs:
           signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
           github-artifact-id: ${{ needs.build.outputs.artifact-id }}
           wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 10800
           output-artifact-directory: signed
+          # The artifact configuration restricts the exe's product version to this one.
+          parameters: |
+            version: ${{ toJSON(needs.build.outputs.version) }}
 
-      # The signature is valid and the exe is the same program: SignPath only adds a signature.
+      # The signature is SignPath Foundation's and valid, and the exe still carries the tag's version.
       - name: Check the signature
         env:
           VERSION: ${{ needs.build.outputs.version }}
@@ -140,6 +146,9 @@ jobs:
           $exe = Get-Item -LiteralPath signed/Sobreiro.exe
           $sig = Get-AuthenticodeSignature -LiteralPath $exe.FullName
           if ($sig.Status -ne 'Valid') { throw "Signature status is $($sig.Status)" }
+          if ($sig.SignerCertificate.Subject -notmatch 'SignPath Foundation') {
+            throw "Signed by $($sig.SignerCertificate.Subject), not SignPath Foundation"
+          }
           if ($exe.VersionInfo.ProductVersion -cne $env:VERSION) {
             throw "The signed exe's product version is $($exe.VersionInfo.ProductVersion), not $env:VERSION"
           }
@@ -182,6 +191,6 @@ jobs:
           case "$VERSION" in *-*) prerelease=(--prerelease) ;; esac
           # The hash in the notes, so a download can be checked without the API.
           hash="$(sha256sum dist/Sobreiro.exe | cut -d' ' -f1)"
-          notes="$(printf 'SHA-256 of Sobreiro.exe: `%s`\n\nTo check a download in PowerShell: `(Get-FileHash Sobreiro.exe).Hash` shows the same hash, in capitals.' "$hash")"
+          notes="$(printf 'SHA-256 of Sobreiro.exe: `%s`\n\nTo check a download in PowerShell: `(Get-FileHash Sobreiro.exe).Hash` shows the same hash, in capitals.\n\nCode signing policy: https://sobreiro.ricardosilveira.dev/code-signing/' "$hash")"
           gh release create "$TAG" dist/Sobreiro.exe --repo "$GITHUB_REPOSITORY" --verify-tag \
             --notes "$notes" --generate-notes --title "Sobreiro $VERSION" "${prerelease[@]}"

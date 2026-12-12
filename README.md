@@ -145,6 +145,7 @@ For Copilot, sign in with the Copilot CLI or `gh auth login`: Sobreiro doesn't r
 VS Code or Visual Studio keeps.
 
 Until the app is signed, Windows may warn about an unknown publisher: More info, then Run anyway.
+How releases are signed: the [code signing policy](https://sobreiro.ricardosilveira.dev/code-signing/).
 To also take Claude Code's numbers from the terminal, right-click the pill and choose Connect to
 Claude Code.
 The manual's [Install](https://sobreiro.ricardosilveira.dev/manual/#install) has the rest,
