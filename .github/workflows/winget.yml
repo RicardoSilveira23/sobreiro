@@ -1,0 +1,58 @@
+name: Winget
+
+# After a release is published, opens the pull request that adds its version to winget-pkgs.
+#
+# A release made by the Release workflow carries the repository token's identity, and GitHub does
+# not start a `release` workflow from such an event, so this one follows the Release workflow's
+# completion instead.
+#
+# It does nothing until the repository variable WINGET_ENABLED is `true`, which is set once the
+# first manifest (packaging/winget) has been accepted into winget-pkgs and the secret WINGET_TOKEN
+# is configured. Run by hand, it submits the tag given.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to submit, for example v2.1.1
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  winget:
+    if: >-
+      vars.WINGET_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      startsWith(github.event.workflow_run.head_branch, 'v')))
+    runs-on: windows-latest
+    timeout-minutes: 15
+    # No repository access: the action reads the public release and writes only to winget-pkgs
+    # through the token below.
+    permissions: {}
+    env:
+      TAG: ${{ github.event.inputs.tag || github.event.workflow_run.head_branch }}
+    steps:
+      # Only a 2.x or later release without a hyphen (a pre-release) goes to winget. The tag is
+      # checked against a plain pattern before anything uses it.
+      - name: Check the tag
+        id: tag
+        shell: pwsh
+        run: |
+          if ($env:TAG -notmatch "^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$") { throw "Not a release tag" }
+          $submit = $env:TAG -match "^v([2-9]|[1-9][0-9]+)\.[0-9]+\.[0-9]+$"
+          "submit=$($submit.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          if (-not $submit) { "$env:TAG is not submitted to winget" }
+
+      - if: steps.tag.outputs.submit == 'true'
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        with:
+          identifier: RicardoSilveira23.Sobreiro
+          release-tag: ${{ env.TAG }}
+          installers-regex: '^Sobreiro\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}

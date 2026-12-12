@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
+
+PackageIdentifier: RicardoSilveira23.Sobreiro
+PackageVersion: 2.1.0
+PackageLocale: en-US
+Publisher: RicardoSilveira23
+PublisherUrl: https://github.com/RicardoSilveira23
+PublisherSupportUrl: https://github.com/RicardoSilveira23/sobreiro/issues
+PackageName: Sobreiro
+PackageUrl: https://github.com/RicardoSilveira23/sobreiro
+License: GPL-3.0-or-later
+LicenseUrl: https://github.com/RicardoSilveira23/sobreiro/blob/v2.1.0/LICENSE
+ShortDescription: Claude Code and GitHub Copilot usage on your Windows taskbar
+Description: A tray app that shows Claude Code's session and weekly limits and GitHub Copilot's monthly AI credits as a small pill on the taskbar.
+Tags:
+- claude
+- claude-code
+- copilot
+- github-copilot
+- taskbar
+- tray
+- usage
+ReleaseNotesUrl: https://github.com/RicardoSilveira23/sobreiro/releases/tag/v2.1.0
+ManifestType: defaultLocale
+ManifestVersion: 1.12.0
