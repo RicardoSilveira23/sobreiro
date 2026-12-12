@@ -422,12 +422,14 @@ fn pill_of(pid: u32) -> Option<HWND> {
 }
 
 /// The flyout: the visible titled window that is not on the taskbar. Its window is only hidden
-/// when it closes, so a closed flyout is not found.
+/// when it closes, so a closed flyout is not found. A window still parked off screen (where it is
+/// made, at -32000) is not open yet: a person sees nothing until it is moved into place.
 fn flyout_of(pid: u32) -> Option<HWND> {
     let taskbar = taskbar_rect();
-    face_windows(pid)
-        .into_iter()
-        .find(|window| !rect_inside(rect_of(*window), taskbar))
+    face_windows(pid).into_iter().find(|window| {
+        let rect = rect_of(*window);
+        !rect_inside(rect, taskbar) && rect.left > -30000 && rect.top > -30000
+    })
 }
 
 /// What the process's windows are, for a message when one is not found.
