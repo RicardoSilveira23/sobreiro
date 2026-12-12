@@ -20,6 +20,16 @@ npm run check:exposure
 If a window test in `shell/windows/tests` fails, rerun that one test alone once and report both
 results. Do not call a failure unrelated to the change without that.
 
+## Test layers
+
+| Layer | Covers | Runs | Command |
+| --- | --- | --- | --- |
+| Unit and core | `core/` logic | every change | `cargo test -p sobreiro-core` |
+| Shell | the shell's windows, drawing and exe, in process | every change | `cargo test --workspace` |
+| Desktop | the real exe on the real desktop: tray, pill, flyout, focus, placement | a change to windowing, placement or focus; milestone close | `cargo test -p sobreiro --test desktop -- --ignored --test-threads=1`, on an idle desktop, with the copy's tray icon on the taskbar once |
+| Scale and theme pass | the placement test at 100, 150 and 200 % in light and dark (six runs) | milestone close | `scripts/desktop/scale.ps1` and `theme.ps1` set each one by hand, then the placement test: `cargo test -p sobreiro --test desktop the_pill_and_flyout_are_placed -- --ignored` |
+| Mutants | whether the tests catch changed code | milestone close; before a release | the Mutants workflow, manual dispatch in Actions |
+
 ## Never on the real data
 
 The bridge and the tray app run on scratch folders, never on the user's data folder, token or
