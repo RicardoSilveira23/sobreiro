@@ -492,6 +492,26 @@ fn a_second_backup_in_the_same_second_does_not_overwrite_the_first() {
 }
 
 #[test]
+fn three_backups_in_the_same_second_are_numbered_from_the_second_on() {
+    let scene = Scene::new("connection-third-backup");
+    scene.write_settings(&original());
+    let mut names = Vec::new();
+    for round in 0..3 {
+        let plan = if round % 2 == 0 {
+            scene.connect(&scene.load_config()).unwrap()
+        } else {
+            scene.disconnect(&scene.load_config()).unwrap()
+        };
+        let backup = apply(&plan, &scene.config_path(), now()).unwrap().unwrap();
+        names.push(backup.file_name().unwrap().to_string_lossy().into_owned());
+    }
+
+    assert!(names[0].ends_with("-143000.bak"), "{names:?}");
+    assert!(names[1].ends_with("-143000-1.bak"), "{names:?}");
+    assert!(names[2].ends_with("-143000-2.bak"), "{names:?}");
+}
+
+#[test]
 fn a_file_with_a_bom_keeps_its_bom() {
     let scene = Scene::new("connection-bom");
     scene.write_settings_with_bom("{\n  \"model\": \"café\"\n}\n");

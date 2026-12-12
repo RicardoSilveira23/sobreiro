@@ -204,3 +204,87 @@ fn ensure_gives_up_on_a_program_that_really_runs_and_leaves_it_as_it_was() {
     assert!(ensure(source, &bridge_path).unwrap());
     assert_eq!(std::fs::read(&bridge_path).unwrap(), bytes());
 }
+
+/// 20,000 bytes: more than two of the comparison's 8,192-byte pieces.
+fn long_bytes() -> Vec<u8> {
+    (0..20_000u32).map(|i| (i * 13) as u8).collect()
+}
+
+#[test]
+fn ensure_refreshes_a_bridge_that_differs_only_in_its_last_byte() {
+    let (_folder, bridge_path) = folder("bridge-install-last-byte");
+    let mut installed = long_bytes();
+    *installed.last_mut().unwrap() ^= 0xFF;
+    install(&bridge_path, &installed);
+
+    assert!(ensure(|| Ok(Cursor::new(long_bytes())), &bridge_path).unwrap());
+    assert_eq!(std::fs::read(&bridge_path).unwrap(), long_bytes());
+}
+
+#[test]
+fn ensure_leaves_an_identical_long_bridge_alone() {
+    let (_folder, bridge_path) = folder("bridge-install-long-same");
+    install(&bridge_path, &long_bytes());
+    let before = std::fs::metadata(&bridge_path).unwrap().modified().unwrap();
+    std::thread::sleep(Duration::from_millis(50));
+
+    assert!(!ensure(|| Ok(Cursor::new(long_bytes())), &bridge_path).unwrap());
+    assert_eq!(std::fs::read(&bridge_path).unwrap(), long_bytes());
+    assert_eq!(
+        std::fs::metadata(&bridge_path).unwrap().modified().unwrap(),
+        before
+    );
+}
+
+/// Gives `Interrupted` on its first read, then the data.
+struct InterruptedOnce {
+    data: Cursor<Vec<u8>>,
+    interrupted: bool,
+}
+
+impl io::Read for InterruptedOnce {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if !self.interrupted {
+            self.interrupted = true;
+            return Err(io::ErrorKind::Interrupted.into());
+        }
+        self.data.read(buf)
+    }
+}
+
+fn interrupted_source() -> io::Result<InterruptedOnce> {
+    Ok(InterruptedOnce {
+        data: Cursor::new(bytes()),
+        interrupted: false,
+    })
+}
+
+#[test]
+fn an_interrupted_read_is_tried_again_and_gives_the_same_result() {
+    let (_folder, bridge_path) = folder("bridge-install-interrupted");
+    install(&bridge_path, &bytes());
+    assert!(!ensure(interrupted_source, &bridge_path).unwrap());
+
+    install(&bridge_path, &flipped());
+    assert!(ensure(interrupted_source, &bridge_path).unwrap());
+    assert_eq!(std::fs::read(&bridge_path).unwrap(), bytes());
+}
+
+/// Fails every read with `ErrorKind::Other`.
+struct Failing;
+
+impl io::Read for Failing {
+    fn read(&mut self, _buf: &mut [u8]) -> io::Result<usize> {
+        Err(io::Error::other("no bytes today"))
+    }
+}
+
+#[test]
+fn a_source_that_cannot_be_read_gives_its_error() {
+    let (_folder, bridge_path) = folder("bridge-install-failing-source");
+    install(&bridge_path, &bytes());
+
+    let error = ensure(|| Ok(Failing), &bridge_path).unwrap_err();
+    assert_eq!(error.kind(), io::ErrorKind::Other);
+    assert_eq!(std::fs::read(&bridge_path).unwrap(), bytes());
+}
