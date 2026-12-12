@@ -512,3 +512,11 @@ fn no_token_reaches_a_log_line_or_a_printed_answer() {
         );
     }
 }
+
+#[test]
+fn read_cache_returns_what_the_cache_closure_gives() {
+    let rig = Rig::new();
+    let held = cache(now());
+    *rig.cache.lock().unwrap() = Some(held.clone());
+    assert_eq!(rig.provider.read_cache(), Some(held));
+}
