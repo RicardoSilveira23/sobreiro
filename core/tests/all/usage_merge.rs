@@ -446,3 +446,53 @@ fn an_authoritative_reading_leaves_spend_to_its_own_rule() {
     );
     assert_eq!(merge_live(&before, &fewer_dollars).limits.spend, Some(kept));
 }
+
+#[test]
+fn merge_compares_spend_in_percent_when_dollars_are_missing() {
+    let cap = Some(50.0);
+    let before = stored(
+        None,
+        None,
+        Some(spend_seen(
+            60.0,
+            Some(weekly_reset()),
+            None,
+            cap,
+            Some("monthly"),
+            five_minutes_ago(),
+        )),
+    );
+
+    let lower = spend(55.0, Some(weekly_reset()), None, cap, Some("monthly"));
+    let merged = merge(&before, &incoming(None, None, Some(lower)));
+    assert_eq!(merged.limits.spend, before.limits.spend);
+
+    let higher = spend(65.0, Some(weekly_reset()), None, cap, Some("monthly"));
+    let merged = merge(&before, &incoming(None, None, Some(higher)));
+    assert_eq!(
+        merged.limits.spend,
+        Some(spend_seen(
+            65.0,
+            Some(weekly_reset()),
+            None,
+            cap,
+            Some("monthly"),
+            t()
+        ))
+    );
+}
+
+/// Reset times exactly one hour apart are still one period: the lower reading is not fresher.
+#[test]
+fn merge_keeps_higher_reading_when_resets_are_exactly_the_tolerance_apart() {
+    let before = stored(
+        Some(window_seen(60.0, Some(session_reset()), five_minutes_ago())),
+        None,
+        None,
+    );
+    let reading = window(30.0, Some(session_reset() + TimeDelta::hours(1)));
+
+    let merged = merge(&before, &incoming(Some(reading), None, None));
+
+    assert_eq!(merged.limits.five_hour, before.limits.five_hour);
+}
