@@ -1,0 +1,80 @@
+name: Mutants
+
+# Mutation testing of the core crate: cargo-mutants changes the code one small way at a time and
+# runs core's tests; a change no test fails on is a gap in the tests. Run by hand only, before a
+# release or at a milestone's close. The missed mutants are listed in the run's summary.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutants
+  cancel-in-progress: false
+
+jobs:
+  mutants:
+    runs-on: windows-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Toolchain
+        run: |
+          rustup toolchain install
+          cargo --version
+
+      # The downloaded libraries only: each shard builds core afresh, in place on its own runner.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: mutants-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', '.cargo/config.toml') }}
+
+      # Pinned, and built from its own lock file.
+      - name: cargo-mutants
+        run: cargo install cargo-mutants --version 27.1.0 --locked
+
+      # A missed mutant does not fail the job: the list is the result.
+      - name: Mutants
+        run: |
+          cargo mutants --package sobreiro-core --shard ${{ matrix.shard }}/8 --in-place --cargo-arg=--locked --output mutants-${{ matrix.shard }}
+          if ($LASTEXITCODE -notin 0, 2, 3) { exit $LASTEXITCODE }
+          exit 0
+
+      - name: Summary
+        if: always()
+        run: |
+          $missed = "mutants-${{ matrix.shard }}/mutants.out/missed.txt"
+          $timeout = "mutants-${{ matrix.shard }}/mutants.out/timeout.txt"
+          "### Shard ${{ matrix.shard }} of 8" >> $env:GITHUB_STEP_SUMMARY
+          foreach ($file in $missed, $timeout) {
+            if (Test-Path $file) {
+              $lines = @(Get-Content $file)
+              "$((Split-Path $file -Leaf)): $($lines.Count)" >> $env:GITHUB_STEP_SUMMARY
+              if ($lines.Count -gt 0) {
+                '```' >> $env:GITHUB_STEP_SUMMARY
+                $lines >> $env:GITHUB_STEP_SUMMARY
+                '```' >> $env:GITHUB_STEP_SUMMARY
+              }
+            }
+          }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutants-${{ matrix.shard }}
+          path: mutants-${{ matrix.shard }}/mutants.out
+          if-no-files-found: ignore
+          retention-days: 14
