@@ -35,6 +35,7 @@ mod claude_credentials;
 mod claude_paths;
 mod claude_provider;
 mod claude_sign_in;
+mod clock_format;
 mod connect_message;
 mod connection;
 mod contrast;
