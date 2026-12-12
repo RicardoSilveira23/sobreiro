@@ -10,9 +10,10 @@
 // The tests call Windows and fail by panicking.
 #![allow(unsafe_code, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT};
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
@@ -24,13 +25,13 @@ use windows::Win32::UI::HiDpi::{
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetLastInputInfo, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_KEYUP,
     LASTINPUTINFO, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_RIGHTDOWN,
-    MOUSEEVENTF_RIGHTUP, MOUSEINPUT, SendInput, VIRTUAL_KEY, VK_RETURN, VK_UP,
+    MOUSEEVENTF_RIGHTUP, MOUSEINPUT, SendInput, VIRTUAL_KEY, VK_ESCAPE, VK_LWIN, VK_RETURN, VK_UP,
 };
 use windows::Win32::UI::Shell::{NOTIFYICONIDENTIFIER, Shell_NotifyIconGetRect};
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, FindWindowW, GA_ROOT, GW_OWNER, GetAncestor, GetClassNameW, GetForegroundWindow,
-    GetWindow, GetWindowRect, GetWindowThreadProcessId, IsChild, IsWindowVisible, SetCursorPos,
-    WindowFromPoint,
+    GetWindow, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, IsChild, IsWindowVisible,
+    SetCursorPos, WindowFromPoint,
 };
 use windows::core::{BOOL, PCWSTR, w};
 
@@ -45,6 +46,11 @@ const TRAY_IDS: [u32; 2] = [1, 2];
 const MESSAGE_CLASS: &str = "SobreiroPillMessages";
 /// The class Windows gives a popup menu.
 const MENU_CLASS: &str = "#32768";
+/// The title the pill's and the flyout's windows both have (`pill.slint`, `flyout-window.slint`).
+/// The tooltip's is "Sobreiro tooltip", so an exact match leaves it out.
+const FACE_TITLE: &str = "Sobreiro";
+/// The title of the window of its own that a test starts in another process.
+const OTHER_TITLE: &str = "Desktop test window";
 
 // ---- Looking at processes and windows ------------------------------------------------------
 
@@ -227,8 +233,6 @@ enum Button {
 /// A click at the centre of `rect`, which must come from the system (`GetWindowRect`,
 /// `Shell_NotifyIconGetRect`). The click is sent only when the window at that point is `expected`
 /// or belongs to it; otherwise nothing is sent and this panics.
-// The later desktop tests click the pill and other windows; this one drives the menu by key.
-#[allow(dead_code)]
 fn click(expected: HWND, rect: RECT) {
     press(expected, rect, Button::Left);
 }
@@ -346,6 +350,107 @@ fn wait_for_idle_desktop() {
     }
 }
 
+/// A window's title.
+fn title_of(window: HWND) -> String {
+    let mut text = [0u16; 128];
+    // SAFETY: fills a buffer of ours with the window's title.
+    let length = unsafe { GetWindowTextW(window, &mut text) };
+    String::from_utf16_lossy(&text[..usize::try_from(length).unwrap_or(0)])
+}
+
+fn rect_of(window: HWND) -> RECT {
+    let mut rect = RECT::default();
+    // SAFETY: fills a rectangle of ours; a window that is gone leaves it empty.
+    let _ = unsafe { GetWindowRect(window, &mut rect) };
+    rect
+}
+
+fn visible(window: HWND) -> bool {
+    // SAFETY: asks Windows about a window handle; a window that is gone is not visible.
+    unsafe { IsWindowVisible(window) }.as_bool()
+}
+
+fn foreground() -> HWND {
+    // SAFETY: reads the foreground window.
+    unsafe { GetForegroundWindow() }
+}
+
+fn taskbar_rect() -> RECT {
+    // SAFETY: looks the taskbar up by its class.
+    let taskbar = unsafe { FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()) }.unwrap();
+    rect_of(taskbar)
+}
+
+fn rect_inside(inner: RECT, outer: RECT) -> bool {
+    inner.left >= outer.left
+        && inner.top >= outer.top
+        && inner.right <= outer.right
+        && inner.bottom <= outer.bottom
+        && inner.right > inner.left
+        && inner.bottom > inner.top
+}
+
+/// The visible windows of the process that carry the pill's and the flyout's title.
+fn face_windows(pid: u32) -> Vec<HWND> {
+    windows_of(pid)
+        .into_iter()
+        .filter(|window| visible(*window) && title_of(*window) == FACE_TITLE)
+        .collect()
+}
+
+/// The pill: the visible titled window whose rectangle lies inside the taskbar's.
+fn pill_of(pid: u32) -> Option<HWND> {
+    let taskbar = taskbar_rect();
+    face_windows(pid)
+        .into_iter()
+        .find(|window| rect_inside(rect_of(*window), taskbar))
+}
+
+/// The flyout: the visible titled window that is not on the taskbar. Its window is only hidden
+/// when it closes, so a closed flyout is not found.
+fn flyout_of(pid: u32) -> Option<HWND> {
+    let taskbar = taskbar_rect();
+    face_windows(pid)
+        .into_iter()
+        .find(|window| !rect_inside(rect_of(*window), taskbar))
+}
+
+/// What the process's windows are, for a message when one is not found.
+fn describe_windows(pid: u32) -> String {
+    windows_of(pid)
+        .into_iter()
+        .map(|window| {
+            let r = rect_of(window);
+            format!(
+                "[{} {:?} visible={} {},{} {}x{}]",
+                class_of(window),
+                title_of(window),
+                visible(window),
+                r.left,
+                r.top,
+                r.right - r.left,
+                r.bottom - r.top
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// A `usage.json` as the bridge writes it, with a reading and reset times ahead, so the pill has
+/// something to show.
+fn seed_usage(data: &Path) {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let json = format!(
+        "{{\"observed_at\":{now},\"rate_limits\":{{\"five_hour\":{{\"used_percentage\":23.5,\"resets_at\":{}}},\"seven_day\":{{\"used_percentage\":41,\"resets_at\":{}}}}}}}",
+        now + 3 * 3600,
+        now + 3 * 86400
+    );
+    std::fs::write(data.join("usage.json"), json).unwrap();
+}
+
 /// Removes a folder of an earlier run, if it can be, and makes it new.
 fn fresh_folder(path: &Path) -> PathBuf {
     let _ = std::fs::remove_dir_all(path);
@@ -395,6 +500,32 @@ impl Run {
             .current_dir(self.exe.parent().unwrap())
             .env("SOBREIRO_DATA_DIR", &self.data)
             .env("CLAUDE_CONFIG_DIR", &self.claude)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        self.children.push(child);
+        pid
+    }
+
+    /// Starts a window of its own in another process (PowerShell with a small WinForms form with a
+    /// known title, at the top left of the screen, on top); its pid is the child's. It is ended
+    /// with the run's other children.
+    fn start_other_window(&mut self) -> u32 {
+        const NO_WINDOW: u32 = 0x0800_0000;
+        let script = format!(
+            "Add-Type -AssemblyName System.Windows.Forms; \
+             $f = New-Object System.Windows.Forms.Form; $f.Text = '{OTHER_TITLE}'; \
+             $f.StartPosition = 'Manual'; \
+             $f.Location = New-Object System.Drawing.Point(40, 40); \
+             $f.Size = New-Object System.Drawing.Size(320, 200); $f.TopMost = $true; \
+             [System.Windows.Forms.Application]::Run($f)"
+        );
+        let child = Command::new("powershell")
+            .args(["-NoProfile", "-Command", &script])
+            .creation_flags(NO_WINDOW)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -505,4 +636,168 @@ fn quit_from_the_tray_menu_leaves_nothing_behind() {
         "tray icons remain, ids {left_icons:?}"
     );
     assert!(gone.is_some(), "the exe had not ended within 5 s");
+}
+
+// ---- The pill and the flyout ---------------------------------------------------------------
+
+/// A run with a reading to show, started, with the pill on the taskbar: the run, the exe's pid and
+/// the pill's window. The pill takes a moment after the start (it waits for the pointer to rest,
+/// and for the taskbar to answer), so it is waited for 15 s.
+fn start_with_pill() -> (Run, u32, HWND) {
+    let mut run = Run::new();
+    seed_usage(&run.data);
+    let pid = run.start();
+    let pill = wait_for(Duration::from_secs(15), || pill_of(pid)).unwrap_or_else(|| {
+        panic!(
+            "no pill on the taskbar within 15 s; the exe's windows: {}",
+            describe_windows(pid)
+        )
+    });
+    (run, pid, pill)
+}
+
+/// A left click on the pill, which is clicked at the centre of its own rectangle.
+fn click_pill(pill: HWND) {
+    click(pill, rect_of(pill));
+}
+
+/// Opens the flyout with a click on the pill; it must show within 2 s. Returns its window.
+fn open_flyout(pid: u32, pill: HWND) -> HWND {
+    click_pill(pill);
+    wait_for(Duration::from_secs(2), || flyout_of(pid)).unwrap_or_else(|| {
+        panic!(
+            "the flyout did not open within 2 s of a click on the pill; the exe's windows: {}",
+            describe_windows(pid)
+        )
+    })
+}
+
+/// Starts the window of another process and waits for it; returns it and its pid.
+fn open_other_window(run: &mut Run) -> HWND {
+    let other = run.start_other_window();
+    wait_for(Duration::from_secs(20), || {
+        windows_of(other)
+            .into_iter()
+            .find(|window| visible(*window) && title_of(*window) == OTHER_TITLE)
+    })
+    .expect("the test's other window did not show within 20 s")
+}
+
+/// Clicks the other window, which is on top at the top left, and waits for it to be the foreground
+/// window.
+fn take_foreground(other: HWND) {
+    click(other, rect_of(other));
+    assert!(
+        wait_for(Duration::from_secs(3), || (foreground() == other)
+            .then_some(()))
+        .is_some(),
+        "the test's other window did not take the foreground when clicked"
+    );
+}
+
+/// Waits until `window` is the foreground window; fails after 3 s.
+fn wait_foreground(window: HWND, what: &str) {
+    assert!(
+        wait_for(Duration::from_secs(3), || (foreground() == window)
+            .then_some(()))
+        .is_some(),
+        "{what} did not become the foreground window within 3 s"
+    );
+}
+
+/// R10's check: 2 s after `after`, the pill is visible and its rectangle lies inside the taskbar's.
+fn assert_pill_on_taskbar_after(pid: u32, after: &str) {
+    std::thread::sleep(Duration::from_secs(2));
+    let taskbar = taskbar_rect();
+    let pills = face_windows(pid);
+    assert!(
+        pills.iter().any(|w| rect_inside(rect_of(*w), taskbar)),
+        "the pill is not visible inside the taskbar 2 s after {after}; taskbar {},{} {},{}; windows: {}",
+        taskbar.left,
+        taskbar.top,
+        taskbar.right,
+        taskbar.bottom,
+        describe_windows(pid)
+    );
+}
+
+/// Opens the Start menu with the Windows key while `own` is the foreground window, checks the pill
+/// 2 s later, closes it with Esc (sent while the Start menu is the foreground window) and checks the
+/// pill 2 s after that.
+fn start_menu_open_and_close(own: HWND, pid: u32) {
+    key(own, VK_LWIN);
+    let start = wait_for(Duration::from_secs(3), || {
+        let now = foreground();
+        (!now.0.is_null() && now != own).then_some(now)
+    })
+    .expect("the Start menu did not take the foreground within 3 s of the Windows key");
+    assert_pill_on_taskbar_after(pid, "the Start menu opened");
+    // Esc goes to whichever window the Start menu has made the foreground one; `key` checks it
+    // still is, at the moment of sending.
+    key(start, VK_ESCAPE);
+    assert_pill_on_taskbar_after(pid, "the Start menu closed");
+}
+
+/// R7: a click on the pill opens the flyout within 2 s.
+#[test]
+#[ignore = "drives the real desktop; run with --ignored --test-threads=1 on an idle desktop"]
+fn a_click_on_the_pill_opens_the_flyout() {
+    let (_run, pid, pill) = start_with_pill();
+    assert!(
+        flyout_of(pid).is_none(),
+        "the flyout is open before any click"
+    );
+    let flyout = open_flyout(pid, pill);
+    assert!(visible(flyout));
+}
+
+/// R8: the open flyout closes within 1 s after a window of another process is clicked.
+#[test]
+#[ignore = "drives the real desktop; run with --ignored --test-threads=1 on an idle desktop"]
+fn the_flyout_closes_when_another_window_is_clicked() {
+    let (mut run, pid, pill) = start_with_pill();
+    let other = open_other_window(&mut run);
+    let flyout = open_flyout(pid, pill);
+    click(other, rect_of(other));
+    let closed = wait_for(Duration::from_secs(1), || (!visible(flyout)).then_some(()));
+    assert!(
+        closed.is_some(),
+        "the flyout was still open 1 s after another window was clicked"
+    );
+}
+
+/// R9: Esc closes the open flyout within 1 s.
+#[test]
+#[ignore = "drives the real desktop; run with --ignored --test-threads=1 on an idle desktop"]
+fn esc_closes_the_flyout() {
+    let (_run, pid, pill) = start_with_pill();
+    let flyout = open_flyout(pid, pill);
+    wait_foreground(flyout, "the flyout");
+    key(flyout, VK_ESCAPE);
+    let closed = wait_for(Duration::from_secs(1), || (!visible(flyout)).then_some(()));
+    assert!(closed.is_some(), "the flyout was still open 1 s after Esc");
+}
+
+/// R10: the pill stays visible on the taskbar after the test's window takes the foreground, after
+/// the flyout closes, and after the Start menu opens and closes.
+#[test]
+#[ignore = "drives the real desktop; run with --ignored --test-threads=1 on an idle desktop"]
+fn the_pill_stays_on_the_taskbar() {
+    let (mut run, pid, _pill) = start_with_pill();
+    let other = open_other_window(&mut run);
+
+    take_foreground(other);
+    assert_pill_on_taskbar_after(pid, "another window took the foreground");
+
+    let flyout = open_flyout(pid, pill_of(pid).expect("the pill is gone"));
+    wait_foreground(flyout, "the flyout");
+    key(flyout, VK_ESCAPE);
+    assert!(
+        wait_for(Duration::from_secs(1), || (!visible(flyout)).then_some(())).is_some(),
+        "the flyout did not close on Esc"
+    );
+    assert_pill_on_taskbar_after(pid, "the flyout closed");
+
+    take_foreground(other);
+    start_menu_open_and_close(other, pid);
 }
