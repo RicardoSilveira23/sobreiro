@@ -331,13 +331,19 @@ pub const S106: ErrorCode = entry(
     "Sobreiro met an unexpected failure and stopped.",
     "Start Sobreiro again, and if it lasts, report it with the diagnostics.",
 );
+pub const S107: ErrorCode = entry(
+    "S107",
+    Level::Warn,
+    "The diagnostics could not be copied to the clipboard.",
+    "Try again, and if it lasts, close the program that holds the clipboard.",
+);
 
 /// Every entry, in the order of its code.
 pub const ALL: &[&ErrorCode] = &[
     &B101, &B102, &C101, &C102, &C103, &C104, &C105, &C106, &C107, &C108, &C109, &C110, &C111,
     &C112, &C113, &F101, &F102, &F103, &F104, &F105, &F106, &F107, &G101, &G102, &G103, &G104,
     &G105, &G106, &P101, &P102, &P103, &P104, &P105, &P106, &P107, &P108, &P109, &P110, &P111,
-    &P112, &S101, &S102, &S103, &S104, &S105, &S106,
+    &P112, &S101, &S102, &S103, &S104, &S105, &S106, &S107,
 ];
 
 /// The entry for `code`, whatever its case. `None` when the catalogue has no such code.

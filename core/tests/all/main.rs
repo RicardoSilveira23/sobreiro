@@ -49,6 +49,7 @@ mod copilot_usage_client;
 mod copilot_user_json;
 mod csharp_files;
 mod diagnostics_log;
+mod diagnostics_text;
 mod duration;
 mod elsewhere_connection;
 mod flyout_model;

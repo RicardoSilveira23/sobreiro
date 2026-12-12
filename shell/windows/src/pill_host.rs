@@ -17,6 +17,7 @@ use crate::app_host;
 use crate::auto_start;
 use crate::claude_sign_in;
 use crate::connect_flow;
+use crate::copy_diagnostics::{self, Facts};
 use crate::diagnostics::Diagnostics;
 use crate::pill_face::face_data;
 use crate::pill_feed::{self, Snapshot};
@@ -32,6 +33,7 @@ use chrono::TimeDelta;
 use slint::{ComponentHandle, Timer, TimerMode};
 use sobreiro_core::colours::{BarColourOption, TaskbarColours};
 use sobreiro_core::diagnostics::catalogue;
+use sobreiro_core::diagnostics::diagnostics_text::{Placement, ProbeOutcome};
 use sobreiro_core::diagnostics::placement_log::{Placed, PlacementLog};
 use sobreiro_core::display::pill_model::PillModel;
 use sobreiro_core::live::claude_sign_in::{self as sign_in, ClaudeCommand, Offer};
@@ -95,6 +97,10 @@ pub fn start(setup: Setup) -> bool {
         model: None,
         account: None,
         claude_state: ProviderState::Ok,
+        copilot_state: ProviderState::Ok,
+        light_theme: None,
+        probe: ProbeOutcome::NotAsked,
+        placement: Placement::Unknown,
         colours: initial_colours(),
         diagnostics: setup.diagnostics,
         config_file: setup.config_file,
@@ -317,6 +323,12 @@ struct Host {
     account: Option<Offer>,
     /// Where Live usage stood at the last snapshot: a sign-in from nothing logs in.
     claude_state: ProviderState,
+    /// Where Copilot stood at the last snapshot, and the theme, for Copy diagnostics.
+    copilot_state: ProviderState,
+    light_theme: Option<bool>,
+    /// What the taskbar probe last found, and where the pill was last placed, for Copy diagnostics.
+    probe: ProbeOutcome,
+    placement: Placement,
     colours: TaskbarColours,
     diagnostics: Arc<Diagnostics>,
     /// `config.json`, which the menu reads and saves its choices to.
@@ -405,6 +417,8 @@ impl Host {
         self.model = model;
         self.account = sign_in::offer(snapshot.claude_state, snapshot.show_claude);
         self.claude_state = snapshot.claude_state;
+        self.copilot_state = snapshot.copilot_state;
+        self.light_theme = Some(snapshot.theme.light);
         let text_changed = text != self.tooltip_text;
         self.tooltip_text = text;
         if self.model.is_some() && self.pill.is_none() {
@@ -452,6 +466,7 @@ impl Host {
 
     fn drop_anchors(&mut self) {
         self.anchors = None;
+        self.probe = ProbeOutcome::NotAsked;
         self.placed.anchors_dropped();
         self.generation = self.generation.wrapping_add(1);
         self.schedule = TaskbarQuerySchedule::default();
@@ -647,6 +662,11 @@ impl Host {
                 self.anchors = answer;
                 self.anchors_dpi = taskbar::dpi_of(taskbar);
             }
+            self.probe = if self.anchors.is_some() {
+                ProbeOutcome::Found
+            } else {
+                ProbeOutcome::NotFound
+            };
             self.place();
         }
         if self.requery {
@@ -707,6 +727,7 @@ impl Host {
             size.1,
             gap_at(dpi),
         );
+        self.placement = place.hidden.map_or(Placement::Shown, Placement::Hidden);
         match self.placed.note(place.hidden) {
             Some(Placed::Hidden(why)) => {
                 self.diagnostics
@@ -988,6 +1009,7 @@ impl Host {
             // The error box is a modal loop, so it runs once this tracker is let go.
             Some(Command::ToggleAutoStart) => Timer::single_shot(Duration::ZERO, toggle_auto_start),
             Some(Command::OpenDataFolder) => self.open_data_folder(),
+            Some(Command::CopyDiagnostics) => self.copy_diagnostics(),
             Some(Command::About) => about::show_about(),
             Some(Command::Quit) => {
                 let _ = slint::quit_event_loop();
@@ -1002,6 +1024,20 @@ impl Host {
             self.diagnostics
                 .warn(&catalogue::F101, "the data folder could not be opened");
         }
+    }
+
+    /// Copies the diagnostics to the clipboard; a failure is logged as one fixed line.
+    fn copy_diagnostics(&self) {
+        let dpi = taskbar::dpi_of(self.taskbar);
+        let facts = Facts {
+            scale_percent: (dpi != 0).then(|| (dpi * 100 + 48) / 96),
+            light_theme: self.light_theme,
+            probe: self.probe,
+            placement: self.placement,
+            claude: self.claude_state,
+            copilot: self.copilot_state,
+        };
+        copy_diagnostics::copy(self.messages.unwrap_or(0), &facts, &self.diagnostics);
     }
 
     /// Runs the connect flow on its own thread, as it has boxes to wait on. When it is done the

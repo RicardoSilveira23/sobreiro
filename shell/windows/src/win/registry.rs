@@ -7,7 +7,8 @@ use crate::theme::Theme;
 use sobreiro_core::colours::AccentPalette;
 use std::ffi::c_void;
 use windows::Win32::System::Registry::{
-    HKEY_CURRENT_USER, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RegGetValueW,
+    HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RRF_RT_REG_SZ,
+    RegGetValueW,
 };
 use windows::core::{PCWSTR, w};
 
@@ -26,6 +27,32 @@ pub fn theme() -> Theme {
         accent_taskbar: flag(w!("ColorPrevalence")),
         accent: AccentPalette::from_registry(palette.as_deref()),
     }
+}
+
+/// The Windows build number (`CurrentBuildNumber`), as the registry holds it. None when it is not
+/// there or is not made of digits.
+pub fn windows_build() -> Option<String> {
+    let mut units = [0u16; 16];
+    let mut size = size_of_val(&units) as u32;
+    // SAFETY: `units` has `size` bytes of room, and both are alive for the call.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            w!(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion"),
+            w!("CurrentBuildNumber"),
+            RRF_RT_REG_SZ,
+            None,
+            Some(units.as_mut_ptr().cast::<c_void>()),
+            Some(&raw mut size),
+        )
+    };
+    if status.0 != 0 {
+        return None;
+    }
+    let text: String = char::decode_utf16(units.into_iter().take_while(|unit| *unit != 0))
+        .map(|c| c.unwrap_or('?'))
+        .collect();
+    (!text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())).then_some(text)
 }
 
 fn dword(subkey: PCWSTR, name: PCWSTR) -> Option<u32> {
