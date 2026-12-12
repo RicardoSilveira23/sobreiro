@@ -104,7 +104,8 @@ fn diagnostics_text_never_holds_a_planted_secret() {
         stamp(11, "INFO fine and quiet"),
     ];
     let text = build(&snapshot(lines));
-    for secret in [
+    // A failure names the planted value by its place in this list, never by its text.
+    for (place, secret) in [
         TOKEN,
         "16C7e42F",
         USER,
@@ -118,8 +119,14 @@ fn diagnostics_text_never_holds_a_planted_secret() {
         "abcdefghij",
         "caf\u{e9}",
         "no log shape",
-    ] {
-        assert!(!text.contains(secret), "{secret:?} is in\n{text}");
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert!(
+            !text.contains(secret),
+            "planted value {place} is in the text"
+        );
     }
     assert_eq!(text.matches(LEFT_OUT).count(), 12);
     assert!(text.contains("INFO fine and quiet"));
