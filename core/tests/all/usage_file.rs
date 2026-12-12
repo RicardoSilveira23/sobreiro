@@ -148,3 +148,14 @@ fn write_refuses_a_number_json_cannot_hold_and_says_so() {
     assert_eq!(error.to_string(), "a number that JSON cannot hold");
     assert!(!path.exists());
 }
+
+/// A `usage.json` that cannot be read, and is not simply missing, may be held by a writer: a
+/// merge written now would drop what it holds.
+#[test]
+fn read_for_merge_is_not_now_when_the_file_cannot_be_read() {
+    let folder = TestFolder::new("usage-merge-unreadable");
+    let path = folder.file("usage.json");
+    std::fs::create_dir_all(&path).unwrap();
+
+    assert_eq!(usage_file::read_for_merge(&path), ForMerge::NotNow);
+}
