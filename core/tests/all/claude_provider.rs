@@ -64,6 +64,7 @@ fn ok() -> LivePollResult {
 struct Fixture {
     folder: TestFolder,
     traced: Arc<Mutex<Vec<String>>>,
+    codes: Arc<Mutex<Vec<Option<&'static str>>>>,
 }
 
 impl Fixture {
@@ -73,6 +74,7 @@ impl Fixture {
         Fixture {
             folder,
             traced: Arc::new(Mutex::new(Vec::new())),
+            codes: Arc::new(Mutex::new(Vec::new())),
         }
     }
 
@@ -82,10 +84,16 @@ impl Fixture {
 
     /// Something to hand a provider as its trace: it keeps every line.
     fn trace(&self) -> Option<Trace> {
-        let traced = self.traced.clone();
-        Some(Arc::new(move |line: &str| {
+        let (traced, codes) = (self.traced.clone(), self.codes.clone());
+        Some(Arc::new(move |code, line: &str| {
             traced.lock().unwrap().push(line.to_string());
+            codes.lock().unwrap().push(code.map(|code| code.code));
         }))
+    }
+
+    /// The codes the traced lines came with.
+    fn codes(&self) -> Vec<Option<&'static str>> {
+        self.codes.lock().unwrap().clone()
     }
 
     fn traced(&self) -> Vec<String> {
@@ -245,6 +253,7 @@ fn a_held_usage_json_skips_the_reading() {
         fixture.traced(),
         ["usage.json was busy, so this Live usage reading was not saved"]
     );
+    assert_eq!(fixture.codes(), [Some("F106")]);
     assert_eq!(std::fs::read(fixture.usage_path()).unwrap(), before);
 }
 
@@ -362,7 +371,39 @@ fn a_usage_json_that_cannot_be_written_is_traced_without_its_path() {
         "{traced:?}"
     );
     assert!(!traced[0].contains("in-the-way"), "{traced:?}");
+    assert_eq!(fixture.codes(), [Some("F107")]);
     assert!(provider.limits(now()).is_empty());
+}
+
+// A failure that comes poll after poll is told once; a keep that worked in between ends it.
+#[test]
+fn two_failed_keeps_in_a_row_write_one_line() {
+    let fixture = Fixture::new("twice-busy");
+    std::fs::write(fixture.usage_path(), "{}").unwrap();
+    let provider = fixture.provider(ok());
+    for _ in 0..2 {
+        let poll = provider.poll(&start(), now(), &not_cancelled()).unwrap();
+        let _held = hold_alone(&fixture.usage_path());
+        (poll.keep.unwrap())(now());
+    }
+    assert_eq!(fixture.traced().len(), 1, "{:?}", fixture.traced());
+}
+
+#[test]
+fn a_keep_that_worked_lets_the_next_failure_be_written_again() {
+    let fixture = Fixture::new("fail-ok-fail");
+    std::fs::write(fixture.usage_path(), "{}").unwrap();
+    let provider = fixture.provider(ok());
+    for held in [true, false, true] {
+        let poll = provider.poll(&start(), now(), &not_cancelled()).unwrap();
+        if held {
+            let _held = hold_alone(&fixture.usage_path());
+            (poll.keep.unwrap())(now());
+        } else {
+            (poll.keep.unwrap())(now());
+        }
+    }
+    assert_eq!(fixture.codes(), [Some("F106"), Some("F106")]);
 }
 
 // A provider without a trace says nothing and still does not stop on a file that is held.

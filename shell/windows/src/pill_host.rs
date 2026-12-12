@@ -31,6 +31,8 @@ use crate::win::{born, known_folders, menu, message_box};
 use chrono::TimeDelta;
 use slint::{ComponentHandle, Timer, TimerMode};
 use sobreiro_core::colours::{BarColourOption, TaskbarColours};
+use sobreiro_core::diagnostics::catalogue;
+use sobreiro_core::diagnostics::placement_log::{Placed, PlacementLog};
 use sobreiro_core::display::pill_model::PillModel;
 use sobreiro_core::live::claude_sign_in::{self as sign_in, ClaudeCommand, Offer};
 use sobreiro_core::polling::ProviderState;
@@ -86,7 +88,7 @@ pub fn start(setup: Setup) -> bool {
     if foreground.is_none() {
         setup
             .diagnostics
-            .say("the foreground hook could not be set");
+            .warn(&catalogue::P105, "the foreground hook could not be set");
     }
     let host = Host {
         started: Instant::now(),
@@ -97,6 +99,7 @@ pub fn start(setup: Setup) -> bool {
         diagnostics: setup.diagnostics,
         config_file: setup.config_file,
         component_failed: false,
+        placed: PlacementLog::new(),
         window_failed: false,
         tooltip_failed: false,
         timer: Timer::default(),
@@ -320,6 +323,8 @@ struct Host {
     config_file: PathBuf,
     /// The pill's component or window could not be made at the last try, so it is told once.
     component_failed: bool,
+    /// The placement outcome last told to the log, once the probe has answered for the anchors.
+    placed: PlacementLog,
     window_failed: bool,
     tooltip_failed: bool,
     timer: Timer,
@@ -447,6 +452,7 @@ impl Host {
 
     fn drop_anchors(&mut self) {
         self.anchors = None;
+        self.placed.anchors_dropped();
         self.generation = self.generation.wrapping_add(1);
         self.schedule = TaskbarQuerySchedule::default();
     }
@@ -471,7 +477,7 @@ impl Host {
         let failed = component.is_err();
         if failed && !self.component_failed {
             self.diagnostics
-                .say("the pill's component could not be made");
+                .warn(&catalogue::P106, "the pill's component could not be made");
         }
         self.component_failed = failed;
         let Ok(component) = component else {
@@ -492,7 +498,8 @@ impl Host {
         let before = born::owned_windows();
         let shown = born::show(component.window(), self.taskbar);
         if shown.is_err() && !self.window_failed {
-            self.diagnostics.say("the pill's window could not be shown");
+            self.diagnostics
+                .warn(&catalogue::P107, "the pill's window could not be shown");
         }
         self.window_failed = shown.is_err();
         if shown.is_err() {
@@ -624,6 +631,8 @@ impl Host {
         );
         if !sent {
             self.querying = false;
+            // No answer will come: a pill left without anchors is written as hidden.
+            self.placed.probe_answered();
         }
     }
 
@@ -633,6 +642,7 @@ impl Host {
         // stale. No answer (auto-hidden, restarting) keeps the last good anchors.
         if taskbar == self.taskbar && generation == self.generation {
             self.schedule = self.schedule.answered(answer);
+            self.placed.probe_answered();
             if answer.is_some() {
                 self.anchors = answer;
                 self.anchors_dpi = taskbar::dpi_of(taskbar);
@@ -697,6 +707,16 @@ impl Host {
             size.1,
             gap_at(dpi),
         );
+        match self.placed.note(place.hidden) {
+            Some(Placed::Hidden(why)) => {
+                self.diagnostics
+                    .warn(catalogue::pill_hidden(why), "the pill is hidden");
+            }
+            Some(Placed::Shown) => {
+                self.diagnostics.info("the pill is shown again");
+            }
+            None => {}
+        }
         if !place.is_shown() {
             self.hide_window(window);
             return;
@@ -769,8 +789,10 @@ impl Host {
                 // Said once until a window comes, so a window that never does is not written
                 // about every two seconds.
                 if !self.tooltip_failed {
-                    self.diagnostics
-                        .say("the tooltip's window did not come, so a new one is made");
+                    self.diagnostics.warn(
+                        &catalogue::P108,
+                        "the tooltip's window did not come, so a new one is made",
+                    );
                 }
                 self.tooltip_failed = true;
             }
@@ -801,7 +823,7 @@ impl Host {
             Err(_) => {
                 if !self.tooltip_failed {
                     self.diagnostics
-                        .say("the tooltip's window could not be made");
+                        .warn(&catalogue::P108, "the tooltip's window could not be made");
                 }
                 self.tooltip_failed = true;
             }
@@ -935,8 +957,10 @@ impl Host {
     /// or that a window of `born`'s is still being made.
     fn menu_request(&self) -> MenuRequest {
         let Some(owner) = self.messages else {
-            self.diagnostics
-                .say("the menu has no window of ours to open from");
+            self.diagnostics.warn(
+                &catalogue::P109,
+                "the menu has no window of ours to open from",
+            );
             return MenuRequest::Never;
         };
         // A menu is a window the thread makes, and `born` would take it for a window it waits for
@@ -975,7 +999,8 @@ impl Host {
     /// Opens the data folder in Explorer; a failure is logged as one fixed line.
     fn open_data_folder(&self) {
         if !about::open_data_folder() {
-            self.diagnostics.say("the data folder could not be opened");
+            self.diagnostics
+                .warn(&catalogue::F101, "the data folder could not be opened");
         }
     }
 
@@ -987,8 +1012,10 @@ impl Host {
             let _ = slint::invoke_from_event_loop(app_host::redraw);
         });
         if started.is_none() {
-            self.diagnostics
-                .say("the connect flow was not started: one is open, or its thread did not start");
+            self.diagnostics.warn(
+                &catalogue::B101,
+                "the connect flow was not started: one is open, or its thread did not start",
+            );
         }
     }
 
@@ -998,8 +1025,10 @@ impl Host {
     fn account_change(&self, sign_in_from: Option<ProviderState>) {
         let (Some(places), Some(user_profile)) = (Locations::find(), known_folders::user_profile())
         else {
-            self.diagnostics
-                .say("sign-in: the folders could not be found, so Claude Code was not started");
+            self.diagnostics.warn(
+                &catalogue::C107,
+                "sign-in: the folders could not be found, so Claude Code was not started",
+            );
             return;
         };
         let places = claude_sign_in::Places {
@@ -1028,8 +1057,10 @@ impl Host {
             Ok(true) => Timer::single_shot(Duration::ZERO, app_host::redraw),
             Ok(false) => {}
             Err(error) => {
-                self.diagnostics
-                    .say("config.json was not changed: it could not be read or saved");
+                self.diagnostics.warn(
+                    &catalogue::F102,
+                    "config.json was not changed: it could not be read or saved",
+                );
                 let text = pill_menu::error_text(&error);
                 Timer::single_shot(Duration::ZERO, move || error_box(text, MENU_TRIES));
             }

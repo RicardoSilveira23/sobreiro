@@ -14,6 +14,8 @@ use sobreiro_core::config::{AppConfig, ShowOption};
 use sobreiro_core::connect::ConnectionState;
 use sobreiro_core::copilot::CopilotReading;
 use sobreiro_core::copilot::copilot_state_text;
+use sobreiro_core::diagnostics::catalogue::{self, ErrorCode};
+use sobreiro_core::diagnostics::log_quiet::LogQuiet;
 use sobreiro_core::display::ClockFormat;
 use sobreiro_core::display::FlyoutStyle;
 use sobreiro_core::display::flyout_model::{FlyoutModel, FlyoutOptions};
@@ -39,11 +41,19 @@ pub struct Run {
     pub poll: PollRun,
 }
 
+/// A line for the diagnostics log: the poll's own words, and the catalogue entry of its state
+/// when the state is a failure (none for an info line). It never holds a token.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PollLine {
+    pub code: Option<&'static ErrorCode>,
+    pub words: String,
+}
+
 /// What handing an answer back came to.
 pub struct Handled {
-    /// A line for the diagnostics log: the poll's own, when it is not the last one told for
-    /// this service. It never holds a token.
-    pub log: Option<String>,
+    /// The poll's line, when the service's state is not the one told last. A service whose
+    /// state has not changed says nothing, whatever its words.
+    pub log: Option<PollLine>,
     /// Polls that are due now and have to be run.
     pub runs: Vec<Run>,
 }
@@ -139,11 +149,11 @@ impl Snapshot {
     }
 }
 
-/// The two pollers and the last line told for each.
+/// The two pollers and the state last told for each.
 pub struct Feed {
     claude: ProviderPoller,
     copilot: ProviderPoller,
-    last_logged: [Option<String>; 2],
+    quiet: [LogQuiet<ProviderState>; 2],
 }
 
 impl Feed {
@@ -151,7 +161,7 @@ impl Feed {
         Feed {
             claude: ProviderPoller::new(claude),
             copilot: ProviderPoller::new(copilot),
-            last_logged: [None, None],
+            quiet: [LogQuiet::new(), LogQuiet::new()],
         }
     }
 
@@ -190,11 +200,16 @@ impl Feed {
         };
         let done = poller.done(finished, now);
         let next = done.next.map(|poll| Run { service, poll });
-        let slot = &mut self.last_logged[service as usize];
-        let log = done.log.filter(|line| slot.as_ref() != Some(line));
-        if let Some(line) = &log {
-            *slot = Some(line.clone());
-        }
+        let state = poller.state();
+        let code = match service {
+            Service::Claude => catalogue::claude_state(state),
+            Service::Copilot => catalogue::copilot_state(state),
+        };
+        let quiet = &mut self.quiet[service as usize];
+        let log = done
+            .log
+            .filter(|_| quiet.changed(state))
+            .map(|words| PollLine { code, words });
         Handled {
             log,
             runs: next.into_iter().collect(),

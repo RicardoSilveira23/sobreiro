@@ -4,9 +4,10 @@
 use crate::clock;
 use crate::win::local_zone;
 use chrono::FixedOffset;
+use sobreiro_core::diagnostics::catalogue::ErrorCode;
 use sobreiro_core::diagnostics::diagnostics_log::DiagnosticsLog;
 use sobreiro_core::diagnostics::log_budget::LogBudget;
-use sobreiro_core::diagnostics::log_entry;
+use sobreiro_core::diagnostics::log_entry::{self, LogLevel};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
@@ -48,22 +49,43 @@ impl Diagnostics {
         &self.path
     }
 
-    /// Adds a line, unless the run has written its share. A log that cannot be written is let go.
-    pub fn say(&self, event: &str) {
-        self.write(event, None);
+    /// Adds an info line, unless the run has written its share. Info is for the start, the exit,
+    /// the end of the session and a change of a service's state. A log that cannot be written is
+    /// let go. Says whether the line was written.
+    pub fn info(&self, words: &str) -> bool {
+        self.write(LogLevel::Info, None, words, None)
     }
 
-    /// As `say`, and says whether the line was written.
-    pub fn say_written(&self, event: &str) -> bool {
-        self.write(event, None)
+    /// Adds a warn line with the code of `entry`. As `info`.
+    pub fn warn(&self, entry: &ErrorCode, words: &str) -> bool {
+        self.write(LogLevel::Warn, Some(entry), words, None)
     }
 
-    /// Adds a line with a kind name (or a place in the code) as its second line. As `say`.
-    pub fn say_with_kind(&self, event: &str, kind: &str) -> bool {
-        self.write(event, Some(kind))
+    /// Adds an error line with the code of `entry`. As `info`.
+    pub fn error(&self, entry: &ErrorCode, words: &str) -> bool {
+        self.write(LogLevel::Error, Some(entry), words, None)
     }
 
-    fn write(&self, event: &str, kind: Option<&str>) -> bool {
+    /// As `error`, with a kind name (or a place in the code) as the second line.
+    pub fn error_with_kind(&self, entry: &ErrorCode, words: &str, kind: &str) -> bool {
+        self.write(LogLevel::Error, Some(entry), words, Some(kind))
+    }
+
+    /// Writes the line a provider's trace tells: a warn or error with its code, or info.
+    pub fn trace(&self, entry: Option<&ErrorCode>, words: &str) -> bool {
+        match entry {
+            Some(entry) => self.write(entry.level.into(), Some(entry), words, None),
+            None => self.info(words),
+        }
+    }
+
+    fn write(
+        &self,
+        level: LogLevel,
+        entry: Option<&ErrorCode>,
+        event: &str,
+        kind: Option<&str>,
+    ) -> bool {
         let Some(event) = self.budget.next(event) else {
             return false;
         };
@@ -74,6 +96,8 @@ impl Diagnostics {
         self.log.append(&log_entry::format(
             now.with_timezone(&offset),
             std::process::id(),
+            level,
+            entry.map(|entry| entry.code),
             &event,
             kind,
         ))

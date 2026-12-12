@@ -3,8 +3,8 @@
 //!
 //! Nothing it hands to the log or the trace holds a token or the words of an error.
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
@@ -12,6 +12,8 @@ use chrono::{DateTime, Utc};
 use super::live_poll::{self, LivePollResult};
 use super::live_schedule::LiveSchedule;
 use super::live_usage_client::{Cancelled, LiveUsageClient};
+use crate::diagnostics::catalogue::{self, ErrorCode};
+use crate::diagnostics::log_quiet::LogQuiet;
 use crate::limits::{Limit, limit_list, providers};
 use crate::polling::{Keep, Provider, ProviderPoll, Trace};
 use crate::usage::usage_file::{self, ForMerge};
@@ -40,6 +42,9 @@ pub struct ClaudeProvider {
     /// the thread that draws and the one a poll runs on, and Rust lets a shared value be
     /// changed only through something like this. Only [`Provider::limits`] uses it.
     last: Mutex<Option<UsageSnapshot>>,
+    /// What the last keep came to, so that a failure that repeats poll after poll is written
+    /// once, and written again after a keep that succeeded.
+    stored: Arc<Mutex<LogQuiet<Stored>>>,
 }
 
 impl ClaudeProvider {
@@ -77,6 +82,7 @@ impl ClaudeProvider {
             usage_path: usage_path.to_path_buf(),
             trace,
             last: Mutex::new(None),
+            stored: Arc::new(Mutex::new(LogQuiet::new())),
         }
     }
 }
@@ -98,7 +104,20 @@ impl Provider for ClaudeProvider {
         let keep = result.limits.map(|limits| -> Keep {
             let usage_path = self.usage_path.clone();
             let trace = self.trace.clone();
-            Box::new(move |at| store(&usage_path, &limits, at, trace.as_ref()))
+            let quiet = self.stored.clone();
+            Box::new(move |at| {
+                let stored = store(&usage_path, &limits, at);
+                let mut quiet = match quiet.lock() {
+                    Ok(quiet) => quiet,
+                    Err(poisoned) => poisoned.into_inner(),
+                };
+                if !quiet.changed(stored) {
+                    return;
+                }
+                if let (Some(trace), Some((code, line))) = (trace.as_ref(), stored.line()) {
+                    trace(Some(code), &line);
+                }
+            })
         });
         Ok(ProviderPoll {
             schedule: result.schedule,
@@ -130,12 +149,7 @@ impl Provider for ClaudeProvider {
 /// place where a provider waits, on the thread that handles the answer, as in 1.x. Still
 /// held, this reading is skipped and not written over what the file keeps, the spend among
 /// it.
-fn store(usage_path: &Path, limits: &RateLimits, now: DateTime<Utc>, trace: Option<&Trace>) {
-    let say = |line: &str| {
-        if let Some(trace) = trace {
-            trace(line);
-        }
-    };
+fn store(usage_path: &Path, limits: &RateLimits, now: DateTime<Utc>) -> Stored {
     let stored = match usage_file::read_for_merge(usage_path) {
         ForMerge::SafeToWrite(stored) => stored,
         ForMerge::NotNow => {
@@ -143,18 +157,42 @@ fn store(usage_path: &Path, limits: &RateLimits, now: DateTime<Utc>, trace: Opti
             match usage_file::read_for_merge(usage_path) {
                 ForMerge::SafeToWrite(stored) => stored,
                 ForMerge::NotNow => {
-                    say("usage.json was busy, so this Live usage reading was not saved");
-                    return;
+                    return Stored::Busy;
                 }
             }
         }
     };
     let merged = usage_merge::merge(stored.as_ref(), limits, now, ReadingFrom::LiveUsage);
-    if let Err(error) = usage_file::write(usage_path, &merged) {
-        // The kind of the failure and not its words, which can name a folder of this PC.
-        say(&format!(
-            "saving the Live usage reading failed: {:?}",
-            error.kind()
-        ));
+    match usage_file::write(usage_path, &merged) {
+        Ok(()) => Stored::Saved,
+        Err(error) => Stored::NotWritten(error.kind()),
+    }
+}
+
+/// What a keep came to. Its key in the log is the outcome, not the words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Stored {
+    Saved,
+    /// `usage.json` was held by another writer.
+    Busy,
+    /// The file could not be written; the kind of the failure.
+    NotWritten(std::io::ErrorKind),
+}
+
+impl Stored {
+    /// The line for a failed keep. The kind of the failure and not its words, which can name a
+    /// folder of this PC.
+    fn line(self) -> Option<(&'static ErrorCode, String)> {
+        match self {
+            Stored::Saved => None,
+            Stored::Busy => Some((
+                &catalogue::F106,
+                "usage.json was busy, so this Live usage reading was not saved".to_string(),
+            )),
+            Stored::NotWritten(kind) => Some((
+                &catalogue::F107,
+                format!("saving the Live usage reading failed: {kind:?}"),
+            )),
+        }
     }
 }

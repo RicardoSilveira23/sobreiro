@@ -13,10 +13,12 @@ use super::copilot_poll::{self, CopilotPollResult};
 use super::copilot_sign_in::CopilotSignIn;
 use super::copilot_usage_client::CopilotUsageClient;
 use super::{CopilotReading, CopilotSource, copilot_cache, copilot_shown};
+use crate::diagnostics::catalogue;
+use crate::diagnostics::log_quiet::LogQuiet;
 use crate::limits::{Limit, limit_list, providers};
 use crate::live::live_schedule::LiveSchedule;
 use crate::live::live_usage_client::Cancelled;
-use crate::polling::{Keep, Provider, ProviderPoll, Trace};
+use crate::polling::{Keep, Provider, ProviderPoll, ProviderState, Trace};
 
 /// What makes one poll: it is handed the schedule, the time, and the flag that gives the
 /// poll up.
@@ -34,8 +36,9 @@ type ReadCache = Box<dyn Fn() -> Option<CopilotReading> + Send + Sync>;
 struct Kept {
     live: Option<CopilotReading>,
     cache: Option<CopilotReading>,
-    /// The last line told to the log, so that a line is told again only when it changes.
-    last_logged: Option<String>,
+    /// The state last told to the log, so that a line is told again only when it changes. The
+    /// word about the cache rides in the line and is not part of the key.
+    quiet: LogQuiet<ProviderState>,
 }
 
 impl Kept {
@@ -154,9 +157,10 @@ impl Provider for CopilotProvider {
             log,
         } = result;
         let told = log.clone();
+        let told_state = state;
         let kept = self.kept.clone();
         let log_to = self.log.clone();
-        let keep: Keep = Box::new(move |_| keep(&kept, &log_to, reading, cache, &told));
+        let keep: Keep = Box::new(move |_| keep(&kept, &log_to, told_state, reading, cache, &told));
         Ok(ProviderPoll {
             schedule,
             state,
@@ -175,6 +179,7 @@ impl Provider for CopilotProvider {
 fn keep(
     kept: &Mutex<Kept>,
     log: &Trace,
+    state: ProviderState,
     reading: Option<CopilotReading>,
     cache: Option<CopilotReading>,
     poll_log: &str,
@@ -195,12 +200,11 @@ fn keep(
             "older"
         };
         let line = format!("{poll_log} cache={cache_word}");
-        if kept.last_logged.as_deref() == Some(line.as_str()) {
+        if !kept.quiet.changed(state) {
             return;
         }
-        kept.last_logged = Some(line.clone());
         line
     };
     // Told with the lock let go, so that a log that is slow does not hold the readings.
-    log(&line);
+    log(catalogue::copilot_state(state), &line);
 }

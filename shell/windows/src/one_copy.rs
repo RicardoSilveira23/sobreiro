@@ -4,6 +4,7 @@ use crate::diagnostics::Diagnostics;
 use crate::providers::Locations;
 use crate::win::named_objects::{self, NamedEvent, NamedMutex, Taken};
 use slint::Timer;
+use sobreiro_core::diagnostics::catalogue;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -50,7 +51,7 @@ pub fn start() -> Start {
     // is still starting leaves it set, and the first shows once it is ready.
     let event = NamedEvent::create(&event_name(&id));
     if event.is_none() {
-        diagnostics.say("show-event-failed");
+        diagnostics.warn(&catalogue::S104, "show-event-failed");
     }
     match NamedMutex::take(&mutex_name(&id)) {
         Taken::Held => {
@@ -58,15 +59,15 @@ pub fn start() -> Start {
             if let Some(event) = &event
                 && !event.set()
             {
-                diagnostics.say("show-request-failed");
+                diagnostics.warn(&catalogue::S104, "show-request-failed");
             }
             drop(event);
-            diagnostics.say("already-running");
+            diagnostics.info("already-running");
             Start::Second
         }
         Taken::Failed => {
-            diagnostics.say("one-copy-failed");
-            diagnostics.say(&start_line(&id));
+            diagnostics.warn(&catalogue::S103, "one-copy-failed");
+            diagnostics.info(&start_line(&id));
             Start::First(Guard {
                 _mutex: None,
                 event,
@@ -74,7 +75,7 @@ pub fn start() -> Start {
             })
         }
         Taken::First(mutex) => {
-            diagnostics.say(&start_line(&id));
+            diagnostics.info(&start_line(&id));
             Start::First(Guard {
                 _mutex: Some(mutex),
                 event,
@@ -106,7 +107,8 @@ impl Guard {
                     while event.wait() {
                         let heard = waiting.clone();
                         let shown = slint::invoke_from_event_loop(move || {
-                            heard.say("show-asked");
+                            // Info: a second copy's start, heard by this one.
+                            heard.info("show-asked");
                             show_by_tray();
                         });
                         // An Err means the loop has ended: nothing is left to show.
@@ -114,10 +116,10 @@ impl Guard {
                             return;
                         }
                     }
-                    waiting.say("the show wait failed");
+                    waiting.warn(&catalogue::S104, "the show wait failed");
                 });
             if started.is_err() {
-                diagnostics.say("the show wait could not start");
+                diagnostics.warn(&catalogue::S102, "the show wait could not start");
             }
         });
     }

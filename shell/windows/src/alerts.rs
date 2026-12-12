@@ -13,6 +13,7 @@ use chrono::{DateTime, Utc};
 use sobreiro_core::alerts::alert_balloon::for_alerts;
 use sobreiro_core::alerts::alert_policy::{Alert, check};
 use sobreiro_core::alerts::alert_state::AlertState;
+use sobreiro_core::diagnostics::catalogue::{self, ErrorCode};
 use sobreiro_core::display::{ClockFormat, PaceDays, Zone};
 use sobreiro_core::limits::{Limit, LimitKind};
 use std::cell::RefCell;
@@ -68,9 +69,9 @@ impl Step {
     }
 
     /// Runs Core's rule on the limits shown and returns the toasts: at most one for each service.
-    /// A changed state is kept first and saved after; a failed save is told once through `say`,
+    /// A changed state is kept first and saved after; a failed save is told once through `warn`,
     /// with the file's name and nothing else.
-    pub fn run(&mut self, figures: &Figures, say: &dyn Fn(&str)) -> Vec<Toast> {
+    pub fn run(&mut self, figures: &Figures, warn: &dyn Fn(&ErrorCode, &str)) -> Vec<Toast> {
         let mut shown: Vec<Limit> = Vec::new();
         if figures.show_claude {
             shown.extend_from_slice(figures.claude);
@@ -97,7 +98,7 @@ impl Step {
                         .path
                         .file_name()
                         .map_or_else(|| "alerts.json".into(), |n| n.to_string_lossy());
-                    say(&format!("{name} could not be saved"));
+                    warn(&catalogue::F103, &format!("{name} could not be saved"));
                 }
             }
         }
@@ -149,7 +150,9 @@ pub fn show(snapshot: Rc<Snapshot>) {
             let mut cell = cell.try_borrow_mut().ok()?;
             let running = cell.as_mut()?;
             let diagnostics = running.diagnostics.clone();
-            Some(running.step.run(&figures, &|line| diagnostics.say(line)))
+            Some(running.step.run(&figures, &|entry, line| {
+                diagnostics.warn(entry, line);
+            }))
         })
         .ok()
         .flatten()
@@ -233,7 +236,7 @@ mod tests {
             clock: &clock,
             days: PaceDays::EveryDay,
         };
-        step.run(&figures, &|_| {})
+        step.run(&figures, &|_, _| {})
     }
 
     #[test]
@@ -338,7 +341,7 @@ mod tests {
         let path = blocker.join("alerts.json");
         let mut step = Step::load(path);
         let lines = RefCell::new(Vec::new());
-        let say = |line: &str| lines.borrow_mut().push(line.to_string());
+        let say = |_entry: &ErrorCode, line: &str| lines.borrow_mut().push(line.to_string());
         let zone = Zone::utc();
         let clock = clock();
         let limits = session(82.0, resets());

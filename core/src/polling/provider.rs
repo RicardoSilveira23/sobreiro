@@ -6,6 +6,7 @@ use std::sync::atomic::AtomicBool;
 use chrono::{DateTime, Utc};
 
 use super::ProviderState;
+use crate::diagnostics::catalogue::ErrorCode;
 use crate::limits::Limit;
 use crate::live::live_schedule::LiveSchedule;
 use crate::live::live_usage_client::Cancelled;
@@ -18,9 +19,10 @@ use crate::live::live_usage_client::Cancelled;
 /// says it may be made on one thread and called on another.
 pub type Keep = Box<dyn FnOnce(DateTime<Utc>) + Send>;
 
-/// Something that is told a line for the debug log. A line names what happened and never
+/// Something that is told a line for the diagnostics log: the catalogue entry of the failure it
+/// reports (`None` for an info line) and fixed words. A line names what happened and never
 /// holds a token.
-pub type Trace = Arc<dyn Fn(&str) + Send + Sync>;
+pub type Trace = Arc<dyn Fn(Option<&'static ErrorCode>, &str) + Send + Sync>;
 
 /// One poll's answer.
 pub struct ProviderPoll {
