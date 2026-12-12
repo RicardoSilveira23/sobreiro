@@ -2,6 +2,7 @@
 use chrono::{DateTime, TimeDelta, Utc};
 
 use super::{CopilotReading, CopilotSource};
+use crate::diagnostics::catalogue;
 use crate::display::{ClockFormat, Zone, when};
 use crate::polling::ProviderState;
 
@@ -33,7 +34,11 @@ pub fn line(
             "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro.",
         ),
         _ => None,
-    };
+    }
+    .map(|text| match catalogue::copilot_state(state) {
+        Some(entry) => format!("{text} ({})", entry.code),
+        None => text.to_string(),
+    });
     let seen = || when::format(reading.observed_at, now, zone, clock);
     let source = if reading.source == CopilotSource::Cache {
         Some(format!("From the Copilot CLI, as of {}.", seen()))
@@ -45,7 +50,7 @@ pub fn line(
 
     match (problem, source) {
         (None, source) => source,
-        (Some(problem), None) => Some(problem.to_string()),
+        (Some(problem), None) => Some(problem),
         (Some(problem), Some(source)) => Some(format!("{problem} {source}")),
     }
 }

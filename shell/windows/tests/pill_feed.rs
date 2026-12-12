@@ -661,27 +661,27 @@ fn each_claude_state_gives_its_footer() {
         (ProviderState::Ok, "Updated just now"),
         (
             ProviderState::Expired,
-            "Updated just now. Claude Code's sign-in has expired. Right-click Sobreiro and choose Sign in to Claude Code.",
+            "Updated just now. Claude Code's sign-in has expired. Right-click Sobreiro and choose Sign in to Claude Code. (C101)",
         ),
         (
             ProviderState::NoSignIn,
-            "Updated just now. Claude Code isn't signed in on this PC. Right-click Sobreiro and choose Sign in to Claude Code.",
+            "Updated just now. Claude Code isn't signed in on this PC. Right-click Sobreiro and choose Sign in to Claude Code. (C102)",
         ),
         (
             ProviderState::Refused,
-            "Updated just now. Anthropic didn't accept Claude Code's sign-in. Right-click Sobreiro and choose Sign in to Claude Code.",
+            "Updated just now. Anthropic didn't accept Claude Code's sign-in. Right-click Sobreiro and choose Sign in to Claude Code. (C103)",
         ),
         (
             ProviderState::RateLimited,
-            "Updated just now. Anthropic asked Sobreiro to wait. Nothing to do: it asks again by itself.",
+            "Updated just now. Anthropic asked Sobreiro to wait. Nothing to do: it asks again by itself. (C104)",
         ),
         (
             ProviderState::Offline,
-            "Updated just now. Sobreiro can't reach Anthropic. Check the connection; it tries again every 2 minutes.",
+            "Updated just now. Sobreiro can't reach Anthropic. Check the connection; it tries again every 2 minutes. (C105)",
         ),
         (
             ProviderState::BadAnswer,
-            "Updated just now. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro.",
+            "Updated just now. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)",
         ),
     ];
     for (state, footer) in cases {
@@ -697,23 +697,23 @@ fn each_copilot_state_gives_its_note() {
     let cases = [
         (
             ProviderState::NoSignIn,
-            "No GitHub sign-in Sobreiro can use. Sign in with the Copilot CLI or gh.",
+            "No GitHub sign-in Sobreiro can use. Sign in with the Copilot CLI or gh. (G102)",
         ),
         (
             ProviderState::Refused,
-            "GitHub didn't accept the sign-in. Sign in again with the Copilot CLI or gh.",
+            "GitHub didn't accept the sign-in. Sign in again with the Copilot CLI or gh. (G103)",
         ),
         (
             ProviderState::RateLimited,
-            "GitHub asked Sobreiro to wait. Nothing to do: it asks again by itself.",
+            "GitHub asked Sobreiro to wait. Nothing to do: it asks again by itself. (G104)",
         ),
         (
             ProviderState::Offline,
-            "Sobreiro can't reach GitHub. Check the connection; it tries again every 2 minutes.",
+            "Sobreiro can't reach GitHub. Check the connection; it tries again every 2 minutes. (G105)",
         ),
         (
             ProviderState::BadAnswer,
-            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro.",
+            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (G106)",
         ),
     ];
     for (state, note) in cases {
