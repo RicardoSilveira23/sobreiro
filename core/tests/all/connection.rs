@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use chrono::{NaiveDate, NaiveDateTime, TimeDelta};
 use sobreiro_core::config::{AppConfig, PreviousStatusLine};
-use sobreiro_core::connect::bridge_command::status_line_json;
+use sobreiro_core::connect::bridge_command::{UnsafeBridgePath, status_line_json};
 use sobreiro_core::connect::connection::{
     apply, is_connected, plan_connect, plan_disconnect, read_settings, state,
 };
@@ -685,4 +685,31 @@ fn half_a_character_outside_the_status_line_is_left_as_it_is() {
     let disconnect = scene.disconnect(&scene.load_config()).unwrap();
     apply(&disconnect, &scene.config_path(), now()).unwrap();
     assert_eq!(scene.read_settings_text(), text);
+}
+
+// Not in the C# tests.
+
+/// The words of each error are what the Connect flow shows, so each is pinned as written.
+#[test]
+fn connect_errors_read_as_their_sentences() {
+    assert_eq!(
+        ConnectError::NotUtf8.to_string(),
+        "settings.json isn't valid UTF-8, so Sobreiro left it alone."
+    );
+    assert_eq!(
+        ConnectError::StatusLineNotExact.to_string(),
+        "statusLine has comments or trailing commas, so Sobreiro can't keep an exact copy to restore. Remove them and try again."
+    );
+    assert_eq!(
+        ConnectError::NotConnected.to_string(),
+        "The status line does not run the Sobreiro bridge."
+    );
+    assert_eq!(
+        ConnectError::Changed.to_string(),
+        "settings.json changed since the plan was made."
+    );
+    assert_eq!(
+        ConnectError::BridgePath(UnsafeBridgePath).to_string(),
+        "The folder that holds Sobreiro's status line bridge has a character in its path ($, a backtick, a double quote or a curly quote) that Claude Code's status line cannot run safely. Nothing was changed."
+    );
 }
