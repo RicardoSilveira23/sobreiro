@@ -50,6 +50,19 @@ const fn entry(
     }
 }
 
+pub const B101: ErrorCode = entry(
+    "B101",
+    Level::Warn,
+    "The Connect or Disconnect flow was not started, because another one is open or its thread did not start.",
+    "Finish or close the open Connect box, then try again.",
+);
+pub const B102: ErrorCode = entry(
+    "B102",
+    Level::Warn,
+    "The bridge in the data folder could not be checked or brought up to date.",
+    "Choose Connect again, and if it lasts, report it with the diagnostics.",
+);
+
 pub const C101: ErrorCode = entry(
     "C101",
     Level::Error,
@@ -85,6 +98,91 @@ pub const C106: ErrorCode = entry(
     Level::Error,
     "Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand.",
     "If it lasts, install a newer Sobreiro.",
+);
+pub const C107: ErrorCode = entry(
+    "C107",
+    Level::Warn,
+    "Sobreiro could not find the folders it needs to start Claude Code's sign-in.",
+    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+);
+pub const C108: ErrorCode = entry(
+    "C108",
+    Level::Warn,
+    "A Claude Code sign-in or sign-out is already under way.",
+    "Finish the one that is open, then try again.",
+);
+pub const C109: ErrorCode = entry(
+    "C109",
+    Level::Warn,
+    "Sobreiro could not find Claude Code to sign in with.",
+    "Install Claude Code, or run it once from a terminal so Sobreiro can find it.",
+);
+pub const C110: ErrorCode = entry(
+    "C110",
+    Level::Warn,
+    "Sobreiro could not start Claude Code.",
+    "Run claude from a terminal to sign in, then Sobreiro will see it.",
+);
+pub const C111: ErrorCode = entry(
+    "C111",
+    Level::Warn,
+    "Claude Code's sign-in window could not be shown, so the sign-in was ended.",
+    "Run claude from a terminal to sign in.",
+);
+pub const C112: ErrorCode = entry(
+    "C112",
+    Level::Warn,
+    "Claude Code's sign-in ended without a new sign-in.",
+    "Choose Sign in to Claude Code again and finish it in the window that opens.",
+);
+pub const C113: ErrorCode = entry(
+    "C113",
+    Level::Warn,
+    "Claude Code did not sign out, or did not finish in time.",
+    "Run claude auth logout in a terminal.",
+);
+
+pub const F101: ErrorCode = entry(
+    "F101",
+    Level::Warn,
+    "The data folder could not be opened in Explorer.",
+    "Open %LOCALAPPDATA%\\Sobreiro in Explorer by hand.",
+);
+pub const F102: ErrorCode = entry(
+    "F102",
+    Level::Warn,
+    "config.json could not be read or saved.",
+    "Check that config.json is not open elsewhere or read-only, or delete it to start from the defaults.",
+);
+pub const F103: ErrorCode = entry(
+    "F103",
+    Level::Warn,
+    "The alert state file could not be saved, so an alert may show again.",
+    "Check that the data folder can be written to.",
+);
+pub const F104: ErrorCode = entry(
+    "F104",
+    Level::Warn,
+    "The data folder could not be made for the watch on usage.json.",
+    "Check that the data folder's place can be created and written to.",
+);
+pub const F105: ErrorCode = entry(
+    "F105",
+    Level::Warn,
+    "The watch on usage.json could not be set up or stopped, so figures wait for the next refresh.",
+    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+);
+pub const F106: ErrorCode = entry(
+    "F106",
+    Level::Warn,
+    "usage.json was held by another program, so a Live usage reading was not saved.",
+    "Nothing: the next reading is saved by itself.",
+);
+pub const F107: ErrorCode = entry(
+    "F107",
+    Level::Warn,
+    "usage.json could not be written, so a Live usage reading was not saved.",
+    "Check that the data folder can be written to.",
 );
 
 pub const G101: ErrorCode = entry(
@@ -148,11 +246,98 @@ pub const P104: ErrorCode = entry(
     "The pill's place falls outside the screen it belongs to.",
     "Move the taskbar back onto a screen that is connected.",
 );
+pub const P105: ErrorCode = entry(
+    "P105",
+    Level::Warn,
+    "The foreground window hook could not be set, so the pill may not follow other windows.",
+    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+);
+pub const P106: ErrorCode = entry(
+    "P106",
+    Level::Warn,
+    "The pill's picture could not be made, so there is no pill.",
+    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+);
+pub const P107: ErrorCode = entry(
+    "P107",
+    Level::Warn,
+    "The pill's window could not be shown, so there is no pill.",
+    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+);
+pub const P108: ErrorCode = entry(
+    "P108",
+    Level::Warn,
+    "The pill's tooltip window did not come, or could not be made.",
+    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+);
+pub const P109: ErrorCode = entry(
+    "P109",
+    Level::Warn,
+    "The pill's menu has no window of Sobreiro's to open from.",
+    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+);
+pub const P110: ErrorCode = entry(
+    "P110",
+    Level::Warn,
+    "A tray icon could not be drawn.",
+    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+);
+pub const P111: ErrorCode = entry(
+    "P111",
+    Level::Warn,
+    "A tray icon could not be added to the taskbar or changed.",
+    "Restart Explorer or Sobreiro, and if it lasts, report it with the diagnostics.",
+);
+pub const P112: ErrorCode = entry(
+    "P112",
+    Level::Warn,
+    "A balloon from a tray icon was not shown, because its icon is not in the taskbar or Windows refused it.",
+    "Check that notifications are on in Windows, and that the icon is shown in the taskbar.",
+);
+
+pub const S101: ErrorCode = entry(
+    "S101",
+    Level::Error,
+    "Sobreiro's hidden message window could not be made, so Sobreiro stopped.",
+    "Start Sobreiro again, and if it lasts, report it with the diagnostics.",
+);
+pub const S102: ErrorCode = entry(
+    "S102",
+    Level::Warn,
+    "A background thread could not start, so a task of Sobreiro did not run.",
+    "Close other programs to free memory, or restart Sobreiro.",
+);
+pub const S103: ErrorCode = entry(
+    "S103",
+    Level::Warn,
+    "Sobreiro could not check whether it is already running, so a second copy may have started.",
+    "Quit the extra copy from the tray menu.",
+);
+pub const S104: ErrorCode = entry(
+    "S104",
+    Level::Warn,
+    "The request that makes a running Sobreiro show its details could not be made, sent or heard.",
+    "Open the details from the tray icon instead.",
+);
+pub const S105: ErrorCode = entry(
+    "S105",
+    Level::Error,
+    "Sobreiro could not start.",
+    "Start Sobreiro again, and if it lasts, report it with the diagnostics.",
+);
+pub const S106: ErrorCode = entry(
+    "S106",
+    Level::Error,
+    "Sobreiro met an unexpected failure and stopped.",
+    "Start Sobreiro again, and if it lasts, report it with the diagnostics.",
+);
 
 /// Every entry, in the order of its code.
 pub const ALL: &[&ErrorCode] = &[
-    &C101, &C102, &C103, &C104, &C105, &C106, &G101, &G102, &G103, &G104, &G105, &G106, &P101,
-    &P102, &P103, &P104,
+    &B101, &B102, &C101, &C102, &C103, &C104, &C105, &C106, &C107, &C108, &C109, &C110, &C111,
+    &C112, &C113, &F101, &F102, &F103, &F104, &F105, &F106, &F107, &G101, &G102, &G103, &G104,
+    &G105, &G106, &P101, &P102, &P103, &P104, &P105, &P106, &P107, &P108, &P109, &P110, &P111,
+    &P112, &S101, &S102, &S103, &S104, &S105, &S106,
 ];
 
 /// The entry for `code`, whatever its case. `None` when the catalogue has no such code.

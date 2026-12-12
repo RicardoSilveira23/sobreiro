@@ -34,6 +34,7 @@ mod tray_icons;
 mod usage_watch;
 mod win;
 
+use sobreiro_core::diagnostics::catalogue;
 use std::process::ExitCode;
 
 /// What the toolkit writes from the .slint files. That code is the toolkit's, so the workspace's
@@ -52,7 +53,7 @@ fn main() -> ExitCode {
     let Some(first) = args.next() else {
         let one_copy::Start::First(mut guard) = one_copy::start() else {
             // A second copy ends here, as 1.1's does: after `already-running`.
-            say(&exit_line(true));
+            info_line(&exit_line(true));
             return ExitCode::SUCCESS;
         };
         guard.listen();
@@ -65,15 +66,16 @@ fn main() -> ExitCode {
             Ok(code) => {
                 // The mutex first; the tray icons went with the run.
                 drop(guard);
-                say(&exit_line(code == ExitCode::SUCCESS));
+                info_line(&exit_line(code == ExitCode::SUCCESS));
                 code
             }
             Err(kind) => {
-                let written = diagnostics::installed()
-                    .is_some_and(|log| log.say_with_kind("startup-failed", kind));
+                let written = diagnostics::installed().is_some_and(|log| {
+                    log.error_with_kind(&catalogue::S105, "startup-failed", kind)
+                });
                 drop(guard);
                 show_startup_failed(kind, written);
-                say(&exit_line(false));
+                info_line(&exit_line(false));
                 ExitCode::FAILURE
             }
         };
@@ -116,8 +118,8 @@ fn explain(code: Option<&str>) -> ExitCode {
 }
 
 /// Writes a line to this run's log, when there is one.
-fn say(event: &str) -> bool {
-    diagnostics::installed().is_some_and(|log| log.say_written(event))
+fn info_line(event: &str) -> bool {
+    diagnostics::installed().is_some_and(|log| log.info(event))
 }
 
 /// The last entry of a run, as 1.1's.
@@ -136,7 +138,7 @@ fn session_end_line(logoff: bool) -> &'static str {
 
 /// Windows asks to end the session. Says so at once and quits, even if the end is then cancelled.
 fn on_session_ending(logoff: bool) {
-    say(session_end_line(logoff));
+    info_line(session_end_line(logoff));
     let _ = slint::quit_event_loop();
 }
 
@@ -153,11 +155,12 @@ fn on_panic(info: &std::panic::PanicHookInfo<'_>) {
         return;
     };
     match info.location() {
-        Some(at) => log.say_with_kind(
+        Some(at) => log.error_with_kind(
+            &catalogue::S106,
             "unhandled-exception terminating=true",
             &panic_place(at.file(), at.line(), at.column()),
         ),
-        None => log.say_written("unhandled-exception terminating=true"),
+        None => log.error(&catalogue::S106, "unhandled-exception terminating=true"),
     };
 }
 

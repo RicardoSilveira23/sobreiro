@@ -14,6 +14,7 @@ use crate::win::taskbar;
 use crate::win::tray_picture::{self, TrayIcon};
 use slint::Timer;
 use sobreiro_core::colours::TaskbarColours;
+use sobreiro_core::diagnostics::catalogue;
 use sobreiro_core::display::rings::RingsModel;
 use sobreiro_core::display::tooltip_text::{render, render_copilot};
 use sobreiro_core::taskbar::tray_icons::visibility;
@@ -122,7 +123,10 @@ impl Slot {
             Err(_) => {
                 if !self.told_draw {
                     self.told_draw = true;
-                    diagnostics.say(&format!("the {} tray icon could not be drawn", self.name));
+                    diagnostics.warn(
+                        &catalogue::P110,
+                        &format!("the {} tray icon could not be drawn", self.name),
+                    );
                 }
                 None
             }
@@ -172,10 +176,10 @@ impl Slot {
             Some(true) => self.told_shell = false,
             Some(false) if !self.told_shell => {
                 self.told_shell = true;
-                diagnostics.say(&format!(
-                    "the {} tray icon could not be added or changed",
-                    self.name
-                ));
+                diagnostics.warn(
+                    &catalogue::P111,
+                    &format!("the {} tray icon could not be added or changed", self.name),
+                );
             }
             _ => {}
         }
@@ -266,11 +270,10 @@ pub fn balloon(service: Service, title: &str, text: &str) {
             Some(LetGo::Refused)
         };
         if let Some(why) = to_tell(&mut slot.told_balloon, outcome) {
-            tray.diagnostics.say(&format!(
-                "a balloon from the {} tray icon {}",
-                slot.name,
-                why.why()
-            ));
+            tray.diagnostics.warn(
+                &catalogue::P112,
+                &format!("a balloon from the {} tray icon {}", slot.name, why.why()),
+            );
         }
     });
 }

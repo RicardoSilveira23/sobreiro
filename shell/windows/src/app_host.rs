@@ -32,6 +32,7 @@ use crate::win::{locale, registry};
 use slint::{Timer, TimerMode};
 use sobreiro_core::connect::connection;
 use sobreiro_core::copilot::copilot_provider::CopilotProvider;
+use sobreiro_core::diagnostics::catalogue;
 use sobreiro_core::io::bounded_read;
 use sobreiro_core::polling::provider_poller::Finished;
 use std::cell::RefCell;
@@ -61,7 +62,7 @@ pub fn run() -> Result<ExitCode, &'static str> {
     // window this thread makes.
     let messages = MessageWindow::create(on_broadcast, tray_icons::on_event);
     if messages.is_none() {
-        diagnostics.say("the message window could not be made");
+        diagnostics.error(&catalogue::S101, "the message window could not be made");
         // Without it there are no tray icons, no menu and no session end: no way to quit.
         return Err("MessageWindowNotMade");
     }
@@ -219,8 +220,10 @@ impl Host {
                 }
             });
         if read.is_err() {
-            self.diagnostics
-                .say("a thread for the Copilot cache could not start");
+            self.diagnostics.warn(
+                &catalogue::S102,
+                "a thread for the Copilot cache could not start",
+            );
         }
     }
 
@@ -254,7 +257,8 @@ impl Host {
                     });
                 });
             if started.is_err() {
-                self.diagnostics.say("a thread for a poll could not start");
+                self.diagnostics
+                    .warn(&catalogue::S102, "a thread for a poll could not start");
             }
         }
     }
@@ -265,7 +269,7 @@ impl Host {
         if service == Service::Claude
             && let Some(line) = handled.log
         {
-            self.diagnostics.say(&line);
+            self.diagnostics.trace(line.code, &line.words);
         }
         self.spawn(handled.runs);
         self.redraw();
@@ -280,8 +284,10 @@ impl Host {
         if unreadable != self.config_unreadable {
             self.config_unreadable = unreadable;
             if unreadable {
-                self.diagnostics
-                    .say("config.json could not be read, so the defaults draw");
+                self.diagnostics.warn(
+                    &catalogue::F102,
+                    "config.json could not be read, so the defaults draw",
+                );
             }
         }
         let around = Surroundings {

@@ -17,6 +17,7 @@
 use crate::diagnostics::Diagnostics;
 use crate::win::console::HiddenConsole;
 use crate::win::{known_folders, message_box};
+use sobreiro_core::diagnostics::catalogue;
 use sobreiro_core::live::claude_sign_in::{
     self, CHECK_EVERY, ClaudeCommand, ENDED_TITLE, SIGN_IN_TITLE, SIGN_OUT_QUESTION,
     SIGN_OUT_TIMEOUT, SIGN_OUT_TITLE, Seen, SignInWatch, WatchStep,
@@ -90,9 +91,10 @@ impl Drop for Running {
 /// Runs `work` on a thread named `name`, unless a run is under way.
 fn spawn(places: Places, name: &str, work: impl FnOnce(&Places) + Send + 'static) {
     if RUNNING.swap(true, Ordering::SeqCst) {
-        places
-            .diagnostics
-            .say("sign-in: a sign-in or sign-out is already under way");
+        places.diagnostics.warn(
+            &catalogue::C108,
+            "sign-in: a sign-in or sign-out is already under way",
+        );
         // On a thread of its own, as every box of the menu's is: the event loop goes on.
         let _ = std::thread::Builder::new()
             .name("claude-under-way".to_string())
@@ -108,7 +110,7 @@ fn spawn(places: Places, name: &str, work: impl FnOnce(&Places) + Send + 'static
         });
     if started.is_err() {
         RUNNING.store(false, Ordering::SeqCst);
-        diagnostics.say("sign-in: its thread could not start");
+        diagnostics.warn(&catalogue::S102, "sign-in: its thread could not start");
     }
 }
 
@@ -125,7 +127,9 @@ fn changed_at(file: &Path) -> Option<SystemTime> {
 fn start(places: &Places, command: ClaudeCommand) -> Option<HiddenConsole> {
     let path = std::env::var("PATH").ok();
     let Some(claude) = claude_sign_in::find(path.as_deref(), &places.user_profile) else {
-        places.diagnostics.say("sign-in: Claude Code was not found");
+        places
+            .diagnostics
+            .warn(&catalogue::C109, "sign-in: Claude Code was not found");
         message_box::error(NOT_FOUND);
         return None;
     };
@@ -138,9 +142,10 @@ fn start(places: &Places, command: ClaudeCommand) -> Option<HiddenConsole> {
             HiddenConsole::start(&cmd, &arguments, &places.working_folder)
         });
     if console.is_none() {
-        places
-            .diagnostics
-            .say("sign-in: Claude Code could not be started");
+        places.diagnostics.warn(
+            &catalogue::C110,
+            "sign-in: Claude Code could not be started",
+        );
         message_box::error(NOT_STARTED);
     }
     console
@@ -153,7 +158,6 @@ fn run_sign_in(places: &Places, command: ClaudeCommand) {
     let Some(console) = start(places, command) else {
         return;
     };
-    diagnostics.say("sign-in: Claude Code started out of sight");
     let started = Instant::now();
     let mut watch = SignInWatch::new(before, command);
     loop {
@@ -170,23 +174,27 @@ fn run_sign_in(places: &Places, command: ClaudeCommand) {
             WatchStep::Wait => {}
             WatchStep::Renewed => {
                 console.end();
-                diagnostics.say("sign-in: Claude Code signed in; its console was closed");
+                diagnostics.info("sign-in: Claude Code signed in; its console was closed");
                 (places.changed)(false);
                 return;
             }
             WatchStep::Show => {
-                if console.show() {
-                    diagnostics.say("sign-in: Claude Code needs the user; its console was shown");
-                } else {
+                if !console.show() {
                     // Never left running where no one can see it.
                     console.end();
-                    diagnostics.say("sign-in: Claude Code's console could not be shown; ended");
+                    diagnostics.warn(
+                        &catalogue::C111,
+                        "sign-in: Claude Code's console could not be shown; ended",
+                    );
                     message_box::error(NOT_STARTED);
                     return;
                 }
             }
             WatchStep::Ended { quiet } => {
-                diagnostics.say("sign-in: the watch ended without a new sign-in");
+                diagnostics.warn(
+                    &catalogue::C112,
+                    "sign-in: the watch ended without a new sign-in",
+                );
                 if quiet {
                     message_box::error(NOT_STARTED);
                 }
@@ -217,12 +225,13 @@ fn run_sign_out(places: &Places) {
     // file left, the poll sends no request, so it does not wait for a wait of Anthropic's.
     (places.changed)(changed_at(&places.credentials_file).is_none());
     if code == Some(0) {
-        places.diagnostics.say("sign-out: Claude Code signed out");
+        places.diagnostics.info("sign-out: Claude Code signed out");
         message_box::tell(SIGN_OUT_TITLE, SIGNED_OUT);
     } else {
-        places
-            .diagnostics
-            .say("sign-out: claude auth logout failed or did not end in time");
+        places.diagnostics.warn(
+            &catalogue::C113,
+            "sign-out: claude auth logout failed or did not end in time",
+        );
         message_box::error(NOT_SIGNED_OUT);
     }
 }

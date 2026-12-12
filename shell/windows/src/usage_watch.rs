@@ -4,6 +4,7 @@
 use crate::app_host;
 use crate::diagnostics::Diagnostics;
 use crate::win::dir_watch::{DirWatch, Event, StopEvent};
+use sobreiro_core::diagnostics::catalogue;
 use std::cell::RefCell;
 use std::path::Path;
 use std::sync::Arc;
@@ -63,11 +64,14 @@ thread_local! {
 /// cannot be set is logged once, and the periodic redraw carries on.
 pub fn start(data_directory: &Path, diagnostics: Arc<Diagnostics>) {
     if std::fs::create_dir_all(data_directory).is_err() {
-        diagnostics.say("the data folder could not be made for the usage watch");
+        diagnostics.warn(
+            &catalogue::F104,
+            "the data folder could not be made for the usage watch",
+        );
         return;
     }
     let Some(stop) = StopEvent::new().map(Arc::new) else {
-        diagnostics.say("the usage watch could not be set up");
+        diagnostics.warn(&catalogue::F105, "the usage watch could not be set up");
         return;
     };
     let directory = data_directory.to_path_buf();
@@ -80,7 +84,12 @@ pub fn start(data_directory: &Path, diagnostics: Arc<Diagnostics>) {
         Ok(thread) => {
             let _ = WATCH.try_with(|cell| cell.replace(Some(Running { stop, thread })));
         }
-        Err(_) => diagnostics.say("a thread for the usage watch could not start"),
+        Err(_) => {
+            diagnostics.warn(
+                &catalogue::S102,
+                "a thread for the usage watch could not start",
+            );
+        }
     }
 }
 
@@ -105,7 +114,7 @@ pub fn stop() {
 /// The thread: waits for changes, debounces them, asks for a redraw.
 fn run(directory: &Path, stop: &StopEvent, diagnostics: &Diagnostics) {
     let Some(mut watch) = DirWatch::open(directory, USAGE_FILE) else {
-        diagnostics.say("the data folder could not be watched");
+        diagnostics.warn(&catalogue::F105, "the data folder could not be watched");
         return;
     };
     let mut debounce = Debounce::new();
@@ -115,7 +124,7 @@ fn run(directory: &Path, stop: &StopEvent, diagnostics: &Diagnostics) {
             Event::Other | Event::Timeout => {}
             Event::Stopped => return,
             Event::Failed => {
-                diagnostics.say("the usage watch failed");
+                diagnostics.warn(&catalogue::F105, "the usage watch failed");
                 return;
             }
         }

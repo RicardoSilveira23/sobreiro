@@ -1,14 +1,48 @@
 //! One diagnostics log entry as text.
 use chrono::{DateTime, FixedOffset};
 
+use super::catalogue::Level;
+
 /// The most UTF-16 code units an entry holds before it is cut.
 pub const MAX_CHARS: usize = 16384;
 
 /// What is added to an entry that was cut.
 const CUT: &str = "\n  (cut)\n";
 
+/// How serious a log line is, as it is written: `INFO`, `WARN` or `ERROR`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogLevel {
+    Info,
+    Warn,
+    Error,
+}
+
+impl LogLevel {
+    /// The level as the line holds it.
+    pub fn name(self) -> &'static str {
+        match self {
+            LogLevel::Info => "INFO",
+            LogLevel::Warn => "WARN",
+            LogLevel::Error => "ERROR",
+        }
+    }
+}
+
+impl From<Level> for LogLevel {
+    fn from(level: Level) -> LogLevel {
+        match level {
+            Level::Warn => LogLevel::Warn,
+            Level::Error => LogLevel::Error,
+        }
+    }
+}
+
 /// Formats one diagnostics log entry: a header line, then the name of the kind of failure, when
 /// there is one.
+///
+/// The header is `<time> pid=<n> <LEVEL> [<code>] <words>`. A warn or error line carries the
+/// code of its catalogue entry; an info line has none. Lines written before levels existed have
+/// neither and stay in the file as they are.
 ///
 /// An entry holds only the event text the caller gives and a kind name (a type name, nothing
 /// the failure said). The text of an error, its data and its debug output are never written,
@@ -18,11 +52,25 @@ const CUT: &str = "\n  (cut)\n";
 /// Core looks at no clock and has no process of its own: the caller gives the time and the
 /// process id, and appends what comes back with `DiagnosticsLog::append`. There is no `write`
 /// that does both.
-pub fn format(at: DateTime<FixedOffset>, pid: u32, event: &str, kind: Option<&str>) -> String {
+pub fn format(
+    at: DateTime<FixedOffset>,
+    pid: u32,
+    level: LogLevel,
+    code: Option<&str>,
+    event: &str,
+    kind: Option<&str>,
+) -> String {
     let mut text = String::new();
     text.push_str(&at.format("%Y-%m-%dT%H:%M:%S%.3f%:z").to_string());
     text.push_str(" pid=");
     text.push_str(&pid.to_string());
+    text.push(' ');
+    text.push_str(level.name());
+    if let Some(code) = code {
+        text.push_str(" [");
+        text.push_str(code);
+        text.push(']');
+    }
     text.push(' ');
     text.extend(
         event

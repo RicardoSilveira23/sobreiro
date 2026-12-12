@@ -12,6 +12,7 @@ use chrono::{DateTime, Utc};
 use super::live_poll::{self, LivePollResult};
 use super::live_schedule::LiveSchedule;
 use super::live_usage_client::{Cancelled, LiveUsageClient};
+use crate::diagnostics::catalogue::{self, ErrorCode};
 use crate::limits::{Limit, limit_list, providers};
 use crate::polling::{Keep, Provider, ProviderPoll, Trace};
 use crate::usage::usage_file::{self, ForMerge};
@@ -131,9 +132,9 @@ impl Provider for ClaudeProvider {
 /// held, this reading is skipped and not written over what the file keeps, the spend among
 /// it.
 fn store(usage_path: &Path, limits: &RateLimits, now: DateTime<Utc>, trace: Option<&Trace>) {
-    let say = |line: &str| {
+    let tell = |code: &'static ErrorCode, line: &str| {
         if let Some(trace) = trace {
-            trace(line);
+            trace(Some(code), line);
         }
     };
     let stored = match usage_file::read_for_merge(usage_path) {
@@ -143,7 +144,10 @@ fn store(usage_path: &Path, limits: &RateLimits, now: DateTime<Utc>, trace: Opti
             match usage_file::read_for_merge(usage_path) {
                 ForMerge::SafeToWrite(stored) => stored,
                 ForMerge::NotNow => {
-                    say("usage.json was busy, so this Live usage reading was not saved");
+                    tell(
+                        &catalogue::F106,
+                        "usage.json was busy, so this Live usage reading was not saved",
+                    );
                     return;
                 }
             }
@@ -152,9 +156,9 @@ fn store(usage_path: &Path, limits: &RateLimits, now: DateTime<Utc>, trace: Opti
     let merged = usage_merge::merge(stored.as_ref(), limits, now, ReadingFrom::LiveUsage);
     if let Err(error) = usage_file::write(usage_path, &merged) {
         // The kind of the failure and not its words, which can name a folder of this PC.
-        say(&format!(
-            "saving the Live usage reading failed: {:?}",
-            error.kind()
-        ));
+        tell(
+            &catalogue::F107,
+            &format!("saving the Live usage reading failed: {:?}", error.kind()),
+        );
     }
 }

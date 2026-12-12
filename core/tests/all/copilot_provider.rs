@@ -84,7 +84,7 @@ fn poll_result(
 
 fn trace_into(lines: &Arc<Mutex<Vec<String>>>) -> Trace {
     let lines = lines.clone();
-    Arc::new(move |line: &str| lines.lock().unwrap().push(line.to_string()))
+    Arc::new(move |_code, line: &str| lines.lock().unwrap().push(line.to_string()))
 }
 
 /// A provider whose poll and cache read give what the test puts in `poll` and `cache`, and

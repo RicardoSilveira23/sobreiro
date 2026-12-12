@@ -10,7 +10,7 @@ use std::path::Path;
 use chrono::DateTime;
 use sobreiro_core::app_paths::AppPaths;
 use sobreiro_core::diagnostics::diagnostics_log::DiagnosticsLog;
-use sobreiro_core::diagnostics::log_entry::format;
+use sobreiro_core::diagnostics::log_entry::{LogLevel, format};
 
 use crate::TestFolder;
 
@@ -135,6 +135,8 @@ fn log_written_with_the_override_lands_in_the_scratch_folder() {
     let entry = format(
         DateTime::parse_from_rfc3339("2026-11-09T14:03:12.345+01:00").unwrap(),
         1,
+        LogLevel::Info,
+        None,
         "start version=test instance=x",
         None,
     );

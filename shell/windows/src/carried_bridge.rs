@@ -5,6 +5,7 @@ use crate::providers::Locations;
 use sobreiro_core::app_paths::AppPaths;
 use sobreiro_core::connect::bridge_locator;
 use sobreiro_core::connect::bridge_refresh::{self, BridgeRefresh};
+use sobreiro_core::diagnostics::catalogue;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -46,7 +47,12 @@ fn step(places: &Locations, diagnostics: &Diagnostics) -> BridgeRefresh {
         &places.claude.settings_file(),
         &places.app.bridge_file(),
     );
-    diagnostics.say(&format!("bridge {}", outcome.word()));
+    let words = format!("bridge {}", outcome.word());
+    if outcome == BridgeRefresh::Failed {
+        diagnostics.warn(&catalogue::B102, &words);
+    } else {
+        diagnostics.info(&words);
+    }
     outcome
 }
 

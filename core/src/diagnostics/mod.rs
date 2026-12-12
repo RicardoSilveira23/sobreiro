@@ -5,3 +5,4 @@ pub mod diagnostics_log;
 pub mod diagnostics_message;
 pub mod log_budget;
 pub mod log_entry;
+pub mod log_quiet;

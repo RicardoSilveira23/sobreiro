@@ -83,7 +83,7 @@ impl Fixture {
     /// Something to hand a provider as its trace: it keeps every line.
     fn trace(&self) -> Option<Trace> {
         let traced = self.traced.clone();
-        Some(Arc::new(move |line: &str| {
+        Some(Arc::new(move |_code, line: &str| {
             traced.lock().unwrap().push(line.to_string());
         }))
     }

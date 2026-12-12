@@ -64,8 +64,13 @@ period or a new spend cap replaces the old one. Several sessions all write `usag
   `statusLine.command` as the chained command; Disconnect restores the previous `statusLine`
   exactly.
 - **Data stays under `%LOCALAPPDATA%\Sobreiro\`** (`usage.json`, `config.json`, `alerts.json`,
-  `log.txt`). The log records times, the version, exit codes and the kind or place of an
-  error; never messages, usage figures, file contents or tokens.
+  `log.txt`). A log line is `<time> pid=<n> <LEVEL> [<code>] <words>`: the level is `INFO`,
+  `WARN` or `ERROR`, and a warn or error line carries a code from the catalogue in
+  `core/src/diagnostics/catalogue.rs` (an info line has none). Info is for start, exit, session
+  end and a change of a service's state; a source does not write the same state twice in a row.
+  The log records times, the version, exit codes and the kind or place of an error; never
+  messages, usage figures, file contents, paths or tokens. It rolls at 256 KiB, and a run writes
+  at most 500 lines.
 - **The pill never takes focus,** is owned by the taskbar window, finds the tray icons through
   UI Automation so it never covers them, and hides while a full-screen app runs. The tray icon
   always stays as the fallback. The UI thread must never block: its input is tied to

@@ -77,7 +77,9 @@ pub fn make(places: &Locations, diagnostics: &Arc<Diagnostics>) -> Providers {
     let sender: Arc<dyn Sender> = Arc::new(network_sender());
     let trace: Trace = {
         let diagnostics = diagnostics.clone();
-        Arc::new(move |line: &str| diagnostics.say(line))
+        Arc::new(move |code, line: &str| {
+            diagnostics.trace(code, line);
+        })
     };
     let claude = ClaudeProvider::new(
         LiveUsageClient::new(sender.clone(), &user_agent()),

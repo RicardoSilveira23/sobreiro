@@ -14,7 +14,7 @@ mod pill_feed;
 mod theme;
 
 use chrono::{DateTime, TimeDelta, Utc};
-use pill_feed::{Feed, Run, Service, Shown, Snapshot, Surroundings, config_for_display};
+use pill_feed::{Feed, PollLine, Run, Service, Shown, Snapshot, Surroundings, config_for_display};
 use sobreiro_core::colours::{BarColourOption, TaskbarColours};
 use sobreiro_core::config::{AppConfig, ShowOption};
 use sobreiro_core::connect::ConnectionState;
@@ -148,7 +148,7 @@ fn settled(claude: Fake, copilot: Fake) -> Feed {
 }
 
 /// Runs the polls where they stand and hands the answers back; the lines come back.
-fn answer(feed: &mut Feed, runs: Vec<Run>) -> Vec<Option<String>> {
+fn answer(feed: &mut Feed, runs: Vec<Run>) -> Vec<Option<PollLine>> {
     runs.into_iter()
         .map(|Run { service, poll }| feed.done(service, poll.run(), now()).log)
         .collect()
@@ -382,7 +382,11 @@ fn a_poll_line_is_logged_once_until_it_changes() {
     );
     let started = feed.start(now());
     let first = answer(&mut feed, started);
-    assert_eq!(first, vec![Some("Fake Ok".to_string()); 2]);
+    let ok = Some(PollLine {
+        code: None,
+        words: "Fake Ok".to_string(),
+    });
+    assert_eq!(first, vec![ok; 2]);
 
     // Five minutes on both are due again, and say the same.
     let later = now() + TimeDelta::minutes(5);
@@ -545,7 +549,7 @@ fn cores_providers_feed_the_pill() {
             })
         },
         || None,
-        Arc::new(|_: &str| {}),
+        Arc::new(|_, _: &str| {}),
     );
     let mut feed = Feed::new(Arc::new(claude), Arc::new(copilot));
 

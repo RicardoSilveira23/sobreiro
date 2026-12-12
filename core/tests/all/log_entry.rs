@@ -5,12 +5,18 @@
 //! `Format_walks_inner_and_aggregate_exceptions`, `Format_stops_after_eight_exceptions` and
 //! `Format_marks_a_missing_stack_trace`.
 use chrono::{DateTime, FixedOffset};
+use sobreiro_core::diagnostics::catalogue::{Level, P103};
 use sobreiro_core::diagnostics::diagnostics_message::{startup_failed, startup_failed_unlogged};
-use sobreiro_core::diagnostics::log_entry::{MAX_CHARS, format};
+use sobreiro_core::diagnostics::log_entry::{LogLevel, MAX_CHARS, format as format_line};
 
 /// 2026-11-09 14:03:12.345 at +01:00.
 fn at() -> DateTime<FixedOffset> {
     DateTime::parse_from_rfc3339("2026-11-09T14:03:12.345+01:00").unwrap()
+}
+
+/// An info line, which has no code.
+fn format(at: DateTime<FixedOffset>, pid: u32, event: &str, kind: Option<&str>) -> String {
+    format_line(at, pid, LogLevel::Info, None, event, kind)
 }
 
 fn units(text: &str) -> usize {
@@ -27,7 +33,7 @@ fn header_units() -> usize {
 fn format_starts_with_iso_time_pid_and_event() {
     assert_eq!(
         format(at(), 1234, "start version=0.2.0 instance=Sobreiro", None),
-        "2026-11-09T14:03:12.345+01:00 pid=1234 start version=0.2.0 instance=Sobreiro\n"
+        "2026-11-09T14:03:12.345+01:00 pid=1234 INFO start version=0.2.0 instance=Sobreiro\n"
     );
 }
 
@@ -35,7 +41,7 @@ fn format_starts_with_iso_time_pid_and_event() {
 fn format_flattens_line_breaks_in_the_event() {
     assert!(
         format(at(), 1234, "a\r\nb", None)
-            .starts_with("2026-11-09T14:03:12.345+01:00 pid=1234 a  b\n")
+            .starts_with("2026-11-09T14:03:12.345+01:00 pid=1234 INFO a  b\n")
     );
 }
 
@@ -110,5 +116,48 @@ fn an_entry_of_exactly_the_cap_is_not_cut() {
 #[test]
 fn an_offset_west_of_utc_is_written_with_a_minus() {
     let west = DateTime::parse_from_rfc3339("2026-11-09T14:03:12.005-05:30").unwrap();
-    assert!(format(west, 7, "e", None).starts_with("2026-11-09T14:03:12.005-05:30 pid=7 e\n"));
+    assert!(format(west, 7, "e", None).starts_with("2026-11-09T14:03:12.005-05:30 pid=7 INFO e\n"));
+}
+
+#[test]
+fn a_warn_line_holds_its_code_between_the_level_and_the_words() {
+    assert_eq!(
+        format_line(
+            at(),
+            1234,
+            LogLevel::Warn,
+            Some(P103.code),
+            "the pill is hidden",
+            None
+        ),
+        "2026-11-09T14:03:12.345+01:00 pid=1234 WARN [P103] the pill is hidden\n"
+    );
+}
+
+#[test]
+fn an_error_line_holds_its_code() {
+    assert_eq!(
+        format_line(
+            at(),
+            1,
+            LogLevel::Error,
+            Some("S105"),
+            "startup-failed",
+            None
+        ),
+        "2026-11-09T14:03:12.345+01:00 pid=1 ERROR [S105] startup-failed\n"
+    );
+}
+
+#[test]
+fn an_info_line_has_no_code() {
+    let text = format(at(), 1, "exit code=0", None);
+    assert!(!text.contains('['), "{text}");
+}
+
+#[test]
+fn a_catalogue_level_gives_the_log_level() {
+    assert_eq!(LogLevel::from(Level::Warn).name(), "WARN");
+    assert_eq!(LogLevel::from(Level::Error).name(), "ERROR");
+    assert_eq!(LogLevel::Info.name(), "INFO");
 }
