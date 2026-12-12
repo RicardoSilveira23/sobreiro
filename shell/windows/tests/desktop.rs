@@ -977,10 +977,29 @@ impl Untouched {
         }
     }
 
+    /// The tray area's rectangle in this snapshot: the notification area's own element.
+    fn tray_area(&self) -> Option<(i32, i32, i32, i32)> {
+        self.items
+            .iter()
+            .find(|item| item.key.starts_with("TrayNotifyWnd "))
+            .map(|item| item.rect)
+    }
+
     /// What differs between this snapshot (the first) and `now`, one line each; empty when nothing.
-    fn differences(&self, now: &Untouched) -> Vec<String> {
+    /// While the exe runs (`running`), its own tray icon takes room in the tray area, which then
+    /// grows and moves what it holds: items inside the first snapshot's tray area are only checked
+    /// to be there. Once it has quit, every item must be back where it was.
+    fn differences(&self, now: &Untouched, running: bool) -> Vec<String> {
+        let tray = self.tray_area();
+        let in_tray = |rect: (i32, i32, i32, i32)| {
+            tray.is_some_and(|t| rect.0 >= t.0 && rect.1 >= t.1 && rect.2 <= t.2 && rect.3 <= t.3)
+        };
         let mut out = Vec::new();
-        if self.foreground != now.foreground {
+        // After a start the foreground must not have moved. A quit is picked from the tray menu,
+        // and that right-click gives the taskbar the foreground, where Windows leaves it: after a
+        // quit the foreground must be the taskbar's, never nothing and never one of the exe's.
+        let quit_moved_it_to_the_taskbar = !running && class_of(now.foreground) == "Shell_TrayWnd";
+        if self.foreground != now.foreground && !quit_moved_it_to_the_taskbar {
             out.push(format!(
                 "R12: the foreground window changed from {:?} ({:?}) to {:?} ({:?})",
                 self.foreground,
@@ -998,10 +1017,11 @@ impl Untouched {
                     "R13: {} ({:?}) was at {:?} and is gone",
                     item.key, item.name, item.rect
                 )),
-                Some(moved) if moved.rect != item.rect => out.push(format!(
-                    "R13: {} ({:?}) moved from {:?} to {:?} (left, top, right, bottom)",
-                    item.key, item.name, item.rect, moved.rect
-                )),
+                Some(moved) if moved.rect != item.rect && !(running && in_tray(item.rect)) => out
+                    .push(format!(
+                        "R13: {} ({:?}) moved from {:?} to {:?} (left, top, right, bottom)",
+                        item.key, item.name, item.rect, moved.rect
+                    )),
                 Some(_) => {}
             }
         }
@@ -1065,9 +1085,9 @@ fn quit_through_tray_menu(run: &mut Run, pid: u32) {
 
 /// Compares the desktop with the first snapshot after a step, once the shell has settled; fails
 /// with every difference found.
-fn assert_untouched(first: &Untouched, run: &Run, after: &str) {
+fn assert_untouched(first: &Untouched, run: &Run, after: &str, running: bool) {
     std::thread::sleep(Duration::from_secs(2));
-    let differences = first.differences(&Untouched::take(run));
+    let differences = first.differences(&Untouched::take(run), running);
     assert!(
         differences.is_empty(),
         "after {after}, what the run must leave alone changed:\n{}",
@@ -1113,6 +1133,10 @@ fn other_apps_stay_untouched_across_quit_and_restart() {
     );
 
     for round in ["first", "second"] {
+        // The quit's right-click left the foreground on the taskbar: the test's window takes it
+        // back, as a person would, so each start is measured from the same foreground.
+        take_foreground(other);
+        std::thread::sleep(Duration::from_millis(500));
         let pid = run.start();
         wait_for(Duration::from_secs(15), || pill_of(pid)).unwrap_or_else(|| {
             panic!(
@@ -1120,8 +1144,8 @@ fn other_apps_stay_untouched_across_quit_and_restart() {
                 describe_windows(pid)
             )
         });
-        assert_untouched(&first, &run, &format!("the {round} start"));
+        assert_untouched(&first, &run, &format!("the {round} start"), true);
         quit_through_tray_menu(&mut run, pid);
-        assert_untouched(&first, &run, &format!("the {round} quit"));
+        assert_untouched(&first, &run, &format!("the {round} quit"), false);
     }
 }
