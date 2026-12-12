@@ -66,6 +66,7 @@ mod live_state;
 mod live_usage_client;
 mod log_budget;
 mod log_entry;
+mod manual_codes;
 mod pace;
 mod pill_model;
 mod pill_placement;

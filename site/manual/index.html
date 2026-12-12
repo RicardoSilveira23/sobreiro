@@ -37,6 +37,7 @@
       <li><a href="#data">What it reads and sends</a></li>
       <li><a href="#uninstall">Uninstall</a></li>
       <li><a href="#limits">Known limits</a></li>
+      <li><a href="#codes">Error codes</a></li>
     </ul></nav>
   </div>
 
@@ -203,6 +204,44 @@
     <div class="row"><span class="k"></span><span class="n">No per-model limits</span><p class="s">Per-model weekly limits and plan details aren't shown. The status line doesn't have them, and Live usage leaves them out for now.</p></div>
     <div class="row"><span class="k"></span><span class="n">The pill</span><p class="s">It depends on the taskbar's undocumented layout, which Windows updates can change. If it can't find the tray icons it hides, and the tray icon carries on. It shows on the primary monitor's taskbar only, and only with the taskbar at the bottom. It was checked on Windows 11 only.</p></div>
   </section>
+
+  <!-- error-codes:start -->
+  <section class="section" id="codes">
+    <h2>Error codes</h2>
+    <div class="row" id="C101"><span class="k">error</span><span class="n">C101</span><p class="s">Claude Code's sign-in has expired.</p>
+      <ul class="d"><li>Right-click Sobreiro and choose Sign in to Claude Code.</li></ul></div>
+    <div class="row" id="C102"><span class="k">error</span><span class="n">C102</span><p class="s">Claude Code isn't signed in on this PC, or its sign-in can't be read.</p>
+      <ul class="d"><li>Right-click Sobreiro and choose Sign in to Claude Code.</li></ul></div>
+    <div class="row" id="C103"><span class="k">error</span><span class="n">C103</span><p class="s">Anthropic didn't accept Claude Code's sign-in.</p>
+      <ul class="d"><li>Right-click Sobreiro and choose Sign in to Claude Code.</li></ul></div>
+    <div class="row" id="C104"><span class="k">warn</span><span class="n">C104</span><p class="s">Anthropic asked Sobreiro to wait before asking again.</p>
+      <ul class="d"><li>Nothing: Sobreiro asks again by itself.</li></ul></div>
+    <div class="row" id="C105"><span class="k">warn</span><span class="n">C105</span><p class="s">Sobreiro can't reach Anthropic.</p>
+      <ul class="d"><li>Check the internet connection; Sobreiro tries again every 2 minutes.</li></ul></div>
+    <div class="row" id="C106"><span class="k">error</span><span class="n">C106</span><p class="s">Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand.</p>
+      <ul class="d"><li>If it lasts, install a newer Sobreiro.</li></ul></div>
+    <div class="row" id="G101"><span class="k">error</span><span class="n">G101</span><p class="s">The GitHub sign-in has expired.</p>
+      <ul class="d"><li>Sign in again with the Copilot CLI or gh.</li></ul></div>
+    <div class="row" id="G102"><span class="k">error</span><span class="n">G102</span><p class="s">There is no GitHub sign-in on this PC that Sobreiro can use.</p>
+      <ul class="d"><li>Sign in with the Copilot CLI or gh.</li></ul></div>
+    <div class="row" id="G103"><span class="k">error</span><span class="n">G103</span><p class="s">GitHub didn't accept the sign-in.</p>
+      <ul class="d"><li>Sign in again with the Copilot CLI or gh.</li></ul></div>
+    <div class="row" id="G104"><span class="k">warn</span><span class="n">G104</span><p class="s">GitHub asked Sobreiro to wait before asking again.</p>
+      <ul class="d"><li>Nothing: Sobreiro asks again by itself.</li></ul></div>
+    <div class="row" id="G105"><span class="k">warn</span><span class="n">G105</span><p class="s">Sobreiro can't reach GitHub.</p>
+      <ul class="d"><li>Check the internet connection; Sobreiro tries again every 2 minutes.</li></ul></div>
+    <div class="row" id="G106"><span class="k">error</span><span class="n">G106</span><p class="s">GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand.</p>
+      <ul class="d"><li>If it lasts, install a newer Sobreiro.</li></ul></div>
+    <div class="row" id="P101"><span class="k">warn</span><span class="n">P101</span><p class="s">Sobreiro could not find the taskbar's buttons or tray icons, so the pill has no place.</p>
+      <ul class="d"><li>Restart Explorer or Sobreiro, and if it lasts, report it with the diagnostics.</li></ul></div>
+    <div class="row" id="P102"><span class="k">warn</span><span class="n">P102</span><p class="s">The taskbar is not along the bottom of the screen, where the pill is drawn.</p>
+      <ul class="d"><li>Move the taskbar to the bottom of the screen.</li></ul></div>
+    <div class="row" id="P103"><span class="k">warn</span><span class="n">P103</span><p class="s">There is no room for the pill between the taskbar's buttons and its tray icons.</p>
+      <ul class="d"><li>Close some taskbar buttons, or hide some tray icons in the taskbar settings.</li></ul></div>
+    <div class="row" id="P104"><span class="k">warn</span><span class="n">P104</span><p class="s">The pill's place falls outside the screen it belongs to.</p>
+      <ul class="d"><li>Move the taskbar back onto a screen that is connected.</li></ul></div>
+  </section>
+  <!-- error-codes:end -->
 
   <a class="back mn" href="../">← Home</a>
   </main>
