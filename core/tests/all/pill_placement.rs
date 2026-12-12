@@ -178,3 +178,112 @@ fn a_width_whose_sum_wraps_around_an_i32_is_placed_as_the_csharp_would() {
         Some(PillHidden::NoRoom)
     );
 }
+
+const BAR: PixelRect = rect(0, 1392, 2560, 1440);
+
+#[test]
+fn a_taskbar_whose_top_is_the_middle_of_the_monitor_is_at_the_bottom() {
+    // The pill is as high as the band, so it fills it.
+    assert_eq!(
+        place(
+            MONITOR,
+            rect(0, 720, 2560, 768),
+            Some(anchors(2314, 1589, 0, 48)),
+            88,
+            48,
+            4
+        ),
+        shown(2222, 720, 720)
+    );
+}
+
+#[test]
+fn a_pill_filling_a_band_that_ends_at_the_monitor_bottom_is_placed() {
+    assert_eq!(
+        place(MONITOR, BAR, Some(anchors(2314, 1589, 0, 48)), 88, 48, 4),
+        shown(2222, 1392, 1392)
+    );
+}
+
+#[test]
+fn a_pill_higher_than_the_band_hides() {
+    assert_eq!(
+        place(MONITOR, BAR, Some(anchors(2314, 1589, 0, 48)), 88, 49, 4).hidden,
+        Some(PillHidden::NoRoom)
+    );
+}
+
+#[test]
+fn a_pill_at_the_left_edge_of_the_monitor_is_placed() {
+    assert_eq!(
+        place(MONITOR, BAR, Some(anchors(88, 0, 0, 48)), 88, 38, 0),
+        shown(0, 1397, 1392)
+    );
+}
+
+#[test]
+fn a_pill_ending_at_the_right_edge_of_the_monitor_is_placed() {
+    assert_eq!(
+        place(MONITOR, BAR, Some(anchors(2560, 100, 0, 48)), 88, 38, 0),
+        shown(2472, 1397, 1392)
+    );
+}
+
+#[test]
+fn a_pill_left_of_the_monitor_is_off_screen() {
+    // Only x is out: the taskbar rectangle starts 100 pixels left of the monitor.
+    assert_eq!(
+        place(
+            MONITOR,
+            rect(-100, 1392, 2460, 1440),
+            Some(anchors(100, 0, 0, 48)),
+            88,
+            38,
+            0
+        )
+        .hidden,
+        Some(PillHidden::OffScreen)
+    );
+}
+
+#[test]
+fn a_pill_right_of_the_monitor_is_off_screen() {
+    // Only the right end is out: the tray starts beyond the monitor.
+    assert_eq!(
+        place(MONITOR, BAR, Some(anchors(2600, 100, 0, 48)), 88, 38, 0).hidden,
+        Some(PillHidden::OffScreen)
+    );
+}
+
+#[test]
+fn a_pill_above_the_monitor_is_off_screen() {
+    // A band above the taskbar's top, by a negative offset, puts y at -77.
+    assert_eq!(
+        place(
+            MONITOR,
+            BAR,
+            Some(anchors(2314, 1589, -1500, -1400)),
+            88,
+            38,
+            4
+        )
+        .hidden,
+        Some(PillHidden::OffScreen)
+    );
+}
+
+#[test]
+fn a_pill_at_the_top_edge_of_the_monitor_is_placed() {
+    // y is exactly 0: 1392 - 1423 + (100 - 38) / 2.
+    assert_eq!(
+        place(
+            MONITOR,
+            BAR,
+            Some(anchors(2314, 1589, -1423, -1323)),
+            88,
+            38,
+            4
+        ),
+        shown(2222, 0, -31)
+    );
+}

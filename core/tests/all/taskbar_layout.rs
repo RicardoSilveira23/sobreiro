@@ -351,3 +351,13 @@ fn the_part_is_a_fixed_word() {
     assert_eq!(MissingPart::Buttons.word(), "buttons");
     assert_eq!(MissingPart::Tray.word(), "tray");
 }
+
+#[test]
+fn a_tray_item_with_no_height_is_ignored() {
+    let items = [(
+        "SystemTray.NormalButton",
+        rect(2314, 1392, 2324, 1392),
+        EXPLORER,
+    )];
+    assert_eq!(anchors(BAR, items, [], OWN), Err(MissingPart::Tray));
+}
