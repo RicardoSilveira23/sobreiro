@@ -1,7 +1,7 @@
 //! What the flyout shows: one view per limit, Copilot's section and the footer.
 use chrono::{DateTime, TimeDelta, Utc};
 
-use super::limit_status::{self, LimitStatus};
+use super::limit_status::{self, LimitStatus, StatusKind};
 use super::tooltip_text::{credits_figures, grouped};
 use super::{ClockFormat, PaceDays, Zone, duration, pace, when};
 use crate::limits::providers;
@@ -26,7 +26,25 @@ pub struct LimitView {
     pub status: Option<LimitStatus>,
     pub resets_in: Option<String>,
     pub detail: Option<String>,
+    /// Where the pace ends up, said in words; only for a limit that is On track.
+    pub forecast: Option<Forecast>,
 }
+
+/// The forecast of an On track limit: the used percentage it reaches by the reset, in words.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Forecast {
+    /// The projected used percentage, rounded half away from zero.
+    pub percent: u32,
+    /// True when the shown used figure is 90 or more.
+    pub near_end: bool,
+    /// "~86% by then".
+    pub used_words: String,
+    /// "~14% left by then".
+    pub left_words: String,
+}
+
+/// From this used percentage on, a forecast is near the end of the limit.
+pub const NEAR_END_FROM: u32 = 90;
 
 /// Copilot's block of the flyout: the credits and a note about where they come from.
 #[derive(Debug, Clone, PartialEq)]
@@ -146,11 +164,19 @@ fn view(
             status: None,
             resets_in: Some("No reading yet".to_string()),
             detail: None,
+            forecast: None,
         };
     };
 
     let pace = pace::project(limit, days, zone);
     let used = limit.display_percent();
+    let status = limit_status::for_limit(limit, now, zone, clock, days);
+    let forecast = match (&status, pace) {
+        (Some(status), Some(pace)) if status.kind == StatusKind::OnTrack => {
+            forecast_of(pace.projected_percent)
+        }
+        _ => None,
+    };
     LimitView {
         kind: limit.kind,
         label: limit.label,
@@ -160,14 +186,30 @@ fn view(
         used_fraction: (limit.percent / 100.0).clamp(0.0, 1.0),
         projected_fraction: pace.map(|pace| at_most_100(pace.projected_percent) / 100.0),
         level: for_percent(used),
-        status: limit_status::for_limit(limit, now, zone, clock, days),
+        status,
         resets_in: FlyoutModel::resets_in(limit, now, zone, clock),
         detail: match kind {
             LimitKind::Spend => spend_detail(limit),
             LimitKind::Credits => credits_detail(limit),
             _ => None,
         },
+        forecast,
     }
+}
+
+/// The forecast for a projected used percentage, or none when it is not a number.
+fn forecast_of(projected: f64) -> Option<Forecast> {
+    if projected.is_nan() {
+        return None;
+    }
+    // `f64::round` goes half away from zero.
+    let percent = projected.round().clamp(0.0, 100.0) as u32;
+    Some(Forecast {
+        percent,
+        near_end: percent >= NEAR_END_FROM,
+        used_words: format!("~{percent}% by then"),
+        left_words: format!("~{}% left by then", 100 - percent),
+    })
 }
 
 /// `Math.Min(value, 100)`: not-a-number stays so, where `f64::min` would give the 100.

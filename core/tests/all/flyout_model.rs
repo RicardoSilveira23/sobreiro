@@ -97,7 +97,7 @@ fn mockup_weekly() {
         w.status,
         Some(LimitStatus {
             kind: StatusKind::Ends,
-            text: "Ends Tue 3:09 PM".to_string()
+            text: "Runs out Tue 3:09 PM".to_string()
         })
     );
     assert_eq!(w.projected_fraction, Some(1.0));
@@ -1702,7 +1702,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe7c7a20e177c7a|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 5:09 PM|resets in 3d 13h|<none>\n<none>\nUpdated just now\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe7c7a20e177c7a|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 5:09 PM|resets in 3d 13h|<none>\n<none>\nUpdated just now\n<none>\ntrue",
     ),
     (
         &[
@@ -1740,7 +1740,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe7da4e871146ad|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 5:09 PM|resets in 3d 13h|<none>\n<none>\nUpdated just now\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe7da4e871146ad|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 5:09 PM|resets in 3d 13h|<none>\n<none>\nUpdated just now\n<none>\ntrue",
     ),
     (
         &[
@@ -1778,7 +1778,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe7fffffffe68c6|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 5:08 PM|resets in 3d 13h|<none>\n<none>\nUpdated just now\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe7fffffffe68c6|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 5:08 PM|resets in 3d 13h|<none>\n<none>\nUpdated just now\n<none>\ntrue",
     ),
     (
         &[
@@ -1816,7 +1816,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe8000000000000|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 5:08 PM|resets in 3d 13h|<none>\n<none>\nUpdated 1 min ago\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe8000000000000|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 5:08 PM|resets in 3d 13h|<none>\n<none>\nUpdated 1 min ago\n<none>\ntrue",
     ),
     (
         &[
@@ -1854,7 +1854,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 5:05 PM|resets in 3d 13h|<none>\n<none>\nUpdated 3 min ago\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 5:05 PM|resets in 3d 13h|<none>\n<none>\nUpdated 3 min ago\n<none>\ntrue",
     ),
     (
         &[
@@ -1892,7 +1892,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3ff0000000000000|Normal|Ends:Ends 1:12 PM|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 3:48 PM|resets in 3d 13h|<none>\n<none>\nUpdated 59 min ago\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3ff0000000000000|Normal|Ends:Runs out 1:12 PM|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 3:48 PM|resets in 3d 13h|<none>\n<none>\nUpdated 59 min ago\n<none>\ntrue",
     ),
     (
         &[
@@ -1930,7 +1930,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3ff0000000000000|Normal|Ends:Ends 1:12 PM|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 3:48 PM|resets in 3d 13h|<none>\n<none>\nUpdated 1h ago\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3ff0000000000000|Normal|Ends:Runs out 1:12 PM|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 3:48 PM|resets in 3d 13h|<none>\n<none>\nUpdated 1h ago\n<none>\ntrue",
     ),
     (
         &[
@@ -1968,7 +1968,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|<none>|Normal|TooEarly:Too early|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 2:20 PM|resets in 3d 13h|<none>\n<none>\nUpdated 2h 5m ago\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|<none>|Normal|TooEarly:Too early|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 2:20 PM|resets in 3d 13h|<none>\n<none>\nUpdated 2h 5m ago\n<none>\ntrue",
     ),
     (
         &[
@@ -2120,7 +2120,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe6bca1af286bca|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 5:16 PM|resets in 3d 13h|<none>\n<none>\nUpdated just now\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe6bca1af286bca|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 5:16 PM|resets in 3d 13h|<none>\n<none>\nUpdated just now\n<none>\ntrue",
     ),
     (
         &[
@@ -2171,7 +2171,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago\n<none>\ntrue",
     ),
     (
         &[
@@ -2222,7 +2222,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago\n<none>\ntrue",
     ),
     (
         &[
@@ -2273,7 +2273,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago. Claude Code's sign-in has expired. Right-click Sobreiro and choose Sign in to Claude Code. (C101)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago. Claude Code's sign-in has expired. Right-click Sobreiro and choose Sign in to Claude Code. (C101)\n<none>\ntrue",
     ),
     (
         &[
@@ -2324,7 +2324,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago. Claude Code isn't signed in on this PC. Right-click Sobreiro and choose Sign in to Claude Code. (C102)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago. Claude Code isn't signed in on this PC. Right-click Sobreiro and choose Sign in to Claude Code. (C102)\n<none>\ntrue",
     ),
     (
         &[
@@ -2375,7 +2375,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago. Anthropic didn't accept Claude Code's sign-in. Right-click Sobreiro and choose Sign in to Claude Code. (C103)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago. Anthropic didn't accept Claude Code's sign-in. Right-click Sobreiro and choose Sign in to Claude Code. (C103)\n<none>\ntrue",
     ),
     (
         &[
@@ -2426,7 +2426,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago. Anthropic asked Sobreiro to wait. Nothing to do: it asks again by itself. (C104)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago. Anthropic asked Sobreiro to wait. Nothing to do: it asks again by itself. (C104)\n<none>\ntrue",
     ),
     (
         &[
@@ -2477,7 +2477,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago. Sobreiro can't reach Anthropic. Check the connection; it tries again every 2 minutes. (C105)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago. Sobreiro can't reach Anthropic. Check the connection; it tries again every 2 minutes. (C105)\n<none>\ntrue",
     ),
     (
         &[
@@ -2528,7 +2528,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|38%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\n<none>\ntrue",
     ),
     (
         &[(
@@ -3011,7 +3011,7 @@ const FLYOUT: &[FlyoutRow] = &[
         false,
         Some("From the Copilot CLI, as of 09:25."),
         "every",
-        "Claude Code\nSession|Session|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\nWeekly|Weekly|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\n<none>\nUpdated Fri 7:00 AM\nCredits|AI credits|true|17%|83%|3fc6872b020c49bb|3ff0000000000000|Normal|Ends:Ends Sun 29 Nov 4:49 PM|resets in 22d|2,644 of 15,000 credits|note=From the Copilot CLI, as of 09:25.\nfalse",
+        "Claude Code\nSession|Session|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\nWeekly|Weekly|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\n<none>\nUpdated Fri 7:00 AM\nCredits|AI credits|true|17%|83%|3fc6872b020c49bb|3ff0000000000000|Normal|Ends:Runs out Sun 29 Nov 4:49 PM|resets in 22d|2,644 of 15,000 credits|note=From the Copilot CLI, as of 09:25.\nfalse",
     ),
     (
         &[(
@@ -3034,7 +3034,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\nWeekly|Weekly|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\n<none>\nNo numbers yet. Claude Code's sign-in has expired. Right-click Sobreiro and choose Sign in to Claude Code. (C101)\nCredits|AI credits|true|17%|83%|3fc6872b020c49bb|3ff0000000000000|Normal|Ends:Ends Sun 29 Nov 4:49 PM|resets in 22d|2,644 of 15,000 credits|note=<none>\ntrue",
+        "Claude Code\nSession|Session|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\nWeekly|Weekly|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\n<none>\nNo numbers yet. Claude Code's sign-in has expired. Right-click Sobreiro and choose Sign in to Claude Code. (C101)\nCredits|AI credits|true|17%|83%|3fc6872b020c49bb|3ff0000000000000|Normal|Ends:Runs out Sun 29 Nov 4:49 PM|resets in 22d|2,644 of 15,000 credits|note=<none>\ntrue",
     ),
     (
         &[(
@@ -3372,7 +3372,7 @@ const FLYOUT: &[FlyoutRow] = &[
         false,
         Some("A note."),
         "weekdays",
-        "Claude Code\nSession|Session|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\nWeekly|Weekly|true|70%|30%|3fe6666666666666|3ff0000000000000|Warning|Ends:Likely used up|resets in 2d 12h|<none>\n<none>\nUpdated Wed 03:59\nCredits|AI credits|true|64%|36%|3fe4b16254d08381|3ff0000000000000|Normal|Ends:Ends Thu 19 Nov 11:52|resets in 13d 10h|9,700 of 15,000 credits|note=A note.\nfalse",
+        "Claude Code\nSession|Session|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\nWeekly|Weekly|true|70%|30%|3fe6666666666666|3ff0000000000000|Warning|Ends:Likely used up|resets in 2d 12h|<none>\n<none>\nUpdated Wed 03:59\nCredits|AI credits|true|64%|36%|3fe4b16254d08381|3ff0000000000000|Normal|Ends:Runs out Thu 19 Nov 11:52|resets in 13d 10h|9,700 of 15,000 credits|note=A note.\nfalse",
     ),
     (
         &[
@@ -3497,7 +3497,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|true|100%|0%|3ff0000000000000|<none>|Error|UsedUp:Used up|resets in 3h 7m|<none>\nWeekly|Weekly|true|90%|10%|3feccccccccccccd|3ff0000000000000|Error|Ends:Ends 09:14|resets in 4d 22h|<none>\n<none>\nUpdated 2h 5m ago\nCredits|AI credits|true|0%|100%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|reset at Fri 20:00|<none>|note=<none>\ntrue",
+        "Claude Code\nSession|Session|true|100%|0%|3ff0000000000000|<none>|Error|UsedUp:Used up|resets in 3h 7m|<none>\nWeekly|Weekly|true|90%|10%|3feccccccccccccd|3ff0000000000000|Error|Ends:Runs out 09:14|resets in 4d 22h|<none>\n<none>\nUpdated 2h 5m ago\nCredits|AI credits|true|0%|100%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|reset at Fri 20:00|<none>|note=<none>\ntrue",
     ),
     (
         &[
@@ -3535,7 +3535,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         Some("A note."),
         "every",
-        "Claude Code\nSession|Session|true|100%|0%|3ff0000000000000|<none>|Error|UsedUp:Used up|resets in 4h 21m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends Wed 2:02 post meridiem do dia 🌇|resets in 3d 11h|<none>\n<none>\nUpdated 2h 5m ago. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|100%|0%|3ff0000000000000|<none>|Error|UsedUp:Used up|resets in 4h 21m|<none>\nWeekly|Weekly|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out Wed 2:02 post meridiem do dia 🌇|resets in 3d 11h|<none>\n<none>\nUpdated 2h 5m ago. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\n<none>\ntrue",
     ),
     (
         &[
@@ -3586,7 +3586,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|<none>|Normal|Resetting:Resetting|resets in under 1m|<none>\nWeekly|Weekly|true|2%|98%|3f947ae147ae147b|3fb406ea018cb9ba|Normal|OnTrack:On track|resets in 5d 5h|<none>\n<none>\nUpdated 3 min ago. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\nCredits|AI credits|true|80%|20%|3fe9e1b089a02752|3ff0000000000000|Warning|Ends:Ends Sat 4:32 ÀÉÎÕÜ ante meridiem do dia|resets in 15d 23h|12,132 of 15,000 credits|note=<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|73%|3fd147ae147ae148|<none>|Normal|Resetting:Resetting|resets in under 1m|<none>\nWeekly|Weekly|true|2%|98%|3f947ae147ae147b|3fb406ea018cb9ba|Normal|OnTrack:On track|resets in 5d 5h|<none>\n<none>\nUpdated 3 min ago. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\nCredits|AI credits|true|80%|20%|3fe9e1b089a02752|3ff0000000000000|Warning|Ends:Runs out Sat 4:32 ÀÉÎÕÜ ante meridiem do dia|resets in 15d 23h|12,132 of 15,000 credits|note=<none>\ntrue",
     ),
     (
         &[
@@ -3624,7 +3624,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         Some("A note."),
         "every",
-        "Claude Code\nSession|Session|true|1%|99%|3f9374bc6a7ef9db|3fa086ec29a7e773|Normal|Resetting:Resetting|resets in under 1m|<none>\nWeekly|Weekly|true|89%|11%|3feccbfb15b573ea|3ff0000000000000|Warning|Ends:Ends 5:34 PM|resets in 5d 4h|<none>\n<none>\nUpdated 2h 5m ago. Anthropic didn't accept Claude Code's sign-in. Right-click Sobreiro and choose Sign in to Claude Code. (C103)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|1%|99%|3f9374bc6a7ef9db|3fa086ec29a7e773|Normal|Resetting:Resetting|resets in under 1m|<none>\nWeekly|Weekly|true|89%|11%|3feccbfb15b573ea|3ff0000000000000|Warning|Ends:Runs out 5:34 PM|resets in 5d 4h|<none>\n<none>\nUpdated 2h 5m ago. Anthropic didn't accept Claude Code's sign-in. Right-click Sobreiro and choose Sign in to Claude Code. (C103)\n<none>\ntrue",
     ),
     (
         &[
@@ -3851,7 +3851,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         Some("A note."),
         "weekdays",
-        "Claude Code\nSession|Session|true|2%|98%|3f947ae147ae147b|3f96b20028584a34|Normal|OnTrack:On track|resets in 28m|<none>\nWeekly|Weekly|true|89%|11%|3feccbfb15b573ea|3fed8a154a889280|Warning|OnTrack:On track|resets in 3h|<none>\nSpend|Spend|true|100%|0%|3ff0000000000000|<none>|Error|UsedUp:Used up|resets in 8d 7h|<none>\nUpdated just now. Claude Code isn't signed in on this PC. Right-click Sobreiro and choose Sign in to Claude Code. (C102)\nCredits|AI credits|true|93%|7%|3fee1450efdc9c4e|3ff0000000000000|Error|Ends:Ends 18:28|resets in 16d 13h|14,100 of 15,000 credits|note=A note.\ntrue",
+        "Claude Code\nSession|Session|true|2%|98%|3f947ae147ae147b|3f96b20028584a34|Normal|OnTrack:On track|resets in 28m|<none>\nWeekly|Weekly|true|89%|11%|3feccbfb15b573ea|3fed8a154a889280|Warning|OnTrack:On track|resets in 3h|<none>\nSpend|Spend|true|100%|0%|3ff0000000000000|<none>|Error|UsedUp:Used up|resets in 8d 7h|<none>\nUpdated just now. Claude Code isn't signed in on this PC. Right-click Sobreiro and choose Sign in to Claude Code. (C102)\nCredits|AI credits|true|93%|7%|3fee1450efdc9c4e|3ff0000000000000|Error|Ends:Runs out 18:28|resets in 16d 13h|14,100 of 15,000 credits|note=A note.\ntrue",
     ),
     (
         &[
@@ -4055,7 +4055,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         Some("A note."),
         "weekdays",
-        "Claude Code\nSession|Session|true|0%|100%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|resets in 4h 17m|<none>\nWeekly|Weekly|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\nSpend|Spend|true|27%|73%|3fd147ae147ae148|<none>|Normal|<none>|resets in 9d 21h|$969.82 spent\nUpdated Sat 20:00\nCredits|AI credits|true|51%|49%|3fe0685db76b3bb8|3ff0000000000000|Normal|Ends:Ends Tue 17 Nov 06:08|resets in 17d 14h|7,691 of 15,000 credits|note=A note.\ntrue",
+        "Claude Code\nSession|Session|true|0%|100%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|resets in 4h 17m|<none>\nWeekly|Weekly|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\nSpend|Spend|true|27%|73%|3fd147ae147ae148|<none>|Normal|<none>|resets in 9d 21h|$969.82 spent\nUpdated Sat 20:00\nCredits|AI credits|true|51%|49%|3fe0685db76b3bb8|3ff0000000000000|Normal|Ends:Runs out Tue 17 Nov 06:08|resets in 17d 14h|7,691 of 15,000 credits|note=A note.\ntrue",
     ),
     (
         &[(
@@ -4190,7 +4190,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|89%|11%|3feccbfb15b573ea|3ff0000000000000|Warning|Ends:Ends 8:22 PM|resets in 1h 38m|<none>\nWeekly|Weekly|true|0%|100%|0000000000000000|bfa408e78356d140|Normal|NotUsedYet:Not used yet|resets in 2d|<none>\n<none>\nUpdated just now. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|89%|11%|3feccbfb15b573ea|3ff0000000000000|Warning|Ends:Runs out 8:22 PM|resets in 1h 38m|<none>\nWeekly|Weekly|true|0%|100%|0000000000000000|bfa408e78356d140|Normal|NotUsedYet:Not used yet|resets in 2d|<none>\n<none>\nUpdated just now. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\n<none>\ntrue",
     ),
     (
         &[],
@@ -4252,7 +4252,7 @@ const FLYOUT: &[FlyoutRow] = &[
         false,
         Some("A note."),
         "every",
-        "Claude Code\nSession|Session|true|2%|98%|3f947ae147ae147b|3fc07084fa3f04a8|Normal|OnTrack:On track|resets in 4h 13m|<none>\nWeekly|Weekly|true|90%|10%|3feccccccccccccd|3ff0000000000000|Error|Ends:Ends 12:20|resets in 5d 18h|<none>\n<none>\nUpdated just now\nCredits|AI credits|true|11%|89%|3fbe726a391228af|3fc0dce81f9bc7c3|Normal|OnTrack:On track|resets in 2d 22h|1,784 of 15,000 credits|note=A note.\nfalse",
+        "Claude Code\nSession|Session|true|2%|98%|3f947ae147ae147b|3fc07084fa3f04a8|Normal|OnTrack:On track|resets in 4h 13m|<none>\nWeekly|Weekly|true|90%|10%|3feccccccccccccd|3ff0000000000000|Error|Ends:Runs out 12:20|resets in 5d 18h|<none>\n<none>\nUpdated just now\nCredits|AI credits|true|11%|89%|3fbe726a391228af|3fc0dce81f9bc7c3|Normal|OnTrack:On track|resets in 2d 22h|1,784 of 15,000 credits|note=A note.\nfalse",
     ),
     (
         &[
@@ -4367,7 +4367,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Ends 16:18|resets in 4h 2m|<none>\nWeekly|Weekly|true|27%|73%|3fd147ae147ae148|3fd681d0e88f60e6|Normal|OnTrack:On track|resets in 1d 15h|<none>\nSpend|Spend|true|50%|50%|3fe028f5c28f5c29|<none>|Normal|<none>|<none>|<none>\nUpdated 1 min ago. Anthropic asked Sobreiro to wait. Nothing to do: it asks again by itself. (C104)\nCredits|AI credits|true|0%|100%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|reset at Mon 07:00|<none>|note=<none>\ntrue",
+        "Claude Code\nSession|Session|true|74%|26%|3fe7ae147ae147ae|3ff0000000000000|Warning|Ends:Runs out 16:18|resets in 4h 2m|<none>\nWeekly|Weekly|true|27%|73%|3fd147ae147ae148|3fd681d0e88f60e6|Normal|OnTrack:On track|resets in 1d 15h|<none>\nSpend|Spend|true|50%|50%|3fe028f5c28f5c29|<none>|Normal|<none>|<none>|<none>\nUpdated 1 min ago. Anthropic asked Sobreiro to wait. Nothing to do: it asks again by itself. (C104)\nCredits|AI credits|true|0%|100%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|reset at Mon 07:00|<none>|note=<none>\ntrue",
     ),
     (
         &[(
@@ -4454,7 +4454,7 @@ const FLYOUT: &[FlyoutRow] = &[
         false,
         None,
         "every",
-        "Claude Code\nSession|Session|true|74%|26%|3fe7ae147ae147ae|3fea446fe2778d46|Warning|OnTrack:On track|resets in 34m|<none>\nWeekly|Weekly|true|27%|73%|3fd147ae147ae148|3fd4026c5a2d8933|Normal|OnTrack:On track|resets in 23h|<none>\nSpend|Spend|true|0%|100%|0000000000000000|<none>|Normal|<none>|resets in 18d 12h|$2,566.28 of $2,289.92\nUpdated just now\nCredits|AI credits|true|80%|20%|3fe9c6edd7502523|3ff0000000000000|Warning|Ends:Ends Mon 10:38|resets in 9d 20h|12,083 of 15,000 credits|note=<none>\nfalse",
+        "Claude Code\nSession|Session|true|74%|26%|3fe7ae147ae147ae|3fea446fe2778d46|Warning|OnTrack:On track|resets in 34m|<none>\nWeekly|Weekly|true|27%|73%|3fd147ae147ae148|3fd4026c5a2d8933|Normal|OnTrack:On track|resets in 23h|<none>\nSpend|Spend|true|0%|100%|0000000000000000|<none>|Normal|<none>|resets in 18d 12h|$2,566.28 of $2,289.92\nUpdated just now\nCredits|AI credits|true|80%|20%|3fe9c6edd7502523|3ff0000000000000|Warning|Ends:Runs out Mon 10:38|resets in 9d 20h|12,083 of 15,000 credits|note=<none>\nfalse",
     ),
     (
         &[
@@ -4492,7 +4492,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         Some("A note."),
         "every",
-        "Claude Code\nSession|Session|true|0%|100%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|resets in 4h 53m|<none>\nWeekly|Weekly|true|69%|31%|3fe66594af4f0d84|3ff0000000000000|Normal|Ends:Ends Sun 01:26|resets in 3d 3h|<none>\n<none>\nUpdated 59 min ago. Claude Code isn't signed in on this PC. Right-click Sobreiro and choose Sign in to Claude Code. (C102)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|0%|100%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|resets in 4h 53m|<none>\nWeekly|Weekly|true|69%|31%|3fe66594af4f0d84|3ff0000000000000|Normal|Ends:Runs out Sun 01:26|resets in 3d 3h|<none>\n<none>\nUpdated 59 min ago. Claude Code isn't signed in on this PC. Right-click Sobreiro and choose Sign in to Claude Code. (C102)\n<none>\ntrue",
     ),
     (
         &[(
@@ -4538,7 +4538,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\nWeekly|Weekly|true|99%|1%|3fefff2e48e8a71d|3ff0000000000000|Error|Ends:Ends Mon 00:00|resets in 3d 3h|<none>\n<none>\nUpdated just now. Anthropic asked Sobreiro to wait. Nothing to do: it asks again by itself. (C104)\n<none>\ntrue",
+        "Claude Code\nSession|Session|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\nWeekly|Weekly|true|99%|1%|3fefff2e48e8a71d|3ff0000000000000|Error|Ends:Runs out Mon 00:00|resets in 3d 3h|<none>\n<none>\nUpdated just now. Anthropic asked Sobreiro to wait. Nothing to do: it asks again by itself. (C104)\n<none>\ntrue",
     ),
     (
         &[(
@@ -4673,7 +4673,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         Some("A note."),
         "weekdays",
-        "Claude Code\nSession|Session|true|0%|100%|3f747ae147ae147b|<none>|Normal|NotUsedYet:Not used yet|resets in 4h 23m|<none>\nWeekly|Weekly|true|2%|98%|3f947ae147ae147b|3f9ce9b683501ce9|Normal|OnTrack:On track|resets in 1d 10h|<none>\n<none>\nUpdated 1h ago. Sobreiro can't reach Anthropic. Check the connection; it tries again every 2 minutes. (C105)\nCredits|AI credits|true|96%|4%|3feecae376eba813|3ff0000000000000|Error|Ends:Ends Wed 05:00|resets in 12d 6h|14,434 of 15,000 credits|note=A note.\ntrue",
+        "Claude Code\nSession|Session|true|0%|100%|3f747ae147ae147b|<none>|Normal|NotUsedYet:Not used yet|resets in 4h 23m|<none>\nWeekly|Weekly|true|2%|98%|3f947ae147ae147b|3f9ce9b683501ce9|Normal|OnTrack:On track|resets in 1d 10h|<none>\n<none>\nUpdated 1h ago. Sobreiro can't reach Anthropic. Check the connection; it tries again every 2 minutes. (C105)\nCredits|AI credits|true|96%|4%|3feecae376eba813|3ff0000000000000|Error|Ends:Runs out Wed 05:00|resets in 12d 6h|14,434 of 15,000 credits|note=A note.\ntrue",
     ),
     (
         &[(
@@ -4783,7 +4783,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|0%|100%|0000000000000000|bfa7cba65ec83144|Normal|NotUsedYet:Not used yet|resets in 1h 45m|<none>\nWeekly|Weekly|true|27%|73%|3fd147ae147ae148|3fe3f1e1f5a875a3|Normal|OnTrack:On track|resets in 4d 20h|<none>\nSpend|Spend|true|70%|30%|3fe6666666666666|3ff0000000000000|Warning|Ends:Ends Fri 3:58 ÀÉÎÕÜ ante meridiem do dia|resets in 3d 14h|$1,204.50 spent this week\nUpdated just now. Anthropic didn't accept Claude Code's sign-in. Right-click Sobreiro and choose Sign in to Claude Code. (C103)\nCredits|AI credits|true|0%|100%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|reset at 5:00 post meridiem do dia 🌇|<none>|note=<none>\ntrue",
+        "Claude Code\nSession|Session|true|0%|100%|0000000000000000|bfa7cba65ec83144|Normal|NotUsedYet:Not used yet|resets in 1h 45m|<none>\nWeekly|Weekly|true|27%|73%|3fd147ae147ae148|3fe3f1e1f5a875a3|Normal|OnTrack:On track|resets in 4d 20h|<none>\nSpend|Spend|true|70%|30%|3fe6666666666666|3ff0000000000000|Warning|Ends:Runs out Fri 3:58 ÀÉÎÕÜ ante meridiem do dia|resets in 3d 14h|$1,204.50 spent this week\nUpdated just now. Anthropic didn't accept Claude Code's sign-in. Right-click Sobreiro and choose Sign in to Claude Code. (C103)\nCredits|AI credits|true|0%|100%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|reset at 5:00 post meridiem do dia 🌇|<none>|note=<none>\ntrue",
     ),
     (
         &[
@@ -4834,7 +4834,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         Some("A note."),
         "every",
-        "Claude Code\nSession|Session|true|69%|31%|3fe66594af4f0d84|<none>|Normal|Resetting:Resetting|resets in under 1m|<none>\nWeekly|Weekly|true|50%|50%|3fe028f5c28f5c29|3fec952bbe45d785|Normal|OnTrack:On track|resets in 3d 1h|<none>\n<none>\nUpdated 1 min ago. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\nCredits|AI credits|true|21%|79%|3fcb0e7ff583a53b|3ff0000000000000|Normal|Ends:Ends Thu 10 Dec 11:10 PM|resets in 25d 11h|3,171 of 15,000 credits|note=A note.\ntrue",
+        "Claude Code\nSession|Session|true|69%|31%|3fe66594af4f0d84|<none>|Normal|Resetting:Resetting|resets in under 1m|<none>\nWeekly|Weekly|true|50%|50%|3fe028f5c28f5c29|3fec952bbe45d785|Normal|OnTrack:On track|resets in 3d 1h|<none>\n<none>\nUpdated 1 min ago. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\nCredits|AI credits|true|21%|79%|3fcb0e7ff583a53b|3ff0000000000000|Normal|Ends:Runs out Thu 10 Dec 11:10 PM|resets in 25d 11h|3,171 of 15,000 credits|note=A note.\ntrue",
     ),
     (
         &[
@@ -4872,7 +4872,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|69%|31%|3fe66594af4f0d84|<none>|Normal|TooEarly:Too early|resets in 2h 44m|<none>\nWeekly|Weekly|true|50%|50%|3fe028f5c28f5c29|3ff0000000000000|Normal|Ends:Ends 5:52 AM|resets in 4d 18h|<none>\n<none>\nUpdated 23h 59m ago. Claude Code's sign-in has expired. Right-click Sobreiro and choose Sign in to Claude Code. (C101)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|69%|31%|3fe66594af4f0d84|<none>|Normal|TooEarly:Too early|resets in 2h 44m|<none>\nWeekly|Weekly|true|50%|50%|3fe028f5c28f5c29|3ff0000000000000|Normal|Ends:Runs out 5:52 AM|resets in 4d 18h|<none>\n<none>\nUpdated 23h 59m ago. Claude Code's sign-in has expired. Right-click Sobreiro and choose Sign in to Claude Code. (C101)\n<none>\ntrue",
     ),
     (
         &[
@@ -4923,7 +4923,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|0%|100%|0000000000000000|bfab2d85d9ccd0aa|Normal|NotUsedYet:Not used yet|resets in 1h 10m|<none>\nWeekly|Weekly|true|70%|30%|3fe6666666666666|3feae142c9627ab7|Warning|OnTrack:On track|resets in 19h|<none>\n<none>\nUpdated 59 min ago\nCredits|AI credits|true|60%|40%|3fe34f0d844d013b|3ff0000000000000|Normal|Ends:Ends Mon 7:36 AM|resets in 19d 15h|9,051 of 15,000 credits|note=<none>\ntrue",
+        "Claude Code\nSession|Session|true|0%|100%|0000000000000000|bfab2d85d9ccd0aa|Normal|NotUsedYet:Not used yet|resets in 1h 10m|<none>\nWeekly|Weekly|true|70%|30%|3fe6666666666666|3feae142c9627ab7|Warning|OnTrack:On track|resets in 19h|<none>\n<none>\nUpdated 59 min ago\nCredits|AI credits|true|60%|40%|3fe34f0d844d013b|3ff0000000000000|Normal|Ends:Runs out Mon 7:36 AM|resets in 19d 15h|9,051 of 15,000 credits|note=<none>\ntrue",
     ),
     (
         &[],
@@ -4995,7 +4995,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         Some("A note."),
         "every",
-        "Claude Code\nSession|Session|true|99%|1%|3fefff2e48e8a71d|3ff0000000000000|Error|Ends:Ends 12:49|resets in 1h 11m|<none>\nWeekly|Weekly|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\n<none>\nUpdated just now. Anthropic didn't accept Claude Code's sign-in. Right-click Sobreiro and choose Sign in to Claude Code. (C103)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|99%|1%|3fefff2e48e8a71d|3ff0000000000000|Error|Ends:Runs out 12:49|resets in 1h 11m|<none>\nWeekly|Weekly|false|–|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\n<none>\nUpdated just now. Anthropic didn't accept Claude Code's sign-in. Right-click Sobreiro and choose Sign in to Claude Code. (C103)\n<none>\ntrue",
     ),
     (
         &[
@@ -5158,7 +5158,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|0%|100%|3f747ae147ae147b|3fa435e50d79435e|Normal|NotUsedYet:Not used yet|resets in 3h 22m|<none>\nWeekly|Weekly|true|90%|10%|3feccccccccccccd|3ff0000000000000|Error|Ends:Ends Mon 08:06|resets in 3d 11h|<none>\n<none>\nUpdated 1h ago. Sobreiro can't reach Anthropic. Check the connection; it tries again every 2 minutes. (C105)\nCredits|AI credits|true|0%|100%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|reset at Fri 04:00|<none>|note=<none>\ntrue",
+        "Claude Code\nSession|Session|true|0%|100%|3f747ae147ae147b|3fa435e50d79435e|Normal|NotUsedYet:Not used yet|resets in 3h 22m|<none>\nWeekly|Weekly|true|90%|10%|3feccccccccccccd|3ff0000000000000|Error|Ends:Runs out Mon 08:06|resets in 3d 11h|<none>\n<none>\nUpdated 1h ago. Sobreiro can't reach Anthropic. Check the connection; it tries again every 2 minutes. (C105)\nCredits|AI credits|true|0%|100%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|reset at Fri 04:00|<none>|note=<none>\ntrue",
     ),
 ];
 
@@ -5620,5 +5620,93 @@ fn figures_that_are_not_finite_answer_as_the_csharp_did() {
             .replace("7ff8000000000000", "nan")
             .replace("fff8000000000000", "nan");
         assert_eq!(actual, expected, "kind {kind} percent {percent:?} {days}");
+    }
+}
+
+/// A session read half way through its window, so that the pace is twice the used percentage.
+fn halfway(used: f64) -> LimitView {
+    build(Some(limits(
+        Some(window(used, Some(now() + TimeDelta::minutes(150)))),
+        None,
+        None,
+    )))
+    .session
+}
+
+fn forecast_of(used: f64) -> sobreiro_core::display::flyout_model::Forecast {
+    let view = halfway(used);
+    assert_eq!(view.status.as_ref().unwrap().kind, StatusKind::OnTrack);
+    view.forecast.expect("an On track limit has a forecast")
+}
+
+#[test]
+fn forecast_below_the_near_end_line() {
+    let f = forecast_of(44.7);
+    assert_eq!(f.percent, 89);
+    assert!(!f.near_end);
+    assert_eq!(f.used_words, "~89% by then");
+    assert_eq!(f.left_words, "~11% left by then");
+}
+
+#[test]
+fn forecast_rounds_half_up_into_near_end() {
+    let f = forecast_of(44.75);
+    assert_eq!(f.percent, 90);
+    assert!(f.near_end);
+    assert_eq!(f.used_words, "~90% by then");
+    assert_eq!(f.left_words, "~10% left by then");
+}
+
+#[test]
+fn forecast_at_ninety_is_near_end() {
+    let f = forecast_of(45.0);
+    assert_eq!(f.percent, 90);
+    assert!(f.near_end);
+}
+
+#[test]
+fn forecast_at_exactly_one_hundred_is_on_track() {
+    let f = forecast_of(50.0);
+    assert_eq!(f.percent, 100);
+    assert!(f.near_end);
+    assert_eq!(f.used_words, "~100% by then");
+    assert_eq!(f.left_words, "~0% left by then");
+}
+
+#[test]
+fn forecast_for_the_mockup_session() {
+    let f = build(Some(mockup())).session.forecast.unwrap();
+    assert_eq!(f.used_words, "~74% by then");
+    assert_eq!(f.left_words, "~26% left by then");
+}
+
+#[test]
+fn no_forecast_unless_on_track() {
+    let cases = [
+        ("runs out", halfway(60.0)),
+        ("used up", halfway(100.0)),
+        ("not used yet", halfway(1.0)),
+        (
+            "resetting",
+            build(Some(limits(
+                Some(window(40.0, Some(now() + TimeDelta::seconds(10)))),
+                None,
+                None,
+            )))
+            .session,
+        ),
+        (
+            "too early",
+            build(Some(limits(
+                Some(window(40.0, Some(now() + TimeDelta::minutes(299)))),
+                None,
+                None,
+            )))
+            .session,
+        ),
+        ("no data", build(None).session),
+    ];
+    for (name, view) in cases {
+        assert_eq!(view.forecast, None, "{name}");
     }
 }

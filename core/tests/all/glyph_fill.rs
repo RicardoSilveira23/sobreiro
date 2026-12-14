@@ -17,6 +17,7 @@ fn view(used: f64, projected: Option<f64>, has_data: bool) -> LimitView {
         status: None,
         resets_in: None,
         detail: None,
+        forecast: None,
     }
 }
 

@@ -73,7 +73,7 @@ fn weekly_ends_with_day_name() {
     ))
     .unwrap();
     assert_eq!(s.kind, StatusKind::Ends);
-    assert_eq!(s.text, "Ends Tue 3:09 PM");
+    assert_eq!(s.text, "Runs out Tue 3:09 PM");
 }
 
 #[test]
@@ -86,7 +86,7 @@ fn session_ends_today_without_day_name() {
     ))
     .unwrap();
     assert_eq!(s.kind, StatusKind::Ends);
-    assert_eq!(s.text, "Ends 10:30 AM");
+    assert_eq!(s.text, "Runs out 10:30 AM");
 }
 
 #[test]
@@ -251,7 +251,7 @@ fn weekdays_show_a_run_out_on_a_working_day() {
     let l = weekly(40.0, "2026-11-13T09:00:00Z", "2026-11-09T09:00:00Z");
     let now = "2026-11-09T09:00:00Z";
     assert_eq!(at(&l, now, PaceDays::EveryDay).text, "On track");
-    assert_eq!(at(&l, now, PaceDays::Weekdays).text, "Ends Tue 9:00 PM");
+    assert_eq!(at(&l, now, PaceDays::Weekdays).text, "Runs out Tue 9:00 PM");
 }
 
 #[test]
@@ -757,7 +757,7 @@ const ROWS: &[Row] = &[
         7285671712278,
         1841710157020,
         false,
-        Some(("Ends", "Ends Thu 4:20 AM")),
+        Some(("Ends", "Runs out Thu 4:20 AM")),
     ),
     (
         "UTC",
@@ -901,7 +901,7 @@ const ROWS: &[Row] = &[
         782806239096,
         662160054012,
         false,
-        Some(("Ends", "Ends 07:05")),
+        Some(("Ends", "Runs out 07:05")),
     ),
     (
         "UTC",
@@ -949,7 +949,7 @@ const ROWS: &[Row] = &[
         3390181903665,
         2809845874994,
         false,
-        Some(("Ends", "Ends Fri 04:07")),
+        Some(("Ends", "Runs out Fri 04:07")),
     ),
     (
         "UTC",
@@ -961,7 +961,7 @@ const ROWS: &[Row] = &[
         -880044853255,
         -1224209456341,
         false,
-        Some(("Ends", "Ends 04:32")),
+        Some(("Ends", "Runs out 04:32")),
     ),
     (
         "UTC",
@@ -985,7 +985,7 @@ const ROWS: &[Row] = &[
         27914666311895,
         4313461078274,
         false,
-        Some(("Ends", "Ends Tue 1 Dec 10:44")),
+        Some(("Ends", "Runs out Tue 1 Dec 10:44")),
     ),
     (
         "UTC",
@@ -997,7 +997,7 @@ const ROWS: &[Row] = &[
         26377397530642,
         14995386587345,
         false,
-        Some(("Ends", "Ends Fri 4 Dec 6:57 PM")),
+        Some(("Ends", "Runs out Fri 4 Dec 6:57 PM")),
     ),
     (
         "UTC",
@@ -1009,7 +1009,7 @@ const ROWS: &[Row] = &[
         4536974886640,
         2634295973065,
         false,
-        Some(("Ends", "Ends Fri 3:02 AM")),
+        Some(("Ends", "Runs out Fri 3:02 AM")),
     ),
     (
         "UTC",
@@ -1021,7 +1021,7 @@ const ROWS: &[Row] = &[
         -1637442423187,
         -1977640493941,
         false,
-        Some(("Ends", "Ends 11:00")),
+        Some(("Ends", "Runs out 11:00")),
     ),
     (
         "UTC",
@@ -1045,7 +1045,7 @@ const ROWS: &[Row] = &[
         -1236019625359,
         -1542424638556,
         false,
-        Some(("Ends", "Ends 22:53")),
+        Some(("Ends", "Runs out 22:53")),
     ),
     (
         "UTC",
@@ -1105,7 +1105,7 @@ const ROWS: &[Row] = &[
         26317167409069,
         2909535652988,
         false,
-        Some(("Ends", "Ends Fri 8:24 AM")),
+        Some(("Ends", "Runs out Fri 8:24 AM")),
     ),
     (
         "UTC",
@@ -1117,7 +1117,7 @@ const ROWS: &[Row] = &[
         1940236057411,
         1471974982871,
         false,
-        Some(("Ends", "Ends 08:48")),
+        Some(("Ends", "Runs out 08:48")),
     ),
     (
         "UTC",
@@ -1225,7 +1225,7 @@ const ROWS: &[Row] = &[
         -1780486783263,
         -1924063476956,
         false,
-        Some(("Ends", "Ends 07:03")),
+        Some(("Ends", "Runs out 07:03")),
     ),
     (
         "UTC",
@@ -1249,7 +1249,7 @@ const ROWS: &[Row] = &[
         3060287350288,
         2674261332093,
         false,
-        Some(("Ends", "Ends 22:15")),
+        Some(("Ends", "Runs out 22:15")),
     ),
     (
         "UTC",
@@ -1261,7 +1261,7 @@ const ROWS: &[Row] = &[
         24635134243304,
         18955773103987,
         false,
-        Some(("Ends", "Ends Sat 06:04")),
+        Some(("Ends", "Runs out Sat 06:04")),
     ),
     (
         "UTC",
@@ -1285,7 +1285,7 @@ const ROWS: &[Row] = &[
         -449039430585,
         -502392725586,
         false,
-        Some(("Ends", "Ends 10:09 PM")),
+        Some(("Ends", "Runs out 10:09 PM")),
     ),
     (
         "UTC",
@@ -1297,7 +1297,7 @@ const ROWS: &[Row] = &[
         8067944781175,
         4839646309451,
         false,
-        Some(("Ends", "Ends 10:05")),
+        Some(("Ends", "Runs out 10:05")),
     ),
     (
         "UTC",
@@ -1333,7 +1333,7 @@ const ROWS: &[Row] = &[
         666966697540,
         178236003832,
         false,
-        Some(("Ends", "Ends 18:56")),
+        Some(("Ends", "Runs out 18:56")),
     ),
     (
         "UTC",
@@ -1357,7 +1357,7 @@ const ROWS: &[Row] = &[
         -1401935948286,
         -2113783920532,
         false,
-        Some(("Ends", "Ends 3:39 AM")),
+        Some(("Ends", "Runs out 3:39 AM")),
     ),
     (
         "UTC",
@@ -1405,7 +1405,7 @@ const ROWS: &[Row] = &[
         24253211715869,
         442992140241,
         false,
-        Some(("Ends", "Ends Wed 21:37")),
+        Some(("Ends", "Runs out Wed 21:37")),
     ),
     (
         "UTC",
@@ -1429,7 +1429,7 @@ const ROWS: &[Row] = &[
         29017999419195,
         5729564336995,
         false,
-        Some(("Ends", "Ends Thu 10 Dec 23:37")),
+        Some(("Ends", "Runs out Thu 10 Dec 23:37")),
     ),
     (
         "UTC",
@@ -1441,7 +1441,7 @@ const ROWS: &[Row] = &[
         23650410510640,
         3259623238470,
         false,
-        Some(("Ends", "Ends Sun 22 Nov 11:33")),
+        Some(("Ends", "Runs out Sun 22 Nov 11:33")),
     ),
     (
         "UTC",
@@ -1573,7 +1573,7 @@ const ROWS: &[Row] = &[
         25749262882017,
         4578990463402,
         false,
-        Some(("Ends", "Ends Mon 11:23")),
+        Some(("Ends", "Runs out Mon 11:23")),
     ),
     (
         "America/Santiago",
@@ -1621,7 +1621,7 @@ const ROWS: &[Row] = &[
         28136021025159,
         13462004408221,
         false,
-        Some(("Ends", "Ends Fri 11 Dec 1:30 PM")),
+        Some(("Ends", "Runs out Fri 11 Dec 1:30 PM")),
     ),
     (
         "Australia/Lord_Howe",
@@ -1633,7 +1633,7 @@ const ROWS: &[Row] = &[
         24513345386168,
         19390041765759,
         false,
-        Some(("Ends", "Ends Sat 12:44 PM")),
+        Some(("Ends", "Runs out Sat 12:44 PM")),
     ),
     (
         "Europe/Lisbon",
@@ -1645,7 +1645,7 @@ const ROWS: &[Row] = &[
         25088035159482,
         13484428544305,
         false,
-        Some(("Ends", "Ends Thu 7:18 AM")),
+        Some(("Ends", "Runs out Thu 7:18 AM")),
     ),
     (
         "America/Havana",
@@ -1657,7 +1657,7 @@ const ROWS: &[Row] = &[
         2721967050655,
         1992376511012,
         false,
-        Some(("Ends", "Ends 3:45 PM")),
+        Some(("Ends", "Runs out 3:45 PM")),
     ),
     (
         "Europe/Lisbon",
@@ -1681,7 +1681,7 @@ const ROWS: &[Row] = &[
         25957255044474,
         1946717637524,
         false,
-        Some(("Ends", "Ends Thu 10:53 PM")),
+        Some(("Ends", "Runs out Thu 10:53 PM")),
     ),
     (
         "+09:00",
@@ -1693,7 +1693,7 @@ const ROWS: &[Row] = &[
         -73782259620,
         -235477224241,
         false,
-        Some(("Ends", "Ends 2:33 PM")),
+        Some(("Ends", "Runs out 2:33 PM")),
     ),
     (
         "America/Santiago",
@@ -1729,7 +1729,7 @@ const ROWS: &[Row] = &[
         27487576310738,
         8732021447748,
         false,
-        Some(("Ends", "Ends 23:11")),
+        Some(("Ends", "Runs out 23:11")),
     ),
     (
         "Australia/Lord_Howe",
@@ -1777,7 +1777,7 @@ const ROWS: &[Row] = &[
         24086997725697,
         18173975241231,
         false,
-        Some(("Ends", "Ends Thu 12:56 AM")),
+        Some(("Ends", "Runs out Thu 12:56 AM")),
     ),
     (
         "America/Santiago",
@@ -1825,7 +1825,7 @@ const ROWS: &[Row] = &[
         5940000000000,
         1706400000000,
         false,
-        Some(("Ends", "Ends Sat 3:00 PM")),
+        Some(("Ends", "Runs out Sat 3:00 PM")),
     ),
     (
         "+09:00",
@@ -1837,7 +1837,7 @@ const ROWS: &[Row] = &[
         6120000000000,
         -11505600000000,
         false,
-        Some(("Ends", "Ends Thu 5 Nov 22:53")),
+        Some(("Ends", "Runs out Thu 5 Nov 22:53")),
     ),
     (
         "-05:00",
@@ -1849,7 +1849,7 @@ const ROWS: &[Row] = &[
         6300000000000,
         2308320000000,
         false,
-        Some(("Ends", "Ends Fri 11:46 PM")),
+        Some(("Ends", "Runs out Fri 11:46 PM")),
     ),
     (
         "+05:45",
@@ -1861,7 +1861,7 @@ const ROWS: &[Row] = &[
         6480000000000,
         -10108800000000,
         false,
-        Some(("Ends", "Ends Wed 22:40")),
+        Some(("Ends", "Runs out Wed 22:40")),
     ),
     (
         "Europe/Lisbon",
@@ -1873,7 +1873,7 @@ const ROWS: &[Row] = &[
         6660000000000,
         2910240000000,
         false,
-        Some(("Ends", "Ends Mon 2:52 AM")),
+        Some(("Ends", "Runs out Mon 2:52 AM")),
     ),
     (
         "America/Santiago",
@@ -1885,7 +1885,7 @@ const ROWS: &[Row] = &[
         6840000000000,
         -8712000000000,
         false,
-        Some(("Ends", "Ends Wed 09:20")),
+        Some(("Ends", "Runs out Wed 09:20")),
     ),
     (
         "America/Havana",
@@ -1897,7 +1897,7 @@ const ROWS: &[Row] = &[
         7020000000000,
         3512160000000,
         false,
-        Some(("Ends", "Ends Sat 1:02 AM")),
+        Some(("Ends", "Runs out Sat 1:02 AM")),
     ),
     (
         "Australia/Lord_Howe",
@@ -1909,7 +1909,7 @@ const ROWS: &[Row] = &[
         7200000000000,
         -7315200000000,
         false,
-        Some(("Ends", "Ends Tue 04:47")),
+        Some(("Ends", "Runs out Tue 04:47")),
     ),
     (
         "UTC",
@@ -1957,7 +1957,7 @@ const ROWS: &[Row] = &[
         7920000000000,
         -4521600000000,
         false,
-        Some(("Ends", "Ends Fri 13 Nov 14:46")),
+        Some(("Ends", "Runs out Fri 13 Nov 14:46")),
     ),
     (
         "Europe/Lisbon",
@@ -1969,7 +1969,7 @@ const ROWS: &[Row] = &[
         8100000000000,
         5317920000000,
         false,
-        Some(("Ends", "Ends Tue 8:28 AM")),
+        Some(("Ends", "Runs out Tue 8:28 AM")),
     ),
     (
         "America/Santiago",
@@ -1981,7 +1981,7 @@ const ROWS: &[Row] = &[
         8280000000000,
         -3124800000000,
         false,
-        Some(("Ends", "Ends Wed 19:12")),
+        Some(("Ends", "Runs out Wed 19:12")),
     ),
     (
         "America/Havana",
@@ -1993,7 +1993,7 @@ const ROWS: &[Row] = &[
         8460000000000,
         5919840000000,
         false,
-        Some(("Ends", "Ends 2:33 PM")),
+        Some(("Ends", "Runs out 2:33 PM")),
     ),
     (
         "Australia/Lord_Howe",
@@ -2005,7 +2005,7 @@ const ROWS: &[Row] = &[
         8640000000000,
         -1728000000000,
         false,
-        Some(("Ends", "Ends Mon 23:00")),
+        Some(("Ends", "Runs out Mon 23:00")),
     ),
     (
         "UTC",
@@ -2065,7 +2065,7 @@ const ROWS: &[Row] = &[
         9540000000000,
         5306400000000,
         false,
-        Some(("Ends", "Ends Mon 4:42 AM")),
+        Some(("Ends", "Runs out Mon 4:42 AM")),
     ),
     (
         "America/Santiago",
@@ -2077,7 +2077,7 @@ const ROWS: &[Row] = &[
         9720000000000,
         -7905600000000,
         false,
-        Some(("Ends", "Ends Tue 02:13")),
+        Some(("Ends", "Runs out Tue 02:13")),
     ),
     (
         "America/Havana",
@@ -2101,7 +2101,7 @@ const ROWS: &[Row] = &[
         10080000000000,
         -6508800000000,
         false,
-        Some(("Ends", "Ends Tue 02:20")),
+        Some(("Ends", "Runs out Tue 02:20")),
     ),
     (
         "UTC",
@@ -2113,7 +2113,7 @@ const ROWS: &[Row] = &[
         10260000000000,
         6510240000000,
         false,
-        Some(("Ends", "Ends Fri 1:27 PM")),
+        Some(("Ends", "Runs out Fri 1:27 PM")),
     ),
     (
         "+09:00",
@@ -2125,7 +2125,7 @@ const ROWS: &[Row] = &[
         10440000000000,
         -5112000000000,
         false,
-        Some(("Ends", "Ends Fri 13 Nov 23:00")),
+        Some(("Ends", "Runs out Fri 13 Nov 23:00")),
     ),
     (
         "-05:00",
@@ -2137,7 +2137,7 @@ const ROWS: &[Row] = &[
         10620000000000,
         7112160000000,
         false,
-        Some(("Ends", "Ends Wed 4:08 PM")),
+        Some(("Ends", "Runs out Wed 4:08 PM")),
     ),
     (
         "+05:45",
@@ -2149,7 +2149,7 @@ const ROWS: &[Row] = &[
         10800000000000,
         -3715200000000,
         false,
-        Some(("Ends", "Ends Thu 12 Nov 20:45")),
+        Some(("Ends", "Runs out Thu 12 Nov 20:45")),
     ),
     (
         "Europe/Lisbon",
@@ -2161,7 +2161,7 @@ const ROWS: &[Row] = &[
         10980000000000,
         7714080000000,
         false,
-        Some(("Ends", "Ends Thu 10:05 AM")),
+        Some(("Ends", "Runs out Thu 10:05 AM")),
     ),
     (
         "America/Santiago",
@@ -2173,7 +2173,7 @@ const ROWS: &[Row] = &[
         11160000000000,
         -2318400000000,
         false,
-        Some(("Ends", "Ends Wed 15:00")),
+        Some(("Ends", "Runs out Wed 15:00")),
     ),
 ];
 
