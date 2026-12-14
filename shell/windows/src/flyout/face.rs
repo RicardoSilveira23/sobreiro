@@ -7,6 +7,7 @@ use sobreiro_core::colours::{NightPalette, Rgb};
 use sobreiro_core::display::FlyoutStyle;
 use sobreiro_core::display::flyout_model::{CopilotSection, FlyoutModel, LimitView};
 use sobreiro_core::display::glyph_fill::GlyphFill;
+use sobreiro_core::display::limit_status::StatusKind;
 use sobreiro_core::limits::providers::COPILOT;
 
 fn colour(rgb: Rgb) -> Color {
@@ -28,7 +29,8 @@ fn fraction(value: f64) -> f32 {
 
 /// The limit as one line for a screen reader, from the texts its row draws in the order drawn:
 /// label, figure with its unit ("used" in the Bars style and in spend and credits, "left" in the
-/// glyph styles, where `left` is true), the badge, the resets-in text, the detail. With no
+/// glyph styles, where `left` is true), the badge, the resets-in text, the forecast (always as
+/// the used percent, "about 86% by then"), the detail. With no
 /// reading the card draws a dash and "No reading yet"; the line says so in the same words as the
 /// ticket. Copilot's note is an item of its own.
 pub fn spoken(limit: &LimitView, left: bool) -> String {
@@ -41,11 +43,16 @@ pub fn spoken(limit: &LimitView, left: bool) -> String {
         format!("{} used", limit.used_figure)
     };
     let badge = limit.status.as_ref().map(|status| status.text.as_str());
+    let forecast = limit
+        .forecast
+        .as_ref()
+        .map(|forecast| format!("about {}% by then", forecast.percent));
     let parts = [
         Some(limit.label),
         Some(figure.as_str()),
         badge,
         limit.resets_in.as_deref(),
+        forecast.as_deref(),
         limit.detail.as_deref(),
     ];
     parts
@@ -89,6 +96,19 @@ fn bar(
     {
         data.tick = fraction(projected);
     }
+    data.pace = colour(palette.pace);
+    if let Some(forecast) = &limit.forecast {
+        data.forecast = SharedString::from(if left {
+            forecast.left_words.as_str()
+        } else {
+            forecast.used_words.as_str()
+        });
+        data.forecast_colour = colour(if forecast.near_end {
+            palette.warning
+        } else {
+            palette.soft
+        });
+    }
     // With no reading there is no badge, only the words for it.
     if limit.has_data
         && let Some(status) = &limit.status
@@ -97,6 +117,39 @@ fn bar(
         data.badge = SharedString::from(status.text.as_str());
         data.badge_fill = colour(badge.fill);
         data.badge_ink = colour(badge.text);
+        let near_end = limit
+            .forecast
+            .as_ref()
+            .is_some_and(|forecast| forecast.near_end);
+        let on_colour = if palette.is_dark {
+            palette.ground
+        } else {
+            Rgb::new(0xff, 0xff, 0xff)
+        };
+        let (kind, shown, words) = match status.kind {
+            StatusKind::OnTrack => (
+                1,
+                if near_end {
+                    palette.warning
+                } else {
+                    badge.fill
+                },
+                palette.soft,
+            ),
+            StatusKind::Ends => (2, palette.warning, palette.warning),
+            StatusKind::UsedUp => (3, palette.error, on_colour),
+            StatusKind::NotUsedYet | StatusKind::TooEarly | StatusKind::Resetting => {
+                (4, badge.fill, badge.text)
+            }
+        };
+        data.badge_kind = kind;
+        data.badge_colour = colour(shown);
+        data.badge_text = colour(words);
+        data.mark = match status.kind {
+            StatusKind::OnTrack => 1,
+            StatusKind::Ends => 2,
+            _ => 0,
+        };
     }
     data
 }
@@ -301,14 +354,20 @@ mod tests {
         assert_eq!(both[2], "");
         assert_eq!(
             both[3],
-            "AI credits, 17% used, On track, resets in 20d 10h, 2,550 of 15,000 credits"
+            "AI credits, 17% used, On track, resets in 20d 10h, about 53% by then, 2,550 of 15,000 credits"
         );
         let calm = lines("claude-only", FlyoutStyle::Bars);
-        assert_eq!(calm[0], "Session, 15% used, On track, resets in 2h 21m");
-        assert_eq!(calm[1], "Weekly, 45% used, On track, resets in 3d 2h");
+        assert_eq!(
+            calm[0],
+            "Session, 15% used, On track, resets in 2h 21m, about 28% by then"
+        );
+        assert_eq!(
+            calm[1],
+            "Weekly, 45% used, On track, resets in 3d 2h, about 80% by then"
+        );
         assert_eq!(
             lines("with-spend", FlyoutStyle::Bars)[2],
-            "Spend, 42% used, On track, resets in 12d, $21.00 of $50.00 this month"
+            "Spend, 42% used, On track, resets in 12d, about 70% by then, $21.00 of $50.00 this month"
         );
         assert_eq!(
             lines("spend-no-reset", FlyoutStyle::Bars)[2],
@@ -325,6 +384,115 @@ mod tests {
         assert_eq!(
             lines("far-ends", FlyoutStyle::Bars)[3],
             "AI credits, 41% used, Runs out 3 Dec 12:00 PM, resets in 18d 10h, 6,150 of 15,000 credits"
+        );
+    }
+
+    fn row(state: &str, dark: bool, style: FlyoutStyle) -> (BarData, BarData) {
+        let model = states()
+            .into_iter()
+            .find(|(name, _)| *name == state)
+            .unwrap()
+            .1;
+        let palette = NightPalette::for_dark(dark);
+        let data = flyout_data(&model, style, &palette, palette.purple);
+        (data.session, data.weekly)
+    }
+
+    #[test]
+    fn each_badge_has_its_kind_and_colours_in_both_themes() {
+        for dark in [true, false] {
+            let palette = NightPalette::for_dark(dark);
+            let on_colour = if dark {
+                palette.ground
+            } else {
+                Rgb::new(0xff, 0xff, 0xff)
+            };
+            let green = colour(palette.badge(StatusKind::OnTrack).fill);
+            let (calm, _) = row("badge-on-track", dark, FlyoutStyle::Bars);
+            assert_eq!(calm.badge_kind, 1);
+            assert_eq!(calm.badge_colour, green);
+            assert_eq!(calm.badge_text, colour(palette.soft));
+            assert_eq!(calm.mark, 1);
+            for state in ["badge-ends", "badge-likely-used-up"] {
+                let (ends, _) = row(state, dark, FlyoutStyle::Bars);
+                assert_eq!(ends.badge_kind, 2, "{state}");
+                assert_eq!(ends.badge_colour, colour(palette.warning));
+                assert_eq!(ends.badge_text, colour(palette.warning));
+            }
+            assert_eq!(row("badge-ends", dark, FlyoutStyle::Bars).0.mark, 2);
+            let (used, _) = row("badge-used-up", dark, FlyoutStyle::Bars);
+            assert_eq!(used.badge_kind, 3);
+            assert_eq!(used.badge_colour, colour(palette.error));
+            assert_eq!(used.badge_text, colour(on_colour));
+            assert_eq!(used.mark, 0);
+            for state in ["badge-not-used-yet", "badge-too-early", "badge-resetting"] {
+                let (grey, _) = row(state, dark, FlyoutStyle::Bars);
+                assert_eq!(grey.badge_kind, 4, "{state}");
+                assert_eq!(grey.badge_colour, colour(palette.track));
+                assert_eq!(grey.badge_text, colour(palette.ink));
+                assert_eq!(grey.mark, 0);
+            }
+            let (none, _) = row("no-reading", dark, FlyoutStyle::Bars);
+            assert_eq!((none.badge_kind, none.mark), (0, 0));
+            assert_eq!(none.forecast, "");
+            assert_eq!(none.pace, colour(palette.pace));
+        }
+    }
+
+    #[test]
+    fn the_pace_grey_is_the_palette_s() {
+        let (_, light) = row("claude-only", false, FlyoutStyle::Bars);
+        assert_eq!(light.pace, Color::from_rgb_u8(0x63, 0x63, 0x63));
+        let (_, dark) = row("claude-only", true, FlyoutStyle::Bars);
+        assert_eq!(dark.pace, Color::from_rgb_u8(0x8d, 0x8d, 0x8d));
+    }
+
+    #[test]
+    fn the_forecast_is_soft_and_takes_the_warning_colour_near_the_end() {
+        for dark in [true, false] {
+            let palette = NightPalette::for_dark(dark);
+            let (_, calm) = row("claude-only", dark, FlyoutStyle::Bars);
+            assert_eq!(calm.forecast, "~80% by then");
+            assert_eq!(calm.forecast_colour, colour(palette.soft));
+            assert_eq!(
+                calm.badge_colour,
+                colour(palette.badge(StatusKind::OnTrack).fill)
+            );
+            let (_, near) = row("near-end", dark, FlyoutStyle::Bars);
+            assert_eq!(near.forecast, "~93% by then");
+            assert_eq!(near.forecast_colour, colour(palette.warning));
+            assert_eq!(near.badge_colour, colour(palette.warning));
+            assert_eq!(near.badge_text, colour(palette.soft));
+            assert_eq!(near.badge, "On track");
+            let (_, glyph) = row("near-end", dark, FlyoutStyle::Battery);
+            assert_eq!(glyph.forecast, "~7% left by then");
+            // Only On track carries a forecast.
+            assert_eq!(row("badge-ends", dark, FlyoutStyle::Bars).0.forecast, "");
+            assert_eq!(row("badge-used-up", dark, FlyoutStyle::Bars).0.forecast, "");
+        }
+    }
+
+    #[test]
+    fn the_forecast_is_read_after_the_resets_in_text_as_a_used_percent_in_every_style() {
+        for style in [
+            FlyoutStyle::Bars,
+            FlyoutStyle::Battery,
+            FlyoutStyle::Thermometer,
+        ] {
+            let weekly = &lines("near-end", style)[1];
+            let figure = if style == FlyoutStyle::Bars {
+                "62% used"
+            } else {
+                "38% left"
+            };
+            assert_eq!(
+                *weekly,
+                format!("Weekly, {figure}, On track, resets in 2d 8h, about 93% by then")
+            );
+        }
+        assert_eq!(
+            lines("with-spend", FlyoutStyle::Bars)[2],
+            "Spend, 42% used, On track, resets in 12d, about 70% by then, $21.00 of $50.00 this month"
         );
     }
 
@@ -345,11 +513,17 @@ mod tests {
     fn the_glyph_styles_read_what_is_left_and_spend_and_credits_stay_as_they_are() {
         for style in [FlyoutStyle::Battery, FlyoutStyle::Thermometer] {
             let calm = lines("claude-only", style);
-            assert_eq!(calm[0], "Session, 85% left, On track, resets in 2h 21m");
-            assert_eq!(calm[1], "Weekly, 55% left, On track, resets in 3d 2h");
+            assert_eq!(
+                calm[0],
+                "Session, 85% left, On track, resets in 2h 21m, about 28% by then"
+            );
+            assert_eq!(
+                calm[1],
+                "Weekly, 55% left, On track, resets in 3d 2h, about 80% by then"
+            );
             assert_eq!(
                 lines("with-spend", style)[2],
-                "Spend, 42% used, On track, resets in 12d, $21.00 of $50.00 this month"
+                "Spend, 42% used, On track, resets in 12d, about 70% by then, $21.00 of $50.00 this month"
             );
             assert_eq!(
                 lines("empty-and-full", style)[1],

@@ -27,6 +27,18 @@ export struct BarData {
     badge: string,
     badge-fill: color,
     badge-ink: color,
+    // What the badge is: 0 none, 1 soft words after a dot (on track), 2 outlined (runs out, likely
+    // used up), 3 solid (used up), 4 grey (the rest). `badge-colour` is the dot, the outline and
+    // its words, or the fill; `badge-text` the words on a solid or grey badge and the soft ones.
+    badge-kind: int,
+    badge-colour: color,
+    badge-text: color,
+    // The forecast in words (empty with none) and its colour: soft, or the warning near the end.
+    forecast: string,
+    forecast-colour: color,
+    // The grey of the pace marks, and which one the meter draws: 0 none, 1 tick, 2 end marker.
+    pace: color,
+    mark: int,
     resets: string,
     detail: string,
     // The sentence under a Copilot row's figures.
