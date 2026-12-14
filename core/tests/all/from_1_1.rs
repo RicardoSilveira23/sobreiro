@@ -77,6 +77,16 @@ fn unknown_keys() -> Vec<(String, String)> {
     .collect()
 }
 
+/// A file 1.1 wrote with a `style` the app no longer has: loaded with the key kept, ignored.
+#[test]
+fn config_with_an_old_style_key_loads_and_keeps_it() {
+    let loaded = AppConfig::load(&fixture_path("config-style-bars.json")).unwrap();
+    assert_eq!(
+        loaded,
+        config_with(|c| c.extra = vec![("style".to_string(), r#""bars""#.to_string())])
+    );
+}
+
 #[test]
 fn config_bar_colour_purple() {
     config_reads("config-bar-colour-purple.json", AppConfig::default());
