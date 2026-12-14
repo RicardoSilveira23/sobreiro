@@ -54,7 +54,7 @@ One page, light only. Content is at most 1152 px wide with 16 px at each side.
 | 4 | What it sends | Three lines, each with its dot |
 | 5 | Before you install | One short paragraph |
 | 6 | Why 2.0 moved to Rust | The mark and the heading, two sentences, a row per figure, a download per release |
-| 7 | Footer | Two links, the name line and the disclaimer |
+| 7 | Footer | Three links, the name line and the disclaimer |
 
 24 px between parts.
 
@@ -137,7 +137,7 @@ test fails when the page and the table differ: no figure is typed on the page.
 | What it sends | Two requests, with a sign-in already on this PC. The numbers come back and go to the taskbar. Nothing else leaves: no telemetry, no update checks, no token stored, logged or renewed. |
 | Why 2.0 moved to Rust | Generated from `docs/baseline.md`: what 1.1 cut and what it left, why Rust, then 2.0 against 1.1. Buttons: Download 2.0, Download 1.1. |
 | Before you install | Both addresses are undocumented and can change, and Anthropic's terms don't allow third-party apps to use Claude sign-ins. Windows may warn about an unknown publisher until the app is signed. |
-| Footer | Open an issue. By Ricardo Silveira. Sobreiro is the Portuguese name of the cork oak, whose trunk in section is the tray's two rings. Not affiliated with or endorsed by Anthropic or GitHub. |
+| Footer | Open an issue. By Ricardo Silveira. Code signing policy. Sobreiro is the Portuguese name of the cork oak, whose trunk in section is the tray's two rings. Not affiliated with or endorsed by Anthropic or GitHub. |
 
 ## The look
 
@@ -285,6 +285,14 @@ The switches are buttons at least 44 px tall: pressed is a Violet fill with whit
 pressed a 1.5 px Violet border with Violet text. The panel's box is 504 px tall, the tallest
 picture, so nothing shifts when a switch is pressed. With no script the first picture shows and
 the switches stay hidden.
+
+## The code signing policy
+
+`site/code-signing/index.html` is the page SignPath Foundation requires for a project it signs. It
+wears the manual's look (same header, footer, sections and rows, `manual.css`) and nothing on it
+moves. Three sections: who signs (SignPath's attribution line, what is signed, the publisher), who
+may release (roles, two-factor, approval of each release) and privacy. It is linked from the
+footer of every page as "Code signing policy".
 
 ## The page must not
 

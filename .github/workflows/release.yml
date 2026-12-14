@@ -6,6 +6,11 @@ name: Release
 # A tag runs this file as it is at the tag's own commit. A v1.* tag cut from the branch 1.x
 # therefore runs 1.x's release.yml, which builds the .NET app; this file never sees it.
 #
+# Signing: when the repository variables SIGNPATH_ORGANIZATION_ID and SIGNPATH_PROJECT_SLUG are
+# set, a tag's exe is signed through SignPath (free code signing for open source) between the
+# build and the publish, and the signed exe is what is published. Without them the release is the
+# unsigned exe, as before. The policy page is site/code-signing/.
+#
 # Run by hand, the workflow builds and checks everything and publishes nothing.
 on:
   push:
@@ -26,6 +31,7 @@ jobs:
         shell: pwsh
     outputs:
       version: ${{ steps.version.outputs.version }}
+      artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,10 +91,11 @@ jobs:
             throw "The exe's original file name is $($details.OriginalFilename)"
           }
           '{0}: {1} bytes, version {2}' -f $exe.Name, $exe.Length, $details.ProductVersion
-          'SHA-256: {0}' -f $hash
+          'SHA-256 (unsigned): {0}' -f $hash
 
       # Handed to the publish job only for a tag, and kept for a day.
       - if: github.event_name == 'push' && github.ref_type == 'tag'
+        id: unsigned
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Sobreiro-release
@@ -96,10 +103,73 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # The only job that can write. It checks out nothing and runs none of the build's code.
-  publish:
+  # Holds the SignPath token and nothing else that writes. It checks out nothing and runs none of
+  # the build's code: SignPath fetches the uploaded artifact itself, and the signed exe comes
+  # back as a second artifact. SignPath requires the jobs that lead to a signature to run on
+  # GitHub-hosted runners, as these do. Skipped, and so is the signing, until the variables are set.
+  sign:
     needs: build
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: >-
+      github.event_name == 'push' && github.ref_type == 'tag' &&
+      vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != ''
+    runs-on: windows-latest
+    # Each release waits for a hand approval in SignPath: up to three hours, then the job fails
+    # and nothing is published.
+    timeout-minutes: 190
+    permissions:
+      contents: read
+      actions: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Sign with SignPath
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ needs.build.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 10800
+          output-artifact-directory: signed
+          # The artifact configuration restricts the exe's product version to this one.
+          parameters: |
+            version: ${{ toJSON(needs.build.outputs.version) }}
+
+      # The signature is SignPath Foundation's and valid, and the exe still carries the tag's version.
+      - name: Check the signature
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          $exe = Get-Item -LiteralPath signed/Sobreiro.exe
+          $sig = Get-AuthenticodeSignature -LiteralPath $exe.FullName
+          if ($sig.Status -ne 'Valid') { throw "Signature status is $($sig.Status)" }
+          if ($sig.SignerCertificate.Subject -notmatch 'SignPath Foundation') {
+            throw "Signed by $($sig.SignerCertificate.Subject), not SignPath Foundation"
+          }
+          if ($exe.VersionInfo.ProductVersion -cne $env:VERSION) {
+            throw "The signed exe's product version is $($exe.VersionInfo.ProductVersion), not $env:VERSION"
+          }
+          'Signed by {0}' -f $sig.SignerCertificate.Subject
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Sobreiro-signed
+          path: signed/Sobreiro.exe
+          if-no-files-found: error
+          retention-days: 1
+
+  # The only job that can write. It checks out nothing and runs none of the build's code.
+  # Publishes the signed exe when the sign job ran, the unsigned one when it was skipped, and
+  # nothing when it failed.
+  publish:
+    needs: [build, sign]
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      (needs.sign.result == 'success' || needs.sign.result == 'skipped') &&
+      github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -107,7 +177,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: Sobreiro-release
+          name: ${{ needs.sign.result == 'success' && 'Sobreiro-signed' || 'Sobreiro-release' }}
           path: dist
 
       - name: Publish release
@@ -121,6 +191,6 @@ jobs:
           case "$VERSION" in *-*) prerelease=(--prerelease) ;; esac
           # The hash in the notes, so a download can be checked without the API.
           hash="$(sha256sum dist/Sobreiro.exe | cut -d' ' -f1)"
-          notes="$(printf 'SHA-256 of Sobreiro.exe: `%s`\n\nTo check a download in PowerShell: `(Get-FileHash Sobreiro.exe).Hash` shows the same hash, in capitals.' "$hash")"
+          notes="$(printf 'SHA-256 of Sobreiro.exe: `%s`\n\nTo check a download in PowerShell: `(Get-FileHash Sobreiro.exe).Hash` shows the same hash, in capitals.\n\nCode signing policy: https://sobreiro.ricardosilveira.dev/code-signing/' "$hash")"
           gh release create "$TAG" dist/Sobreiro.exe --repo "$GITHUB_REPOSITORY" --verify-tag \
             --notes "$notes" --generate-notes --title "Sobreiro $VERSION" "${prerelease[@]}"

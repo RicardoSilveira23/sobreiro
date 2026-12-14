@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sobreiro code signing policy</title>
+<meta name="description" content="How Sobreiro.exe is signed, who may release it, and what the signing service sees.">
+<link rel="canonical" href="https://sobreiro.ricardosilveira.dev/code-signing/">
+<meta property="og:title" content="Sobreiro code signing policy">
+<meta property="og:description" content="How Sobreiro.exe is signed, who may release it, and what the signing service sees.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sobreiro.ricardosilveira.dev/code-signing/">
+<meta property="og:image" content="https://sobreiro.ricardosilveira.dev/assets/img/og-2.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Sobreiro mark and name on light lavender, the headline: Your GitHub Copilot and Claude Code usage, always in view on your taskbar, and beside it the dark taskbar pill with its two rings and figures.">
+<meta name="twitter:image:alt" content="The Sobreiro mark and name on light lavender, the headline: Your GitHub Copilot and Claude Code usage, always in view on your taskbar, and beside it the dark taskbar pill with its two rings and figures.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/manual.css">
+</head>
+<body>
+<div class="page">
+  <header class="top"><a class="brand" href="../"><img src="../assets/img/sobreiro-mark.svg" width="32" height="32" alt="">Sobreiro</a></header>
+
+  <main class="manual">
+  <h1 class="listing">Code signing policy</h1>
+  <div class="contents">
+    <p>How Sobreiro.exe is signed, who may release it, and what the signing service sees.</p>
+  </div>
+
+  <section class="section" id="signing">
+    <h2>Who signs</h2>
+    <div class="row"><span class="k"></span><span class="n">Attribution</span><p class="s">Free code signing provided by <a href="https://about.signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>.</p></div>
+    <div class="row"><span class="k"></span><span class="n">What is signed</span><p class="s">Only Sobreiro.exe, built from this repository's source by the release workflow on a GitHub-hosted runner. SignPath records the commit and the build that made each file it signs.</p></div>
+    <div class="row"><span class="k"></span><span class="n">Publisher</span><p class="s">Windows shows SignPath Foundation as the publisher of a signed Sobreiro.exe. Releases made before signing began are unsigned.</p></div>
+  </section>
+
+  <section class="section" id="roles">
+    <h2>Who may release</h2>
+    <div class="row"><span class="k"></span><span class="n">Authors, reviewers, approvers</span><p class="s">Sobreiro has one maintainer, <a href="https://github.com/RicardoSilveira23">RicardoSilveira23</a>, who writes the code, reviews the changes and approves each release for signing. Two-factor authentication is required for the maintainer's GitHub and SignPath accounts.</p></div>
+    <div class="row"><span class="k"></span><span class="n">Every release</span><p class="s">A release is signed only after it is approved by hand in SignPath. Releases are tagged on the main branch, and the exe's product name must be Sobreiro and its version the tag's.</p></div>
+  </section>
+
+  <section class="section" id="privacy">
+    <h2>Privacy</h2>
+    <div class="row"><span class="k"></span><span class="n">The app</span><p class="s">Sobreiro sends your sign-in only to the two addresses that hold your usage, api.anthropic.com and api.github.com, and nothing to anyone else. <a href="../manual/#data">What it reads and sends</a> lists everything. What those services do with a request is in <a href="https://www.anthropic.com/legal/privacy">Anthropic's privacy policy</a> and <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p></div>
+    <div class="row"><span class="k"></span><span class="n">The signing</span><p class="s">Signing happens at release time and involves no user data. SignPath receives the exe and the build's details, not anything about the people who run it.</p></div>
+  </section>
+
+  <a class="back mn" href="../">← Home</a>
+  </main>
+
+  <footer class="foot">
+    <a href="https://github.com/RicardoSilveira23/sobreiro/issues/new">Open an issue</a><a href="https://ricardosilveira.dev/">By Ricardo Silveira</a><a href="./">Code signing policy</a>
+    <p>Sobreiro is the Portuguese name of the cork oak, whose trunk in section is the tray's two rings. Not affiliated with or endorsed by Anthropic or GitHub.</p>
+  </footer>
+</div>
+</body>
+</html>

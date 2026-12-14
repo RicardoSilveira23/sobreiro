@@ -27,6 +27,8 @@ on:
       - 'package-lock.json'
       - '.nvmrc'
       - '.github/workflows/site.yml'
+      # scripts/signing.test.mjs pins the release workflow's signing.
+      - '.github/workflows/release.yml'
   push:
     branches: [main]
     paths: *site-paths
@@ -57,7 +59,7 @@ jobs:
       - run: npm ci --ignore-scripts
 
       - name: Tests
-        run: node --test scripts/check-site.test.mjs scripts/page.test.mjs scripts/manual.test.mjs scripts/comparison.test.mjs
+        run: node --test scripts/check-site.test.mjs scripts/page.test.mjs scripts/manual.test.mjs scripts/comparison.test.mjs scripts/signing.test.mjs
 
       - name: Check the site
         run: node scripts/check-site.mjs
