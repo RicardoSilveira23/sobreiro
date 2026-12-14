@@ -108,7 +108,7 @@ export function comparison(md) {
           figures: [a, b].map((f) => ({ ...f, share: max ? f.value / max : 0 })),
           multiple: multiple(b.value, a.value, m),
           // A change under 2x (or none) is slight: the page tones its multiple down.
-          slight: Math.max(a.value / b.value, b.value / a.value) < 2,
+          slight: a.value === b.value || Math.max(a.value / b.value, b.value / a.value) < 2,
         };
       })
     : [];

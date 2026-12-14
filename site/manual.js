@@ -7,7 +7,8 @@
   // Copilot's AI credits reset on the 1st of the month, written as the app writes it (chrono's
   // "%-d %b", pill_model.rs): "1 Jan", English month names, whatever the locale. The tooltip example
   // writes the reset as when.rs does: the day name within six days ("Fri"), the date further out
-  // ("1 Jan"), never both.
+  // ("1 Jan"), never both. The days are counted to local midnight on the 1st, as the example
+  // reads 12:00 AM.
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var today = new Date(), next = new Date(today.getFullYear(), today.getMonth() + 1, 1);

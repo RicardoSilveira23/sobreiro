@@ -29,6 +29,7 @@ fn menu_names() -> Vec<&'static str> {
 /// The commands and file names the words may name, set in `<code>`.
 const CODE_NAMES: &[&str] = &[
     "claude auth logout",
+    "gh auth login",
     "claude",
     "config.json",
     "usage.json",
@@ -79,7 +80,8 @@ fn style(escaped: &str) -> String {
     let mut before: Option<char> = None;
     let mut rest = escaped;
     while let Some(first) = rest.chars().next() {
-        let boundary = !before.is_some_and(is_word);
+        // A name never starts inside a word or a path ("through", ".claude").
+        let boundary = !before.is_some_and(|c| is_word(c) || c == '.' || c == '\\' || c == '/');
         let named = names.iter().find(|(name, _)| {
             boundary
                 && rest.starts_with(name.as_str())
@@ -88,9 +90,14 @@ fn style(escaped: &str) -> String {
         let hit = match named {
             Some((name, style)) => Some((name.len(), *style)),
             None if boundary && first.is_ascii_digit() => {
-                let len = rest
-                    .find(|c: char| !c.is_ascii_digit())
-                    .unwrap_or(rest.len());
+                // Digits, with a decimal part when a dot is followed by a digit ("2.0").
+                let digits = |s: &str| s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len());
+                let mut len = digits(rest);
+                if rest[len..].starts_with('.')
+                    && rest[len + 1..].starts_with(|c: char| c.is_ascii_digit())
+                {
+                    len += 1 + digits(&rest[len + 1..]);
+                }
                 (!rest[len..].chars().next().is_some_and(is_word)).then_some((len, Style::Number))
             }
             None => None,
@@ -288,5 +295,21 @@ fn escaped_text_is_wrapped_after_escaping() {
     assert_eq!(
         words("a <b> & claude 2"),
         "a &lt;b&gt; &amp; <code>claude</code> <span class=\"n\">2</span>"
+    );
+}
+
+#[test]
+fn a_decimal_is_one_number() {
+    assert_eq!(
+        words("install 2.1 or later."),
+        "install <span class=\"n\">2.1</span> or later."
+    );
+}
+
+#[test]
+fn a_whole_command_is_wrapped_and_a_name_in_a_path_is_not() {
+    assert_eq!(
+        words("run gh auth login, then .claude and x/gh stay"),
+        "run <code>gh auth login</code>, then .claude and x/gh stay"
     );
 }

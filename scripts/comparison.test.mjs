@@ -120,6 +120,13 @@ test("slight: a change under 2x, either way, or none", () => {
   assert.equal(slight(pageSection(comparison(slower)))[2], true, "1.3x slower");
   const same = with20.replace(/^(\| 2\.0\.0 \| [^|]+\| )7 MB/m, "$196 MB");
   assert.equal(slight(pageSection(comparison(same)))[0], true, "about the same");
+  const rows = releaseRows(with20);
+  const cpu = METRICS[1].column;
+  const zero = with20
+    .split("\n")
+    .map((l) => (/^\| (1\.1\.0|2\.0\.0) \|/.test(l) ? l.replace(rows.get(l.split("|")[1].trim())[cpu], "0.0 s") : l))
+    .join("\n");
+  assert.equal(slight(pageSection(comparison(zero)))[1], true, "both zero");
 });
 
 test("the page holds no download button and no mark", () => {
