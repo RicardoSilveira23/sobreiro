@@ -4,11 +4,13 @@
    component, the badge words and the error-code table. Paper in light, night in dark, as the hero. */
 :root {
   /* The details' badges, as the app draws them: On track as soft words after a green dot, a
-     forecast outlined in amber, only Used up solid; never colour alone. */
+     forecast outlined in amber, Used up solid red, the other states on the bar's track colour in
+     ink; never colour alone. */
   --badge-ok:   light-dark(#1a7f37, #56d364);
   --badge-warn: light-dark(#9a5a00, #f2b65c);
   --badge-hot:  light-dark(#b42318, #ff8f80);
-  --badge-grey: light-dark(#6b6258, #bab2a8);
+  --badge-track: light-dark(#e4e4e4, #262626);
+  --badge-ink:   light-dark(#0d0d0d, #f4f4f4);
   --badge-soft: var(--fg-soft);
   --badge-fg:   light-dark(#ffffff, #0e081d);
   --code-bg:    light-dark(#f4f2fb, #1c1239);
@@ -24,7 +26,7 @@
 .m-head { background: var(--g-hero); }
 .top ul a[aria-current="page"] { color: var(--fg-strong); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.35em; }
 .manual { background: var(--g-hero); color: var(--fg); padding-bottom: clamp(56px, 7vw, 104px); }
-.manual :target, .manual [tabindex="-1"] { scroll-margin-top: 16px; }
+.manual :target, .manual [tabindex="-1"] { scroll-margin-top: 16px; } /* manual.js counts it for Where you are */
 .manual [tabindex="-1"]:focus { outline: none; }
 /* Back to contents: the list shows it has focus with a ring that fades, so the eye finds where it landed. */
 .manual #contents:focus { outline: 2px solid var(--accent); outline-offset: 10px; border-radius: 6px; animation: toc-found 1.8s var(--ease) forwards; }
@@ -145,15 +147,16 @@ html { scroll-padding-top: var(--where-h); }
 .menu-list > div { grid-template-columns: minmax(0, 1fr); }
 .files > div { grid-template-columns: 12.5rem minmax(0, 1fr); }
 @media (max-width: 560px) { .manual dl > div, .files > div { grid-template-columns: minmax(0, 1fr); } }
-.badge { display: inline-block; padding: 0.22em 0.7em 0.24em; border-radius: 999px; font: 700 0.875rem/1.45 var(--body); white-space: nowrap; color: var(--badge-fg); background: var(--badge-grey); }
+.badge { display: inline-block; padding: 0.22em 0.7em 0.24em; border-radius: 999px; font: 700 0.875rem/1.45 var(--body); white-space: nowrap; color: var(--badge-ink); background: var(--badge-track); }
 /* Times in a badge keep the figure face (Bricolage), at the badge's weight: never Atkinson's slashed zero. */
 .badge .n { font-weight: inherit; font-size: inherit; letter-spacing: 0; }
 .b-ok { display: inline-flex; align-items: center; gap: 0.45em; padding-inline: 0; color: var(--badge-soft); background: none; }
 .b-ok::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--badge-ok); }
 .b-warn { color: var(--badge-warn); background: none; box-shadow: inset 0 0 0 1px var(--badge-warn); }
-.b-hot { background: var(--badge-hot); }
-/* The forecast under On track: soft words, amber near the end (90% or more), with the dot. */
-.fc { font-weight: 700; color: var(--badge-soft); white-space: nowrap; }
+.b-hot { color: var(--badge-fg); background: var(--badge-hot); }
+/* The forecast under On track: soft words at regular weight, amber near the end (a forecast of 90%
+   or more), with the dot. */
+.fc { font-weight: 400; color: var(--badge-soft); white-space: nowrap; }
 .fc-near { color: var(--badge-warn); }
 .b-ok.near::before { background: var(--badge-warn); }
 

@@ -42,7 +42,9 @@
     var queued = false;
     var update = function () {
       queued = false;
-      var edge = where.offsetHeight + 1;
+      // A jump from the contents lands the part's scroll margin below the bar: count it, or the
+      // bar would still name the part before.
+      var edge = where.offsetHeight + parseFloat(getComputedStyle(parts[0]).scrollMarginTop || 0) + 1;
       var current = null;
       for (var i = 0; i < parts.length; i++) {
         if (parts[i].getBoundingClientRect().top <= edge) current = parts[i];

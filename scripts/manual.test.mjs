@@ -198,8 +198,8 @@ const badges = all(manual, "span.badge");
 const badgeOf = (cls) => badges.filter((b) => classes(b).includes(cls)).map(text);
 
 test("badges: On track is b-ok, Runs out and Likely used up are b-warn, only Used up is b-hot", () => {
-  assert.deepEqual(badgeOf("b-ok"), ["On track"]);
-  assert.deepEqual(badgeOf("b-warn"), ["Runs out 16:40", "Likely used up"]);
+  assert.deepEqual([...new Set(badgeOf("b-ok"))], ["On track"]);
+  assert.deepEqual(badgeOf("b-warn"), ["Runs out 4:40 PM", "Likely used up"]);
   assert.deepEqual(badgeOf("b-hot"), ["Used up"]);
   assert.deepEqual([...new Set(badgeOf("b-grey"))], ["Not used yet", "Too early", "Resetting"], "the other states are grey");
   for (const b of badges) assert.equal(classes(b).filter((c) => /^b-/.test(c)).length, 1, "one state each");
@@ -208,7 +208,7 @@ test("badges: On track is b-ok, Runs out and Likely used up are b-warn, only Use
   assert.doesNotMatch(text(manual), /\bEnds\b(?! with)/);
 });
 
-test("the badges' look: On track is words with no fill, warnings are outlined, Used up is the one solid", () => {
+test("the badges' look: On track is words with no fill, warnings are outlined, Used up is solid red, the rest track and ink", () => {
   assert.deepEqual([...rule(css, ".b-ok").matchAll(/background:\s*([^;]+)/g)].map((m) => m[1].trim()), ["none"], "no fill");
   assert.match(rule(css, ".b-ok"), /color:\s*var\(--badge-soft\)/);
   assert.match(rule(css, ".b-ok::before"), /width:\s*6px/);
@@ -216,16 +216,23 @@ test("the badges' look: On track is words with no fill, warnings are outlined, U
   assert.match(rule(css, ".b-warn"), /background:\s*none/);
   assert.match(rule(css, ".b-warn"), /box-shadow:\s*inset 0 0 0 1px var\(--badge-warn\)/, "outlined");
   assert.match(rule(css, ".b-hot"), /background:\s*var\(--badge-hot\)/);
+  assert.match(rule(css, ".badge"), /color:\s*var\(--badge-ink\)/, "the grey states: ink");
+  assert.match(rule(css, ".badge"), /background:\s*var\(--badge-track\)/, "on the track colour");
+  assert.match(css, /--badge-track:\s*light-dark\(#e4e4e4, #262626\)/, "the app's track in each theme");
+  assert.match(css, /--badge-ink:\s*light-dark\(#0d0d0d, #f4f4f4\)/, "the app's ink in each theme");
+  assert.doesNotMatch(text(manual), /only solid/, "the grey badges are solid too");
   for (const other of [".b-grey", ".b-ok", ".b-warn"]) {
     assert.doesNotMatch(rule(css, other), /var\(--badge-hot\)/, `${other} is not solid red`);
   }
 });
 
-test("the forecast line .fc: '~86% by then', in the warning colour when near", () => {
+test("the forecast line .fc: the picture's Session forecast, regular weight, amber when near", () => {
   const fc = all(manual, "span.fc");
-  assert.ok(fc.length >= 1);
-  assert.match(text(fc[0]), /^~\d+% by then$/);
+  assert.deepEqual(fc.map(text), ["~28% by then", "~93% by then"], "28% as the Session row of flyout-both draws it");
+  assert.ok(classes(fc[1]).includes("fc-near"));
+  assert.deepEqual(badges.filter((b) => classes(b).includes("near")).map(text), ["On track"], "the near-end dot is shown");
   assert.match(rule(css, ".fc"), /color:\s*var\(--badge-soft\)/);
+  assert.match(rule(css, ".fc"), /font-weight:\s*400/, "regular, as the app draws it");
   assert.match(rule(css, ".fc-near"), /color:\s*var\(--badge-warn\)/);
   assert.match(rule(css, ".b-ok.near::before"), /var\(--badge-warn\)/, "the dot turns amber near the limit");
 });

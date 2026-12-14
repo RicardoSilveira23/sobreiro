@@ -248,10 +248,12 @@ container); no bands; parts are separated by a hairline.
   Pictures sit on `.g-stage`, with the details' files (see above).
 - **Definition rows** `dl`: name and meaning in two columns under hairlines; stacked under 560px.
 - **Badges** follow the app's details. `.b-ok` "On track": soft-grey words (`--badge-soft`) after
-  a 6px green dot (`--badge-ok`), no fill. Under it a forecast line `.fc`, "~86% by then", in the
-  warning colour (`.fc-near`, and the dot turns amber) at 90% or more. `.b-warn` ("Runs out
-  <time>", "Likely used up"): outlined in `--badge-warn`, no fill. `.b-hot` ("Used up"): the only
-  solid badge, `--badge-hot` with `--badge-fg` text. Other states are grey. Always the word. A
+  a 6px green dot (`--badge-ok`), no fill. Beside it a forecast line `.fc`, "~28% by then" (the
+  Session row of the details picture), at regular weight, in the warning colour (`.fc-near`, and
+  the dot turns amber, `.b-ok.near`) when the forecast is 90% or more. `.b-warn` ("Runs out
+  <time>", "Likely used up"): outlined in `--badge-warn`, no fill. `.b-hot` ("Used up"): solid
+  `--badge-hot` with `--badge-fg` text. The other states: solid on the app's track colour
+  (`--badge-track`) in its ink (`--badge-ink`). Example times use one clock format. Always the word. A
   time in a badge keeps the display face.
 - **Error codes** `.codes`: one table, code in the display face with its level as a word under it
   (amber Warning, red Error), what happened, what to do; rows have the code as id and highlight
