@@ -951,6 +951,7 @@ fn a_shapes_picture_has_no_text() {
 /// 1.x app, as #43 drew them), purple bar colour, per state, style and theme at 100%, 150% and
 /// 200%. Before the second pass 2.0 had 0.91, 0.91 and 0.95 of it.
 #[rustfmt::skip]
+// The far-ends entries are 1.1's ink less the weekday, which 2.0 drops from dated times.
 const INK_1_1: [(&str, &str, &str, [u64; 3]); 108] = [
     ("claude-only", "bars", "light", [1_913_844, 4_281_821, 7_323_201]),
     ("claude-only", "bars", "dark", [1_810_425, 4_067_594, 6_979_848]),
@@ -1030,12 +1031,12 @@ const INK_1_1: [(&str, &str, &str, [u64; 3]); 108] = [
     ("badge-resetting", "battery", "dark", [1_879_990, 4_164_627, 7_219_107]),
     ("badge-resetting", "thermometer", "light", [2_097_098, 4_617_536, 7_966_737]),
     ("badge-resetting", "thermometer", "dark", [1_972_082, 4_367_789, 7_564_248]),
-    ("far-ends", "bars", "light", [1_539_144, 3_367_261, 5_820_428]),
-    ("far-ends", "bars", "dark", [1_416_732, 3_113_694, 5_401_124]),
-    ("far-ends", "battery", "light", [1_539_144, 3_367_261, 5_820_428]),
-    ("far-ends", "battery", "dark", [1_416_732, 3_113_694, 5_401_124]),
-    ("far-ends", "thermometer", "light", [1_539_144, 3_367_261, 5_820_428]),
-    ("far-ends", "thermometer", "dark", [1_416_732, 3_113_694, 5_401_124]),
+    ("far-ends", "bars", "light", [1_485_033, 3_283_194, 5_685_689]),
+    ("far-ends", "bars", "dark", [1_362_642, 3_030_836, 5_251_869]),
+    ("far-ends", "battery", "light", [1_485_033, 3_283_194, 5_685_689]),
+    ("far-ends", "battery", "dark", [1_362_642, 3_030_836, 5_251_869]),
+    ("far-ends", "thermometer", "light", [1_485_033, 3_283_194, 5_685_689]),
+    ("far-ends", "thermometer", "dark", [1_362_642, 3_030_836, 5_251_869]),
     ("long-footer", "bars", "light", [2_995_794, 6_643_568, 11_381_652]),
     ("long-footer", "bars", "dark", [2_803_989, 6_246_845, 10_763_808]),
     ("long-footer", "battery", "light", [3_058_547, 6_739_008, 11_606_586]),

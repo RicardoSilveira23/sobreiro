@@ -148,7 +148,7 @@ const ROWS: &[Row] = &[
         783000000000,
         "+09:00",
         "astral",
-        Some("As of Mon 2 Nov 🌇🌇🌇🌇🌇🌇 6:45."),
+        Some("As of 2 Nov 🌇🌇🌇🌇🌇🌇 6:45."),
     ),
     (
         "Off",
@@ -274,7 +274,7 @@ const ROWS: &[Row] = &[
         783000000000,
         "America/Santiago",
         "astral",
-        Some("As of Mon 2 Nov 🌅🌅🌅🌅🌅🌅 6:45."),
+        Some("As of 2 Nov 🌅🌅🌅🌅🌅🌅 6:45."),
     ),
     (
         "Ok",
@@ -364,7 +364,7 @@ const ROWS: &[Row] = &[
         793200000000,
         "Australia/Lord_Howe",
         "astral",
-        Some("From the Copilot CLI, as of Mon 2 Nov 🌇🌇🌇🌇🌇🌇 9:02."),
+        Some("From the Copilot CLI, as of 2 Nov 🌇🌇🌇🌇🌇🌇 9:02."),
     ),
     (
         "Ok",
@@ -418,7 +418,7 @@ const ROWS: &[Row] = &[
         793200000000,
         "+09:00",
         "astral",
-        Some("As of Mon 2 Nov 🌇🌇🌇🌇🌇🌇 7:02."),
+        Some("As of 2 Nov 🌇🌇🌇🌇🌇🌇 7:02."),
     ),
     (
         "Expired",
@@ -513,7 +513,7 @@ const ROWS: &[Row] = &[
         "America/Santiago",
         "astral",
         Some(
-            "No GitHub sign-in Sobreiro can use. Sign in with the Copilot CLI or gh. (G102) As of Mon 2 Nov 🌅🌅🌅🌅🌅🌅 6:45.",
+            "No GitHub sign-in Sobreiro can use. Sign in with the Copilot CLI or gh. (G102) As of 2 Nov 🌅🌅🌅🌅🌅🌅 6:45.",
         ),
     ),
     (
@@ -619,7 +619,7 @@ const ROWS: &[Row] = &[
         "+09:00",
         "astral",
         Some(
-            "GitHub didn't accept the sign-in. Sign in again with the Copilot CLI or gh. (G103) As of Mon 2 Nov 🌇🌇🌇🌇🌇🌇 6:45.",
+            "GitHub didn't accept the sign-in. Sign in again with the Copilot CLI or gh. (G103) As of 2 Nov 🌇🌇🌇🌇🌇🌇 6:45.",
         ),
     ),
     (
@@ -725,7 +725,7 @@ const ROWS: &[Row] = &[
         "America/Santiago",
         "astral",
         Some(
-            "GitHub asked Sobreiro to wait. Nothing to do: it asks again by itself. (G104) As of Mon 2 Nov 🌅🌅🌅🌅🌅🌅 7:02.",
+            "GitHub asked Sobreiro to wait. Nothing to do: it asks again by itself. (G104) As of 2 Nov 🌅🌅🌅🌅🌅🌅 7:02.",
         ),
     ),
     (
@@ -879,7 +879,7 @@ const ROWS: &[Row] = &[
         "+09:00",
         "astral",
         Some(
-            "Sobreiro can't reach GitHub. Check the connection; it tries again every 2 minutes. (G105) As of Mon 2 Nov 🌇🌇🌇🌇🌇🌇 6:45.",
+            "Sobreiro can't reach GitHub. Check the connection; it tries again every 2 minutes. (G105) As of 2 Nov 🌇🌇🌇🌇🌇🌇 6:45.",
         ),
     ),
     (
@@ -989,7 +989,7 @@ const ROWS: &[Row] = &[
         "+05:45",
         "astral",
         Some(
-            "Sobreiro can't reach GitHub. Check the connection; it tries again every 2 minutes. (G105) From the Copilot CLI, as of Mon 2 Nov 🌇🌇🌇🌇🌇🌇 4:04.",
+            "Sobreiro can't reach GitHub. Check the connection; it tries again every 2 minutes. (G105) From the Copilot CLI, as of 2 Nov 🌇🌇🌇🌇🌇🌇 4:04.",
         ),
     ),
     (
@@ -1055,7 +1055,7 @@ const ROWS: &[Row] = &[
         "America/Santiago",
         "astral",
         Some(
-            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (G106) As of Mon 2 Nov 🌅🌅🌅🌅🌅🌅 7:19.",
+            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (G106) As of 2 Nov 🌅🌅🌅🌅🌅🌅 7:19.",
         ),
     ),
     (
