@@ -155,7 +155,7 @@ pub fn states() -> Vec<(&'static str, FlyoutModel)> {
         ("both", model(&both, true, None)),
         ("with-spend", model(&with_spend, true, None)),
         ("no-reading", model(&[], true, None)),
-        // Nothing used and everything used: the battery full and empty, the thermometer too.
+        // Nothing used and everything used: the bars empty and full.
         (
             "empty-and-full",
             model(

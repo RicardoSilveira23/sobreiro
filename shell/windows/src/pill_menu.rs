@@ -14,34 +14,30 @@ use sobreiro_core::colours::BarColourOption;
 use sobreiro_core::config::{AppConfig, ConfigError, ShowOption};
 use sobreiro_core::connect::connect_message::{self, RECONNECT_TITLE};
 use sobreiro_core::connect::connection::ConnectionState;
-use sobreiro_core::display::{FlyoutStyle, PaceDays};
+use sobreiro_core::display::PaceDays;
 use sobreiro_core::live::claude_sign_in::{self, Offer};
 use std::path::Path;
 
-const BARS: u32 = 1;
-const BATTERY: u32 = 2;
-const THERMOMETER: u32 = 3;
-const PURPLE: u32 = 4;
-const ACCENT: u32 = 5;
-const EVERY_DAY: u32 = 6;
-const WEEKDAYS: u32 = 7;
-const TRAY_ONLY: u32 = 8;
-const TRAY_AND_PILL: u32 = 9;
-const AUTO_START: u32 = 10;
-const QUIT: u32 = 11;
-const CONNECT: u32 = 12;
-const RECONNECT: u32 = 13;
-const DISCONNECT: u32 = 14;
-const OPEN_DATA_FOLDER: u32 = 15;
-const ABOUT: u32 = 16;
-const SIGN_IN: u32 = 17;
-const SIGN_OUT: u32 = 18;
-const COPY_DIAGNOSTICS: u32 = 19;
+const PURPLE: u32 = 1;
+const ACCENT: u32 = 2;
+const EVERY_DAY: u32 = 3;
+const WEEKDAYS: u32 = 4;
+const TRAY_ONLY: u32 = 5;
+const TRAY_AND_PILL: u32 = 6;
+const AUTO_START: u32 = 7;
+const QUIT: u32 = 8;
+const CONNECT: u32 = 9;
+const RECONNECT: u32 = 10;
+const DISCONNECT: u32 = 11;
+const OPEN_DATA_FOLDER: u32 = 12;
+const ABOUT: u32 = 13;
+const SIGN_IN: u32 = 14;
+const SIGN_OUT: u32 = 15;
+const COPY_DIAGNOSTICS: u32 = 16;
 
 /// The one key of `config.json` a choice in the menu changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConfigChange {
-    Style(FlyoutStyle),
     BarColour(BarColourOption),
     Pace(PaceDays),
     Show(ShowOption),
@@ -88,7 +84,6 @@ pub fn entries(
         text: text.to_string(),
         checked,
     };
-    let style = |id: u32, text: &str, option: FlyoutStyle| item(id, text, config.style == option);
     let colour =
         |id: u32, text: &str, option: BarColourOption| item(id, text, config.bar_colour == option);
     let pace = |id: u32, text: &str, option: PaceDays| item(id, text, config.pace_days == option);
@@ -110,14 +105,6 @@ pub fn entries(
         .collect();
     menu.extend(connection);
     menu.extend([
-        Entry::Submenu {
-            text: "Style".to_string(),
-            items: vec![
-                style(BARS, "Bars", FlyoutStyle::Bars),
-                style(BATTERY, "Battery", FlyoutStyle::Battery),
-                style(THERMOMETER, "Thermometer", FlyoutStyle::Thermometer),
-            ],
-        },
         Entry::Submenu {
             text: "Bar colour".to_string(),
             items: vec![
@@ -158,9 +145,6 @@ pub fn entries(
 pub fn command(id: u32) -> Option<Command> {
     let change = |change: ConfigChange| Some(Command::Change(change));
     match id {
-        BARS => change(ConfigChange::Style(FlyoutStyle::Bars)),
-        BATTERY => change(ConfigChange::Style(FlyoutStyle::Battery)),
-        THERMOMETER => change(ConfigChange::Style(FlyoutStyle::Thermometer)),
         PURPLE => change(ConfigChange::BarColour(BarColourOption::Purple)),
         ACCENT => change(ConfigChange::BarColour(BarColourOption::Accent)),
         EVERY_DAY => change(ConfigChange::Pace(PaceDays::EveryDay)),
@@ -185,7 +169,6 @@ pub fn command(id: u32) -> Option<Command> {
 pub fn with_change(config: &AppConfig, change: ConfigChange) -> Option<AppConfig> {
     let mut next = config.clone();
     match change {
-        ConfigChange::Style(style) => next.style = style,
         ConfigChange::BarColour(colour) => next.bar_colour = colour,
         ConfigChange::Pace(pace) => next.pace_days = pace,
         ConfigChange::Show(show) => next.show = show,
@@ -262,7 +245,7 @@ mod tests {
         entries(config, auto_start, ConnectionState::Connected, None)
     }
 
-    /// The first entries' texts up to Style.
+    /// The first entries' texts up to Bar colour.
     fn first_texts(state: ConnectionState) -> Vec<String> {
         let menu = entries(&AppConfig::default(), false, state, None);
         let at = menu
@@ -295,7 +278,7 @@ mod tests {
         for state in STATES {
             let menu = entries(&AppConfig::default(), false, state, None);
             let first = first_texts(state).len();
-            assert_eq!(submenu(&menu, first).0, "Style");
+            assert_eq!(submenu(&menu, first).0, "Bar colour");
         }
     }
 
@@ -342,7 +325,6 @@ mod tests {
                 }
             };
             expected.extend([
-                "Style",
                 "Bar colour",
                 "Pace",
                 "Show",
@@ -361,11 +343,11 @@ mod tests {
     #[test]
     fn the_menu_is_in_1_1s_order_with_its_texts() {
         let menu = connected(&AppConfig::default(), false);
-        assert_eq!(menu.len(), 12);
-        assert_eq!(menu[5], Entry::Separator);
-        assert_eq!(menu[10], Entry::Separator);
-        let titles: Vec<_> = (1..5).map(|at| submenu(&menu, at).0).collect();
-        assert_eq!(titles, ["Style", "Bar colour", "Pace", "Show"]);
+        assert_eq!(menu.len(), 11);
+        assert_eq!(menu[4], Entry::Separator);
+        assert_eq!(menu[9], Entry::Separator);
+        let titles: Vec<_> = (1..4).map(|at| submenu(&menu, at).0).collect();
+        assert_eq!(titles, ["Bar colour", "Pace", "Show"]);
         let names = |at: usize| {
             submenu(&menu, at + 1)
                 .1
@@ -373,16 +355,15 @@ mod tests {
                 .map(|(text, _)| text)
                 .collect::<Vec<_>>()
         };
-        assert_eq!(names(0), ["Bars", "Battery", "Thermometer"]);
-        assert_eq!(names(1), ["Sobreiro purple", "Windows accent"]);
-        assert_eq!(names(2), ["Every day", "Weekdays only"]);
-        assert_eq!(names(3), ["Tray icon only", "Tray icon and taskbar pill"]);
+        assert_eq!(names(0), ["Sobreiro purple", "Windows accent"]);
+        assert_eq!(names(1), ["Every day", "Weekdays only"]);
+        assert_eq!(names(2), ["Tray icon only", "Tray icon and taskbar pill"]);
         assert_eq!(item(&menu, 0).0, "Disconnect from Claude Code");
-        assert_eq!(item(&menu, 6).0, "Start with Windows");
-        assert_eq!(item(&menu, 7).0, "Open data folder");
-        assert_eq!(item(&menu, 8).0, "Copy diagnostics");
-        assert_eq!(item(&menu, 9).0, "About Sobreiro");
-        assert_eq!(item(&menu, 11).0, "Quit");
+        assert_eq!(item(&menu, 5).0, "Start with Windows");
+        assert_eq!(item(&menu, 6).0, "Open data folder");
+        assert_eq!(item(&menu, 7).0, "Copy diagnostics");
+        assert_eq!(item(&menu, 8).0, "About Sobreiro");
+        assert_eq!(item(&menu, 10).0, "Quit");
     }
 
     #[test]
@@ -395,27 +376,23 @@ mod tests {
                 .collect()
         };
         let config = AppConfig {
-            style: FlyoutStyle::Thermometer,
             bar_colour: BarColourOption::Accent,
             pace_days: PaceDays::Weekdays,
             show: ShowOption::TrayOnly,
             ..AppConfig::default()
         };
-        assert_eq!(checks(&config, 0), [false, false, true]);
+        assert_eq!(checks(&config, 0), [false, true]);
         assert_eq!(checks(&config, 1), [false, true]);
-        assert_eq!(checks(&config, 2), [false, true]);
-        assert_eq!(checks(&config, 3), [true, false]);
+        assert_eq!(checks(&config, 2), [true, false]);
         let config = AppConfig {
-            style: FlyoutStyle::Bars,
             bar_colour: BarColourOption::Purple,
             pace_days: PaceDays::EveryDay,
             show: ShowOption::TrayAndPill,
             ..AppConfig::default()
         };
-        assert_eq!(checks(&config, 0), [true, false, false]);
+        assert_eq!(checks(&config, 0), [true, false]);
         assert_eq!(checks(&config, 1), [true, false]);
-        assert_eq!(checks(&config, 2), [true, false]);
-        assert_eq!(checks(&config, 3), [false, true]);
+        assert_eq!(checks(&config, 2), [false, true]);
     }
 
     #[test]
@@ -440,7 +417,7 @@ mod tests {
                 Entry::Submenu { items, .. } => ids.extend(items.iter().map(|item| item.id)),
             }
         }
-        assert_eq!(ids.len(), 18);
+        assert_eq!(ids.len(), 15);
         assert!(ids.iter().all(|id| *id != 0 && command(*id).is_some()));
         let mut unique = ids.clone();
         unique.sort_unstable();
@@ -451,10 +428,6 @@ mod tests {
         assert_eq!(command(DISCONNECT), Some(Command::Connect(false)));
         assert_eq!(command(SIGN_IN), Some(Command::SignIn));
         assert_eq!(command(SIGN_OUT), Some(Command::SignOut));
-        assert_eq!(
-            command(BATTERY),
-            Some(Command::Change(ConfigChange::Style(FlyoutStyle::Battery)))
-        );
         assert_eq!(
             command(ACCENT),
             Some(Command::Change(ConfigChange::BarColour(
@@ -480,7 +453,7 @@ mod tests {
 
     #[test]
     fn the_start_with_windows_check_follows_the_flag() {
-        let checked = |on: bool| item(&connected(&AppConfig::default(), on), 6).1;
+        let checked = |on: bool| item(&connected(&AppConfig::default(), on), 5).1;
         assert!(checked(true));
         assert!(!checked(false));
     }
@@ -490,20 +463,12 @@ mod tests {
         let config = AppConfig {
             chained_command: Some("echo".to_string()),
             extra: vec![("note".to_string(), "1".to_string())],
-            style: FlyoutStyle::Bars,
             bar_colour: BarColourOption::Purple,
             pace_days: PaceDays::EveryDay,
             show: ShowOption::TrayAndPill,
             ..AppConfig::default()
         };
         let changes = [
-            (
-                ConfigChange::Style(FlyoutStyle::Battery),
-                AppConfig {
-                    style: FlyoutStyle::Battery,
-                    ..config.clone()
-                },
-            ),
             (
                 ConfigChange::BarColour(BarColourOption::Accent),
                 AppConfig {
@@ -531,7 +496,6 @@ mod tests {
         }
         // Already that value: nothing to save.
         for same in [
-            ConfigChange::Style(FlyoutStyle::Bars),
             ConfigChange::BarColour(BarColourOption::Purple),
             ConfigChange::Pace(PaceDays::EveryDay),
             ConfigChange::Show(ShowOption::TrayAndPill),
@@ -542,13 +506,8 @@ mod tests {
 
     #[test]
     fn each_choice_is_saved_through_core_with_everything_else_kept() {
-        let text = "{\r\n  \"style\": \"bars\",\r\n  \"bar_colour\": \"purple\",\r\n  \"show\": \"trayandpill\",\r\n  \"pace\": \"everyday\",\r\n  \"other\": [1, 2]\r\n}";
+        let text = "{\r\n  \"bar_colour\": \"purple\",\r\n  \"show\": \"trayandpill\",\r\n  \"pace\": \"everyday\",\r\n  \"other\": [1, 2],\r\n  \"style\": \"bars\"\r\n}";
         let cases = [
-            (
-                ConfigChange::Style(FlyoutStyle::Battery),
-                "\"style\": \"bars\"",
-                "\"style\": \"battery\"",
-            ),
             (
                 ConfigChange::BarColour(BarColourOption::Accent),
                 "\"bar_colour\": \"purple\"",

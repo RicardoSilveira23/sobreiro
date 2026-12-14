@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use sobreiro_core::bridge::BridgeConfig;
 use sobreiro_core::colours::BarColourOption;
 use sobreiro_core::config::{AppConfig, ConfigError, PreviousStatusLine, ShowOption};
-use sobreiro_core::display::{FlyoutStyle, PaceDays};
+use sobreiro_core::display::PaceDays;
 
 use crate::TestFolder;
 
@@ -46,7 +46,6 @@ fn extra<'a>(config: &'a AppConfig, key: &str) -> Option<&'a str> {
 fn assert_default(config: &AppConfig) {
     assert_eq!(config.chained_command, None);
     assert_eq!(config.previous, None);
-    assert_eq!(config.style, FlyoutStyle::Bars);
     assert_eq!(config.bar_colour, BarColourOption::Purple);
     assert_eq!(config.show, ShowOption::TrayAndPill);
     assert_eq!(config.pace_days, PaceDays::EveryDay);
@@ -191,7 +190,6 @@ fn round_trips_every_field() {
         previous: Some(PreviousStatusLine {
             raw_json: Some(RAW.to_string()),
         }),
-        style: FlyoutStyle::Thermometer,
         bar_colour: BarColourOption::Accent,
         extra: vec![("future".to_string(), "[1, 2]".to_string())],
         ..AppConfig::default()
@@ -202,7 +200,6 @@ fn round_trips_every_field() {
 
     assert_eq!(loaded.chained_command.as_deref(), Some("node a.js"));
     assert_eq!(loaded.previous.unwrap().raw_json.as_deref(), Some(RAW));
-    assert_eq!(loaded.style, FlyoutStyle::Thermometer);
     assert_eq!(loaded.bar_colour, BarColourOption::Accent);
     assert_eq!(loaded.extra, [("future".to_string(), "[1, 2]".to_string())]);
 }
@@ -260,31 +257,39 @@ fn previous_null_is_distinct_from_absent() {
 
 #[test]
 fn unknown_key_survives_load_and_save() {
-    let (_folder, path) = write("unknown-key", r#"{"future": [1, 2], "style":"battery"}"#);
+    let (_folder, path) = write("unknown-key", r#"{"future": [1, 2]}"#);
 
     AppConfig::load(&path).unwrap().save(&path).unwrap();
 
     let again = AppConfig::load(&path).unwrap();
     assert_eq!(extra(&again, "future"), Some("[1, 2]"));
-    assert_eq!(again.style, FlyoutStyle::Battery);
+}
+
+/// 2.2 and earlier wrote `style`. It is no setting any more, so it is kept like any other key
+/// Sobreiro does not know, untouched, and nothing reads it.
+#[test]
+fn an_old_style_key_is_kept_untouched() {
+    let (_folder, path) = write(
+        "old-style",
+        r#"{"style":"bars","bar_colour":"accent","other":1}"#,
+    );
+
+    let loaded = AppConfig::load(&path).unwrap();
+    assert_eq!(extra(&loaded, "style"), Some(r#""bars""#));
+    loaded.save(&path).unwrap();
+
+    let again = AppConfig::load(&path).unwrap();
+    assert_eq!(extra(&again, "style"), Some(r#""bars""#));
+    assert_eq!(again.bar_colour, BarColourOption::Accent);
+    assert!(again.to_json().unwrap().contains("\"style\": \"bars\""));
 }
 
 #[test]
-fn style_and_colour_load_and_unknown_values_fall_back() {
-    let known = load(
-        "style-known",
-        r#"{"style":"battery","bar_colour":"accent"}"#,
-    )
-    .unwrap();
-    assert_eq!(known.style, FlyoutStyle::Battery);
+fn colour_loads_and_unknown_values_fall_back() {
+    let known = load("colour-known", r#"{"bar_colour":"accent"}"#).unwrap();
     assert_eq!(known.bar_colour, BarColourOption::Accent);
 
-    let unknown = load(
-        "style-unknown",
-        r#"{"style":"hologram","bar_colour":"mauve"}"#,
-    )
-    .unwrap();
-    assert_eq!(unknown.style, FlyoutStyle::Bars);
+    let unknown = load("colour-unknown", r#"{"bar_colour":"mauve"}"#).unwrap();
     assert_eq!(unknown.bar_colour, BarColourOption::Purple);
 }
 
@@ -337,21 +342,6 @@ fn a_file_someone_is_writing_is_not_read() {
 /// Not in the C# tests. Every choice has the name 1.x wrote: the C# name in small letters.
 #[test]
 fn every_choice_is_written_by_its_name_and_read_back() {
-    let styles = [
-        (FlyoutStyle::Bars, "bars"),
-        (FlyoutStyle::Battery, "battery"),
-        (FlyoutStyle::Thermometer, "thermometer"),
-    ];
-    for (style, name) in styles {
-        let config = AppConfig {
-            style,
-            ..AppConfig::default()
-        };
-        let json = config.to_json().unwrap();
-        assert!(json.contains(&format!(r#""style": "{name}""#)), "{json}");
-        assert_eq!(load(&format!("choice-{name}"), &json).unwrap(), config);
-    }
-
     let colours = [
         (BarColourOption::Purple, "purple"),
         (BarColourOption::Accent, "accent"),
@@ -410,11 +400,10 @@ fn a_missing_folder_gives_default() {
 #[test]
 fn numeric_strings_are_not_enum_values() {
     for number in ["1", "0"] {
-        let text = format!(r#"{{"style":"{number}","bar_colour":"{number}"}}"#);
+        let text = format!(r#"{{"bar_colour":"{number}"}}"#);
 
         let loaded = load(&format!("numeric-{number}"), &text).unwrap();
 
-        assert_eq!(loaded.style, FlyoutStyle::Bars, "{number}");
         assert_eq!(loaded.bar_colour, BarColourOption::Purple, "{number}");
     }
 }
@@ -457,7 +446,7 @@ fn save_gives_the_bytes_the_csharp_writes() {
     let rows = [
         (
             AppConfig::default(),
-            "{\r\n  \"style\": \"bars\",\r\n  \"bar_colour\": \"purple\",\r\n  \"show\": \"trayandpill\",\r\n  \"pace\": \"everyday\"\r\n}",
+            "{\r\n  \"bar_colour\": \"purple\",\r\n  \"show\": \"trayandpill\",\r\n  \"pace\": \"everyday\"\r\n}",
         ),
         (
             AppConfig {
@@ -465,7 +454,6 @@ fn save_gives_the_bytes_the_csharp_writes() {
                 previous: Some(PreviousStatusLine {
                     raw_json: Some(PREVIOUS.to_string()),
                 }),
-                style: FlyoutStyle::Thermometer,
                 bar_colour: BarColourOption::Accent,
                 show: ShowOption::TrayOnly,
                 pace_days: PaceDays::Weekdays,
@@ -474,14 +462,14 @@ fn save_gives_the_bytes_the_csharp_writes() {
                     ("live_usage".to_string(), "true".to_string()),
                 ],
             },
-            "{\r\n  \"chained_command\": \"node a.js\",\r\n  \"previous_status_line\": {\"type\":\"command\",\"command\":\"x\",\"padding\":0},\r\n  \"style\": \"thermometer\",\r\n  \"bar_colour\": \"accent\",\r\n  \"show\": \"trayonly\",\r\n  \"pace\": \"weekdays\",\r\n  \"future\": [1, 2],\r\n  \"live_usage\": true\r\n}",
+            "{\r\n  \"chained_command\": \"node a.js\",\r\n  \"previous_status_line\": {\"type\":\"command\",\"command\":\"x\",\"padding\":0},\r\n  \"bar_colour\": \"accent\",\r\n  \"show\": \"trayonly\",\r\n  \"pace\": \"weekdays\",\r\n  \"future\": [1, 2],\r\n  \"live_usage\": true\r\n}",
         ),
         (
             AppConfig {
                 previous: Some(PreviousStatusLine { raw_json: None }),
                 ..AppConfig::default()
             },
-            "{\r\n  \"previous_status_line\": null,\r\n  \"style\": \"bars\",\r\n  \"bar_colour\": \"purple\",\r\n  \"show\": \"trayandpill\",\r\n  \"pace\": \"everyday\"\r\n}",
+            "{\r\n  \"previous_status_line\": null,\r\n  \"bar_colour\": \"purple\",\r\n  \"show\": \"trayandpill\",\r\n  \"pace\": \"everyday\"\r\n}",
         ),
     ];
     for (number, (config, written_by_csharp)) in rows.into_iter().enumerate() {
@@ -597,7 +585,7 @@ fn a_kept_value_is_written_as_it_was_read() {
     assert_eq!(extra(&loaded, "half"), Some(r#""\uD800""#));
     assert_eq!(
         loaded.to_json().unwrap(),
-        "{\r\n  \"style\": \"bars\",\r\n  \"bar_colour\": \"purple\",\r\n  \"show\": \"trayandpill\",\r\n  \"pace\": \"everyday\",\r\n  \"future\": { \"a\" : [ 1 ,\r\n 2 ] },\r\n  \"x\": \"\\u00e9\\/\",\r\n  \"big\": 1e999,\r\n  \"half\": \"\\uD800\"\r\n}"
+        "{\r\n  \"bar_colour\": \"purple\",\r\n  \"show\": \"trayandpill\",\r\n  \"pace\": \"everyday\",\r\n  \"future\": { \"a\" : [ 1 ,\r\n 2 ] },\r\n  \"x\": \"\\u00e9\\/\",\r\n  \"big\": 1e999,\r\n  \"half\": \"\\uD800\"\r\n}"
     );
 }
 
@@ -611,8 +599,11 @@ fn a_key_written_twice() {
     );
     assert_eq!(loaded.unwrap().chained_command.as_deref(), Some("a"));
 
-    let loaded = load("twice-style", r#"{"style":"battery","style":"x"}"#);
-    assert_eq!(loaded.unwrap().style, FlyoutStyle::Bars);
+    let loaded = load(
+        "twice-colour",
+        r#"{"bar_colour":"accent","bar_colour":"x"}"#,
+    );
+    assert_eq!(loaded.unwrap().bar_colour, BarColourOption::Purple);
 
     let loaded = load(
         "twice-previous",
@@ -637,20 +628,19 @@ fn a_key_written_twice() {
 /// choice whole, with capitals or without.
 #[test]
 fn keys_are_exact_and_names_ignore_only_capitals() {
-    let loaded = load("names-key-case", r#"{"Style":"battery"}"#).unwrap();
-    assert_eq!(loaded.style, FlyoutStyle::Bars);
-    assert_eq!(extra(&loaded, "Style"), Some(r#""battery""#));
+    let loaded = load("names-key-case", r#"{"Bar_colour":"accent"}"#).unwrap();
+    assert_eq!(loaded.bar_colour, BarColourOption::Purple);
+    assert_eq!(extra(&loaded, "Bar_colour"), Some(r#""accent""#));
 
-    let loaded = load("names-key-spelled", r#"{"st\u0079le":"b\u0061ttery"}"#).unwrap();
-    assert_eq!(loaded.style, FlyoutStyle::Battery);
+    let loaded = load("names-key-spelled", r#"{"bar_c\u006flour":"acc\u0065nt"}"#).unwrap();
+    assert_eq!(loaded.bar_colour, BarColourOption::Accent);
     assert!(loaded.extra.is_empty());
 
     let loaded = load(
         "names-capitals",
-        r#"{"style":"BATTERY","bar_colour":"ACCENT","show":"TRAYONLY","pace":"WEEKDAYS"}"#,
+        r#"{"bar_colour":"ACCENT","show":"TRAYONLY","pace":"WEEKDAYS"}"#,
     )
     .unwrap();
-    assert_eq!(loaded.style, FlyoutStyle::Battery);
     assert_eq!(loaded.bar_colour, BarColourOption::Accent);
     assert_eq!(loaded.show, ShowOption::TrayOnly);
     assert_eq!(loaded.pace_days, PaceDays::Weekdays);
@@ -658,14 +648,13 @@ fn keys_are_exact_and_names_ignore_only_capitals() {
     // Spaces around a name, two names, and two signs that only look like a K and an s (the
     // kelvin sign and the long s of old print).
     let rows = [
-        r#"{"style":" battery "}"#,
-        r#"{"style":"Bars,Battery"}"#,
+        r#"{"pace":" weekdays "}"#,
+        r#"{"pace":"Weekdays,EveryDay"}"#,
         "{\"pace\":\"wee\u{212a}days\"}",
         "{\"pace\":\"weekday\u{17f}\"}",
     ];
     for (number, text) in rows.into_iter().enumerate() {
         let loaded = load(&format!("names-not-{number}"), text).unwrap();
-        assert_eq!(loaded.style, FlyoutStyle::Bars, "{text}");
         assert_eq!(loaded.pace_days, PaceDays::EveryDay, "{text}");
     }
 }
@@ -675,8 +664,8 @@ fn keys_are_exact_and_names_ignore_only_capitals() {
 /// takes in every kind of space.
 #[test]
 fn load_reads_the_file_as_the_csharp_reads_it() {
-    let loaded = load("read-mark", "\u{feff}{\"style\":\"battery\"}").unwrap();
-    assert_eq!(loaded.style, FlyoutStyle::Battery);
+    let loaded = load("read-mark", "\u{feff}{\"pace\":\"weekdays\"}").unwrap();
+    assert_eq!(loaded.pace_days, PaceDays::Weekdays);
 
     let blank = ["\u{feff}", "\u{feff}  \n", "\u{a0}\u{2003}\u{3000}\u{85}"];
     for (number, text) in blank.into_iter().enumerate() {
@@ -698,8 +687,8 @@ fn load_reads_the_file_as_the_csharp_reads_it() {
         "\u{200b}",
         "\0",
         // What looser readers of JSON let through.
-        r#"{/* x */"style":"battery"}"#,
-        r#"{"style":"battery",}"#,
+        r#"{/* x */"pace":"weekdays"}"#,
+        r#"{"pace":"weekdays",}"#,
         "{} {}",
         r#"{"future":01}"#,
     ];
@@ -715,7 +704,7 @@ fn load_reads_the_file_as_the_csharp_reads_it() {
 fn half_a_character_where_sobreiro_reads_is_not_json() {
     let rows = [
         r#"{"chained_command":"\uD800"}"#,
-        r#"{"style":"\uD800"}"#,
+        r#"{"pace":"\uD800"}"#,
         r#"{"\uD800":1}"#,
     ];
     for (number, text) in rows.into_iter().enumerate() {

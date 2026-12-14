@@ -42,8 +42,7 @@ editors' Copilot menus. Claude Code shows its session and weekly limits when you
 or in the VS Code extension. Sobreiro keeps those numbers on the taskbar for whichever you use, or
 both: a small pill beside the clock and a tray icon for each, with a badge that says whether you're
 on track or when you'd run out at this pace. Credit: the idea came from
-[luisg0nc/claude-pill](https://github.com/luisg0nc/claude-pill), and the Battery and Thermometer
-styles from [MSpiechowicz/harness-useful-dashboard](https://github.com/MSpiechowicz/harness-useful-dashboard).
+[luisg0nc/claude-pill](https://github.com/luisg0nc/claude-pill).
 
 ## What it shows
 
@@ -56,7 +55,7 @@ styles from [MSpiechowicz/harness-useful-dashboard](https://github.com/MSpiechow
 - **A tray icon for each:** one ring for Copilot, two for Claude Code.
 - **Hover** the pill or a tray icon for when each limit resets.
 - **Click** it for the details: each limit, what's used or left, when it resets, and the badge.
-- **Right-click** it for the menu: the style, the bar colour, the pace, what to show and Connect
+- **Right-click** it for the menu: the bar colour, the pace, what to show and Connect
   to Claude Code. When Claude Code's sign-in has expired, was refused or is missing, the menu also
   offers **Sign in to Claude Code** (Claude Code's window is closed once it has finished writing
   its files); while it is signed in, **Sign out of Claude Code**, to change accounts.
@@ -71,19 +70,6 @@ styles from [MSpiechowicz/harness-useful-dashboard](https://github.com/MSpiechow
     <td align="center">GitHub Copilot</td>
     <td align="center">Claude Code</td>
     <td align="center">Both</td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td><img src="media/stills/details/both-bars-dark@1x.png" width="330" height="452" alt="The details in Bars: what you've used, with Session, Weekly and AI credits"></td>
-    <td><img src="media/stills/details/both-battery-dark@1x.png" width="330" height="440" alt="The details in Battery: what's left, with Session, Weekly and AI credits"></td>
-    <td><img src="media/stills/details/both-thermometer-dark@1x.png" width="330" height="504" alt="The details in Thermometer: what's left, with Session, Weekly and AI credits"></td>
-  </tr>
-  <tr>
-    <td align="center">Bars, the default: what you've used</td>
-    <td align="center">Battery: what's left</td>
-    <td align="center">Thermometer: what's left</td>
   </tr>
 </table>
 

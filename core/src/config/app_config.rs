@@ -9,7 +9,7 @@ use serde::de::{Deserialize, Deserializer, IgnoredAny, MapAccess, Visitor};
 use serde_json::value::RawValue;
 
 use crate::colours::BarColourOption;
-use crate::display::{FlyoutStyle, PaceDays};
+use crate::display::PaceDays;
 use crate::io::{atomic_file, bounded_read};
 
 /// The status line the user had before Connect: the raw JSON object, or `None` when there was
@@ -33,7 +33,6 @@ pub struct AppConfig {
     pub chained_command: Option<String>,
     /// `None` when the file has no such key; a key holding `null` is a status line of "none".
     pub previous: Option<PreviousStatusLine>,
-    pub style: FlyoutStyle,
     pub bar_colour: BarColourOption,
     pub show: ShowOption,
     pub pace_days: PaceDays,
@@ -46,7 +45,6 @@ impl Default for AppConfig {
         AppConfig {
             chained_command: None,
             previous: None,
-            style: FlyoutStyle::Bars,
             bar_colour: BarColourOption::Purple,
             show: ShowOption::TrayAndPill,
             pace_days: PaceDays::EveryDay,
@@ -92,18 +90,12 @@ impl std::error::Error for ConfigError {
 
 const CHAINED_KEY: &str = "chained_command";
 const PREVIOUS_KEY: &str = "previous_status_line";
-const STYLE_KEY: &str = "style";
 const COLOUR_KEY: &str = "bar_colour";
 const SHOW_KEY: &str = "show";
 const PACE_KEY: &str = "pace";
 
 // The name each choice has in the file. Reading takes them with capitals too (those of the
 // English alphabet); writing uses these.
-const STYLES: [(&str, FlyoutStyle); 3] = [
-    ("bars", FlyoutStyle::Bars),
-    ("battery", FlyoutStyle::Battery),
-    ("thermometer", FlyoutStyle::Thermometer),
-];
 const COLOURS: [(&str, BarColourOption); 2] = [
     ("purple", BarColourOption::Purple),
     ("accent", BarColourOption::Accent),
@@ -152,7 +144,6 @@ impl AppConfig {
                     let raw_json = (raw != "null").then(|| raw.to_string());
                     config.previous = Some(PreviousStatusLine { raw_json });
                 }
-                STYLE_KEY => config.style = named(raw, &STYLES, FlyoutStyle::Bars)?,
                 COLOUR_KEY => config.bar_colour = named(raw, &COLOURS, BarColourOption::Purple)?,
                 SHOW_KEY => config.show = named(raw, &SHOWS, ShowOption::TrayAndPill)?,
                 PACE_KEY => config.pace_days = named(raw, &PACES, PaceDays::EveryDay)?,
@@ -186,7 +177,6 @@ impl AppConfig {
             };
             lines.push(line(PREVIOUS_KEY, value));
         }
-        lines.push(line(STYLE_KEY, &quoted(name_of(self.style, &STYLES))));
         lines.push(line(
             COLOUR_KEY,
             &quoted(name_of(self.bar_colour, &COLOURS)),

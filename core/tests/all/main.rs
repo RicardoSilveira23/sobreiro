@@ -59,7 +59,6 @@ mod forced_failure;
 mod from_1_1;
 mod full_screen;
 mod gh_cli;
-mod glyph_fill;
 mod http;
 mod limit_list;
 mod limit_status;

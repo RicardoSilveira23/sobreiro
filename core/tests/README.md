@@ -794,7 +794,7 @@ folder `Colours`), a time in the user's zone and on the user's clock (`When`, `D
 time that falls on weekdays (`WorkingTime`), the pace of a limit and its badge (`Pace`,
 `LimitStatus`), the rings, the marks on figures that stopped, and where the flyout opens
 (`Rings`, `PillStale`, `FlyoutPlacement`), the models of the flyout, the pill and the tray
-tooltip (`FlyoutModel`, `GlyphFill`, `PillModel`, `TooltipText`), and the sentence under
+tooltip (`FlyoutModel`, `PillModel`, `TooltipText`), and the sentence under
 Copilot's figures (`CopilotStateText`, in `core/src/copilot/copilot_state_text.rs`).
 
 1.x took the time zone and the culture from .NET. Core asks the system nothing, so the shell
@@ -842,7 +842,6 @@ and `tooltip_text::credits_figures_answers_as_the_csharp_did`.
 | `PillStaleTests.cs` | `core/tests/all/pill_stale.rs` | 34 | 34 | 13, and 3 new |
 | `FlyoutPlacementTests.cs` | `core/tests/all/flyout_placement.rs` | 8 | 8 | 8, and 3 new |
 | `FlyoutModelTests.cs` | `core/tests/all/flyout_model.rs` | 29 | 29 | 23, and 4 new |
-| `GlyphFillTests.cs` | `core/tests/all/glyph_fill.rs` | 5 | 5 | 5, and 1 new |
 | `PillModelTests.cs` | `core/tests/all/pill_model.rs` | 16 | 16 | 16, and 1 new |
 | `TooltipTextTests.cs` | `core/tests/all/tooltip_text.rs` | 9 | 9 | 9, and 5 new |
 | `LegacyDisplayTests.cs` | | 5 | 3 | 0 |
@@ -966,8 +965,7 @@ typed. A moment in a row is a count of ticks, and a double is held bit for bit.
   days, and the time and the badge can be written for it. 1.x stopped with an error there.
 - `flyout_model::the_default_options_are_the_csharp_defaults`: the arguments the C# could leave
   out are a `FlyoutOptions` here.
-- `glyph_fill::glyph_fill_answers_as_the_csharp_did` (189 views, every tie of a twentieth) and
-  `pill_model::pill_model_answers_as_the_csharp_did` (149 rows, the three ways to make a
+- `pill_model::pill_model_answers_as_the_csharp_did` (149 rows, the three ways to make a
   model, credits that reset in each zone at month ends and across changes).
 - `tooltip_text::render_answers_as_the_csharp_did` (80 rows; the C# also wrote out 2 on the
   bridge under the app's earlier name, left out as 2.0 does not look for it) and
@@ -1223,10 +1221,9 @@ held as `NAME.reading.json`.
 
 ### Rust tests with no C# test
 
-- Reads, 32 tests: each file is loaded by Core, compared with the values 1.1 reads (written out
+- Reads, 29 tests: each file is loaded by Core, compared with the values 1.1 reads (written out
   in the test), and written back to the same bytes.
-  - `config_style_bars`, `config_style_battery`, `config_style_thermometer`,
-    `config_bar_colour_purple`, `config_bar_colour_accent`, `config_show_trayandpill`,
+  - `config_bar_colour_purple`, `config_bar_colour_accent`, `config_show_trayandpill`,
     `config_show_trayonly`, `config_pace_everyday`, `config_pace_weekdays`: every member of each
     setting.
   - `config_connect_previous_status_line`, `config_connect_no_previous_status_line`: the config
@@ -1237,8 +1234,8 @@ held as `NAME.reading.json`.
     field 1.1 writes.
   - `alerts_{session,weekly,copilot_credits,spend}_{80,95}_{resets,no_resets}`: 16 tests, one
     mark each, at each threshold, with and without a reset time; and `alerts_all_kinds`.
-- Pairs, 13 tests: Core loads `before`, makes the change, and writes `after` to the byte.
-  - `config_change_style`, `config_change_bar_colour`, `config_change_show`,
+- Pairs, 12 tests: Core loads `before`, makes the change, and writes `after` to the byte.
+  - `config_change_bar_colour`, `config_change_show`,
     `config_change_pace`: a config holding a previous status line, a chained command and
     unknown keys; one setting changed, every other key and value kept.
   - `usage_status_line_window_kept`, `usage_status_line_window_replaced`,

@@ -8,8 +8,6 @@ pub mod clock_format;
 pub mod duration;
 pub mod flyout_model;
 pub mod flyout_placement;
-pub mod flyout_style;
-pub mod glyph_fill;
 pub mod limit_status;
 pub mod pace;
 pub mod pace_days;
@@ -23,6 +21,5 @@ pub mod working_time;
 pub mod zone;
 
 pub use clock_format::ClockFormat;
-pub use flyout_style::FlyoutStyle;
 pub use pace_days::PaceDays;
 pub use zone::{Zone, ZoneChange};

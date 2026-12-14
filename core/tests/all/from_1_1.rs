@@ -13,7 +13,7 @@ use sobreiro_core::alerts::alert_policy;
 use sobreiro_core::alerts::alert_state::{AlertMark, AlertState};
 use sobreiro_core::colours::BarColourOption;
 use sobreiro_core::config::{AppConfig, PreviousStatusLine, ShowOption};
-use sobreiro_core::display::{FlyoutStyle, PaceDays, Zone};
+use sobreiro_core::display::{PaceDays, Zone};
 use sobreiro_core::limits::{Limit, LimitKind};
 use sobreiro_core::live::usage_api_json;
 use sobreiro_core::usage::rate_limits_json;
@@ -77,24 +77,13 @@ fn unknown_keys() -> Vec<(String, String)> {
     .collect()
 }
 
+/// A file 1.1 wrote with a `style` the app no longer has: loaded with the key kept, ignored.
 #[test]
-fn config_style_bars() {
-    config_reads("config-style-bars.json", AppConfig::default());
-}
-
-#[test]
-fn config_style_battery() {
-    config_reads(
-        "config-style-battery.json",
-        config_with(|c| c.style = FlyoutStyle::Battery),
-    );
-}
-
-#[test]
-fn config_style_thermometer() {
-    config_reads(
-        "config-style-thermometer.json",
-        config_with(|c| c.style = FlyoutStyle::Thermometer),
+fn config_with_an_old_style_key_loads_and_keeps_it() {
+    let loaded = AppConfig::load(&fixture_path("config-style-bars.json")).unwrap();
+    assert_eq!(
+        loaded,
+        config_with(|c| c.extra = vec![("style".to_string(), r#""bars""#.to_string())])
     );
 }
 
@@ -182,7 +171,6 @@ fn config_before() -> AppConfig {
         previous: Some(PreviousStatusLine {
             raw_json: Some(PREVIOUS.to_string()),
         }),
-        style: FlyoutStyle::Thermometer,
         bar_colour: BarColourOption::Accent,
         show: ShowOption::TrayOnly,
         pace_days: PaceDays::Weekdays,
@@ -205,11 +193,6 @@ fn config_pair(name: &str, change: impl FnOnce(&mut AppConfig)) {
         &std::fs::read(&path).unwrap(),
         &fixture(&format!("config-change-{name}.after.json")),
     );
-}
-
-#[test]
-fn config_change_style() {
-    config_pair("style", |c| c.style = FlyoutStyle::Battery);
 }
 
 #[test]

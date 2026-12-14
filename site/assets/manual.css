@@ -38,7 +38,7 @@
 figcaption { margin-top: 6px; font-size: 14px; color: var(--soft); }
 
 /* The details panel: the tallest picture sets the box, so a press moves nothing */
-.panel { display: flex; align-items: flex-end; height: 504px; }
+.panel { display: flex; align-items: flex-end; height: 452px; }
 .panel img { width: 330px; max-width: 100%; height: auto; }
 .styles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 600 13px Sora, system-ui, sans-serif; color: var(--soft); }
 .styles button { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--v); border-radius: 8px; background: none; color: var(--vt); font: 600 15px Inter, system-ui, sans-serif; cursor: pointer; }
