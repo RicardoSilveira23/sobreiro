@@ -213,7 +213,7 @@ pub fn states() -> Vec<(&'static str, FlyoutModel)> {
         // 41% at 11 of 30 days runs out in the first days of December, over 17 days on: the
         // badge is long and the resets-in text no longer fits beside it.
         (
-            "far-ends",
+            "far-runs-out",
             model(&[credits(41.0, TimeDelta::hours(442))], false, None),
         ),
         (

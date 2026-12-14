@@ -323,7 +323,7 @@ mod tests {
             "Session, 100% used, Used up, resets in 2h"
         );
         assert_eq!(
-            lines("far-ends")[3],
+            lines("far-runs-out")[3],
             "AI credits, 41% used, Runs out 3 Dec 12:00 PM, resets in 18d 10h, 6,150 of 15,000 credits"
         );
     }

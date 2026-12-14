@@ -27,7 +27,7 @@ const STATES: [&str; 21] = [
     "badge-not-used-yet",
     "badge-too-early",
     "badge-resetting",
-    "far-ends",
+    "far-runs-out",
     "long-footer",
     "long-note",
     "spend-no-reset",
@@ -468,7 +468,7 @@ fn a_far_ends_badge_puts_the_resets_in_text_on_a_second_line() {
         let palette = NightPalette::for_dark(dark);
         let (soft, ground) = (palette.soft, palette.ground);
         for (scale, factor) in SCALES {
-            let far = picture("far-ends", theme, "purple", scale);
+            let far = picture("far-runs-out", theme, "purple", scale);
             let near_badge = picture("copilot-only", theme, "purple", scale);
             let label = format!("{theme} {scale}x");
             // The badge's line is 59 to 79 under the row's top; its text starts at the badge's end
