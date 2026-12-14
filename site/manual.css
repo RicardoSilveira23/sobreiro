@@ -149,7 +149,7 @@ html { scroll-padding-top: var(--where-h); }
 .menu-list > div { grid-template-columns: minmax(0, 1fr); }
 .files > div { grid-template-columns: 12.5rem minmax(0, 1fr); }
 @media (max-width: 560px) { .manual dl > div, .files > div { grid-template-columns: minmax(0, 1fr); } }
-.badge { display: inline-block; padding: 0.22em 0.7em 0.24em; border-radius: 999px; font: 700 0.875rem/1.45 var(--body); white-space: nowrap; color: var(--badge-ink); background: var(--badge-track); }
+.badge { display: inline-block; padding: 0.22em 0.7em 0.24em; border-radius: 999px; font: 500 0.875rem/1.45 var(--body); white-space: nowrap; color: var(--badge-ink); background: var(--badge-track); }
 /* Times in a badge keep the figure face (Bricolage), at the badge's weight: never Atkinson's slashed zero. */
 .badge .n { font-weight: inherit; font-size: inherit; letter-spacing: 0; }
 .b-ok { display: inline-flex; align-items: center; gap: 0.45em; padding-inline: 0; color: var(--badge-soft); background: none; }
