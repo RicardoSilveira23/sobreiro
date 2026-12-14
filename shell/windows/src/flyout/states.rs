@@ -180,6 +180,30 @@ pub fn states() -> Vec<(&'static str, FlyoutModel)> {
                 None,
             ),
         ),
+        // The weekly limit at 75% and at 93% used with a day and 8 h left: on track, forecast about
+        // 88% and 98%, the second near the end.
+        (
+            "week-75",
+            model(
+                &[
+                    session(15.0, TimeDelta::minutes(141)),
+                    weekly(75.0, TimeDelta::hours(24)),
+                ],
+                true,
+                None,
+            ),
+        ),
+        (
+            "week-93",
+            model(
+                &[
+                    session(15.0, TimeDelta::minutes(141)),
+                    weekly(93.0, TimeDelta::hours(8)),
+                ],
+                true,
+                None,
+            ),
+        ),
         ("badge-ends", badge(70.0, two_hours)),
         ("badge-likely-used-up", badge(99.5, two_hours)),
         ("badge-used-up", badge(100.0, two_hours)),
