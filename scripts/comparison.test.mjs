@@ -129,6 +129,14 @@ test("slight: a change under 2x, either way, or none", () => {
   assert.equal(slight(pageSection(comparison(zero)))[1], true, "both zero");
 });
 
+test("a 2.0 bar longer than 1.1's scrolls in from 1.1's length", () => {
+  assert.doesNotMatch(pageSection(comparison(with20)), /data-from/, "1.1 is the full width today");
+  const larger = with20.replace(/^(\| 2\.0\.0 \| [^|]+\| )7 MB/m, "$1192 MB");
+  const html = pageSection(comparison(larger));
+  assert.match(html, /<p class="new"><span>v2\.0<\/span><i data-w="1" data-from="0\.5"><\/i>/);
+  assert.match(cssBlock(comparison(larger)), /\.pair \.new i\[data-from="0\.5"\] \{ --from: 0\.5; \}/);
+});
+
 test("the page holds no download button and no mark", () => {
   const html = pageSection(comparison(with20));
   assert.doesNotMatch(html, /class="mn"|Download|rmark|<svg/);

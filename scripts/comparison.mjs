@@ -160,8 +160,11 @@ export function pageSection(c) {
   const charts = c.metrics.map((m) => {
     const [a, b] = m.figures;
     const [x, word] = cut(m.multiple);
+    // The 2.0 bar scrolls in from 1.1's length (main.js): data-from names it when it is not the
+    // full width, which styles.css takes as the default.
+    const from = (cls) => (cls && a.share < 1 ? ` data-from="${share(a.share)}"` : "");
     const bar = (r, f, cls) =>
-      `<p${cls}><span>v${esc(r.name)}</span><i data-w="${share(f.share)}"></i><em>${esc(f.text)}</em></p>`;
+      `<p${cls}><span>v${esc(r.name)}</span><i data-w="${share(f.share)}"${from(cls)}></i><em>${esc(f.text)}</em></p>`;
     return [
       `      <figure class="m${m.slight ? " slight" : ""}" aria-labelledby="${m.id}">`,
       `<figcaption id="${m.id}">${esc(m.title)}</figcaption>`,
@@ -276,9 +279,11 @@ export function svg(c) {
 // One rule per bar length the section uses: each bar's share of the longer, from its data-w.
 export function cssBlock(c) {
   const shares = [...new Set(c.metrics.flatMap((m) => m.figures.map((f) => share(f.share))))];
+  const froms = [...new Set(c.metrics.map((m) => m.figures[0].share).filter((s) => s < 1).map(share))];
   return [
     CSS_OPEN,
     ...shares.map((w) => `.pair i[data-w="${w}"] { --w: ${w}; }`),
+    ...froms.map((w) => `.pair .new i[data-from="${w}"] { --from: ${w}; }`),
     CSS_CLOSE,
   ].join("\n");
 }
