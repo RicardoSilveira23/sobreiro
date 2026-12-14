@@ -30,4 +30,4 @@ Sobreiro reads two sign-ins it doesn't own, so these matter most:
 - The bridge writes only the `rate_limits` fields and a timestamp to `usage.json`.
 
 Problems with the addresses themselves belong to Anthropic or GitHub. The README's section
-[What it reads, what it sends](README.md#what-it-reads-what-it-sends) has the detail.
+[What it reads and sends](README.md#what-it-reads-and-sends) has the detail.

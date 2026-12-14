@@ -127,12 +127,6 @@ function stepWords(c) {
     " but most of its memory still went to WPF, the toolkit it is drawn with."
   );
 }
-// Why 2.0 is in Rust. No figures: the cards carry them.
-const whyTitle = (c) => (c.charted.length ? "Why 2.0 moved to Rust" : "Why 2.0 moves to Rust");
-const WHY =
-  "Of three other shells built and measured the same way, the Rust one rested lowest and ships as" +
-  " one small file.";
-const whyWords = (c) => [stepWords(c), WHY].filter(Boolean);
 
 // A multiple cut for the card: the number large, its word after it.
 const cut = (t) => (t === "about the same" ? ["≈", "about the same"] : t.split(" "));
@@ -145,19 +139,27 @@ const num = (f) => {
   return `<span class="n">${esc(n)}</span>&nbsp;${esc(unit)}`;
 };
 
-export function pageSection(c) {
-  const name = (build) => RELEASES.find((r) => r.build === build).name;
+const name = (build) => RELEASES.find((r) => r.build === build).name;
+
+// The lead says what the bars show; 1.1's step from 1.0 only while there is no 2.0 to chart. The
+// page and the README say the same words, each with its own way of writing a version and a figure.
+function leadWords(c, v, n) {
   const [old, now] = [name(BASE), name(NEW)];
   const lead = [];
-  // The lead says what the bars show; 1.1's step from 1.0 only while there is no 2.0 to chart.
   if (c.step && !c.metrics.length) {
     const [cpu0, cpu1] = c.step.cpu;
-    lead.push(`Sobreiro ${ver(old)} had already cut idle CPU from ${num(cpu0)} to ${num(cpu1)} an hour`);
+    lead.push(`Sobreiro ${v(old)} had already cut idle CPU from ${n(cpu0)} to ${n(cpu1)} an hour`);
   }
   if (c.metrics.length) {
     const [a, b] = c.metrics[0].figures;
-    lead.push(`The Rust rewrite, ${ver(now)}, took private memory from ${num(a)} to ${num(b)}`);
+    lead.push(`The Rust rewrite, ${v(now)}, took private memory from ${n(a)} to ${n(b)}`);
   }
+  return lead;
+}
+
+export function pageSection(c) {
+  const old = name(BASE);
+  const lead = leadWords(c, ver, num);
   const charts = c.metrics.map((m) => {
     const [a, b] = m.figures;
     const [x, word] = cut(m.multiple);
@@ -215,7 +217,7 @@ export function docsBlock(c) {
   ].join("\n");
 }
 
-// The README's part: the same words and, once 2.0.0 has a row, the picture and the table.
+// The README's part: the manual's heading and lead and, once 2.0.0 has a row, the picture and the table.
 export function readmeBlock(c) {
   const table = c.metrics.length
     ? [
@@ -229,12 +231,13 @@ export function readmeBlock(c) {
     : [];
   return [
     OPEN,
-    `## ${whyTitle(c)}`,
+    "## How light it is",
     "",
-    whyWords(c).join("\n\n"),
+    ...(c.step || c.metrics.length ? [`${leadWords(c, (n) => `v${n}`, (f) => f.text).join("")}.`] : []),
     ...table,
     "",
-    "Every figure, and how it is measured: [docs/baseline.md](docs/baseline.md).",
+    (c.metrics.length ? `Measured on v${NEW} against v${name(BASE)}, on one desktop PC with Windows 11 at 100% scale. ` : "") +
+      "Every figure, and how it is measured: [docs/baseline.md](docs/baseline.md).",
     CLOSE,
   ].join("\n");
 }

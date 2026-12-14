@@ -161,7 +161,10 @@ test("the README says the same, and shows the picture and table once 2.0 has a r
   const r = readmeBlock(comparison(with20));
   assert.match(r, /<img src="docs\/images\/comparison\.svg" width="760" alt="Private memory: 1\.1 96 MB, 2\.0 7 MB\./);
   assert.match(r, /^\| Sobreiro\.exe \| 168\.9 MB \| 9\.3 MB, 18× smaller \|$/m);
-  assert.match(r, /^## Why 2\.0 moved to Rust$/m);
+  assert.match(r, /^## How light it is$/m);
+  assert.match(r, /^The Rust rewrite, v2\.0, took private memory from 96 MB to 7 MB\.$/m);
+  assert.match(r, /^Measured on v2\.0\.0 against v1\.1, on one desktop PC/m);
+  assert.match(readmeBlock(comparison(without20)), /^Sobreiro v1\.1 had already cut idle CPU from /m);
 });
 
 test("every bar on the page has its rule in the stylesheet, and no rule is left without a bar", () => {

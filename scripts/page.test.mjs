@@ -494,3 +494,66 @@ test("links in running text are padded to a 44px target", () => {
   assert.match(read("site/styles.css"), /\.req a, \.foot \.note a, \.fine a, \.caveat a \{ padding-block: 12px; margin-block: -12px; \}/);
   assert.match(read("site/manual.css"), /\.manual p a, \.manual li a, \.manual dd a, \.manual td a \{ padding-block: 12px; margin-block: -12px; \}/);
 });
+
+// ---- the README: the same face as the landing page, in GitHub's form ----
+
+const readme = read("README.md");
+const readmeDoc = parse(readme);
+const sections = [...readme.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+const sectionOf = (title) => readme.split(/^## /m).find((s) => s.startsWith(`${title}\n`)) ?? "";
+
+test("the README opens with the landing page's headline, lede and requirement line", () => {
+  const lead = all(readmeDoc, "p").find((p) => all(p, "b").some((b) => text(b) === HEADLINE));
+  assert.ok(lead, "the headline, in bold, under the name");
+  const lines = lead.kids.filter((k) => k.tag !== "br").map(text).filter(Boolean);
+  assert.deepEqual(lines, [text(one(home, "h1")), text(one(home, "p.lede")), text(one(home, "p.req"))]);
+  assert.ok(all(readmeDoc, "a").some((a) => a.attrs.href === DOWNLOAD && text(a) === "Download Sobreiro.exe"), "the same download");
+});
+
+test("the README's parts come in their order, and its links land on its headings", () => {
+  const order = ["Run it", "What it shows", "What it reads and sends", "Why Sobreiro", "How light it is", "Known limits", "Building from source", "Layout"];
+  assert.deepEqual(sections.filter((s) => order.includes(s)), order);
+  assert.ok(readme.indexOf("> [!NOTE]") < readme.indexOf("## Run it"), "the caveat comes first");
+  const slug = (h) => h.toLowerCase().replace(/[^\w\s-]/g, "").replace(/\s/g, "-");
+  const anchors = new Set(sections.map(slug));
+  for (const [, f] of readme.matchAll(/href="#([^"]+)"/g)) assert.ok(anchors.has(f), `#${f}`);
+  assert.match(read("SECURITY.md"), /\(README\.md#what-it-reads-and-sends\)/, "SECURITY.md points at the section");
+});
+
+test("the README's pictures are files in the repo, each with words for what it shows", () => {
+  const imgs = all(readmeDoc, "img").filter((i) => !/^https:/.test(i.attrs.src));
+  assert.ok(imgs.length >= 6, "the mark, the details and the taskbar, and a row of three");
+  for (const i of imgs) {
+    assert.ok(existsSync(join(root, i.attrs.src)), i.attrs.src);
+    assert.ok((i.attrs.alt ?? "").length > 20, `${i.attrs.src} says what it shows`);
+  }
+  for (const s of all(readmeDoc, "source")) assert.ok(existsSync(join(root, s.attrs.srcset)), s.attrs.srcset);
+  for (const f of readdirSync(join(root, "docs/images"))) assert.ok(readme.includes(`docs/images/${f}`), `docs/images/${f} is used`);
+  assert.ok(readme.includes(all(home, "img").find((i) => i.attrs.id === "panel-img").attrs.src.replace("-1x", "-2x").replace("assets/", "site/assets/")), "the hero is the landing page's details");
+});
+
+test("the README's pill reads as the site's, and Claude Code comes before Copilot", () => {
+  const shows = sectionOf("What it shows");
+  for (const f of ["5h 15%", "7d 45%", "AI 17%"]) assert.ok(shows.includes(`\`${f}\``), f);
+  for (const [, dt, dd] of all(one(home, "dl.key"), "div").map((d) => [null, text(one(d, "dt")), text(one(d, "dd"))])) {
+    assert.ok(shows.includes(`**${dt}:** ${dd.replace(/’/g, "'")}`), `the key's ${dt}`);
+  }
+  for (const [name, t] of [["README.md", readme], ...Object.entries(raw)]) assert.doesNotMatch(t, /Copilot(,| and| or) Claude Code/, name);
+});
+
+test("the README's summary of what it reads and sends keeps every fact on tokens and addresses", () => {
+  const data = sectionOf("What it reads and sends");
+  for (const want of [
+    "`GET https://api.anthropic.com/api/oauth/usage`",
+    "`GET https://api.github.com/copilot_internal/user`",
+    "only the access token in `.credentials.json`",
+    "`COPILOT_GITHUB_TOKEN`, `GH_TOKEN` and `GITHUB_TOKEN`",
+    "`gh auth token --hostname github.com`",
+    "never stored, logged or renewed",
+    "no telemetry, no update checks",
+    "only the `rate_limits` fields and the time",
+    "`settings.json`, `statusLine`",
+    "](https://sobreiro.ricardosilveira.dev/manual/#data)",
+  ]) assert.ok(data.includes(want), want);
+  assert.equal([...data.matchAll(/https:\/\/api\.[\w.]+/g)].map((m) => m[0]).sort().join(" "), "https://api.anthropic.com https://api.github.com");
+});
