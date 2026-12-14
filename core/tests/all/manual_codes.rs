@@ -133,13 +133,63 @@ fn level(level: Level) -> (&'static str, &'static str) {
     }
 }
 
-/// The section for `codes`, in the manual's own pattern: a table with one row each, the code and
-/// its level as the row's head, then the cause and the fix.
+/// What each code's letter stands for, in the catalogue's order.
+const GROUPS: &[(char, &str)] = &[
+    ('B', "the bridge and Connect"),
+    ('C', "Claude Code's Live usage"),
+    ('F', "files in the data folder"),
+    ('G', "GitHub Copilot"),
+    ('P', "the pill and the taskbar"),
+    ('S', "starting and the shell"),
+];
+
+fn group_name(letter: char) -> &'static str {
+    GROUPS
+        .iter()
+        .find(|(l, _)| *l == letter)
+        .map(|(_, name)| *name)
+        .unwrap_or_else(|| panic!("no group name for the letter {letter}: add it to GROUPS"))
+}
+
+/// The section for `codes`, in the manual's own pattern: a line of links to each letter's group,
+/// then a table with one row group per letter, headed by the letter and what it stands for, and
+/// one row per code: the code and its level as the row's head, then the cause and the fix.
 fn section(codes: &[&ErrorCode]) -> String {
-    let mut out = String::from(
-        "      <table class=\"codes\">\n        <caption class=\"vh\">Error codes: what happened and what to do</caption>\n        <thead><tr><th scope=\"col\">Code</th><th scope=\"col\">What happened</th><th scope=\"col\">What to do</th></tr></thead>\n        <tbody>\n",
-    );
+    let mut letters: Vec<char> = Vec::new();
     for code in codes {
+        let letter = code.code.chars().next().unwrap();
+        if letters.last() != Some(&letter) {
+            letters.push(letter);
+        }
+    }
+    let index: Vec<String> = letters
+        .iter()
+        .map(|l| {
+            format!(
+                "<a href=\"#codes-{}\" aria-label=\"{l}: {}\">{l}</a>",
+                l.to_ascii_lowercase(),
+                group_name(*l)
+            )
+        })
+        .collect();
+    let mut out = format!(
+        "      <p class=\"code-index\">By letter: {}</p>\n      <table class=\"codes\">\n        <caption class=\"vh\">Error codes: what happened and what to do</caption>\n        <thead><tr><th scope=\"col\">Code</th><th scope=\"col\">What happened</th><th scope=\"col\">What to do</th></tr></thead>\n",
+        index.join(" ")
+    );
+    let mut open: Option<char> = None;
+    for code in codes {
+        let letter = code.code.chars().next().unwrap();
+        if open != Some(letter) {
+            if open.is_some() {
+                out.push_str("        </tbody>\n");
+            }
+            out.push_str(&format!(
+                "        <tbody>\n          <tr class=\"grp\"><th scope=\"rowgroup\" colspan=\"3\" id=\"codes-{}\" tabindex=\"-1\"><span class=\"grp-l\">{letter}</span> {}</th></tr>\n",
+                letter.to_ascii_lowercase(),
+                escape(group_name(letter))
+            ));
+            open = Some(letter);
+        }
         let id = escape(code.code);
         let (class, label) = level(code.level);
         out.push_str(&format!(
@@ -212,7 +262,7 @@ fn the_section_has_one_anchored_row_per_code() {
 #[test]
 fn what_the_catalogue_says_is_escaped() {
     let tricky = ErrorCode {
-        code: "X1\"9",
+        code: "B1\"9",
         level: Level::Warn,
         cause: "a <b> & c",
         fix: "say \"no\"",
@@ -220,7 +270,7 @@ fn what_the_catalogue_says_is_escaped() {
     let text = section(&[&tricky]);
     assert!(text.contains("a &lt;b&gt; &amp; c"));
     assert!(text.contains("say &quot;no&quot;"));
-    assert!(text.contains("id=\"X1&quot;9\""));
+    assert!(text.contains("id=\"B1&quot;9\""));
     assert!(!text.contains("<b>"));
 }
 

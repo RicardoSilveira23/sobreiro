@@ -94,10 +94,10 @@ const sections = all(manual, "section.m-sec");
 const main = one(manual, "main");
 const ID = (e) => e.attrs.id;
 
-test("the parts: install, connect, shows, live, data, uninstall, limits, codes, in this order", () => {
+test("the parts: install, connect, shows, options, live, data, light, uninstall, limits, codes, in this order", () => {
   assert.deepEqual(manual.problems, []);
   // every id the old manual had, kept: the app, the README and shared links point at them
-  assert.deepEqual(sections.map(ID), ["install", "connect", "shows", "live", "data", "uninstall", "limits", "codes"]);
+  assert.deepEqual(sections.map(ID), ["install", "connect", "shows", "options", "live", "data", "light", "uninstall", "limits", "codes"]);
   for (const s of sections) {
     assert.equal(s.attrs["aria-labelledby"], `${s.attrs.id}-h`);
     assert.equal(s.attrs.tabindex, "-1", "an in-page link moves focus to the part");
@@ -155,8 +155,20 @@ test("the error codes: one table, one row per catalogue code, in the catalogue's
   const table = one(manual, "table.codes");
   assert.ok(sections.at(-1).kids.length && all(sections.at(-1), "table.codes")[0] === table, "in the Error codes part");
   assert.equal(all(manual, "table").length, 1);
-  const rows = all(one(table, "tbody"), "tr");
+  const groups = all(table, "tbody");
+  const rows = groups.flatMap((g) => all(g, "tr")).filter((tr) => !classes(tr).includes("grp"));
   assert.deepEqual(rows.map(ID), catalogue);
+  // one row group per letter, headed by the letter, and a line of links to each
+  const letters = [...new Set(catalogue.map((c) => c[0]))];
+  assert.deepEqual(groups.map((g) => all(g, "tr")[0]).map((tr) => text(one(tr, "span.grp-l"))), letters);
+  for (const g of groups) {
+    const head = one(all(g, "tr")[0], "th");
+    assert.equal(head.attrs.scope, "rowgroup");
+    assert.ok(all(g, "tr").slice(1).every((tr) => ID(tr)[0] === text(one(head, "span.grp-l"))), "each group holds its letter's codes");
+  }
+  const index = all(one(manual, "p.code-index"), "a");
+  assert.deepEqual(index.map((a) => a.attrs.href), letters.map((l) => `#codes-${l.toLowerCase()}`));
+  assert.deepEqual(groups.map((g) => "#" + one(all(g, "tr")[0], "th").attrs.id), index.map((a) => a.attrs.href));
   for (const tr of rows) {
     assert.equal(tr.attrs.tabindex, "-1", `${ID(tr)}: a link moves focus to its row`);
     const th = one(tr, "th");
@@ -294,4 +306,35 @@ test("the manual is a reading column: no bands, parts under a hairline, the wher
 test("the manual wears the site's one stylesheet first, then its own", () => {
   assert.deepEqual(all(manual, "link[rel=stylesheet]").map((l) => l.attrs.href), ["../styles.css", "../manual.css"]);
   assert.match(sheet, /\.skip/);
+});
+
+test("every topic can be linked: each h3 has an id, all ids unique", () => {
+  const h3 = all(manual, "h3");
+  assert.ok(h3.length > 30);
+  for (const h of h3) assert.ok(h.attrs.id, `${text(h)} has an id`);
+  const ids = [...raw.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(ids).size, ids.length, "no id twice");
+  for (const [, frag] of raw.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(frag), `#${frag} exists`);
+});
+
+test("the settings have a part of their own; the badges a topic of their own", () => {
+  const options = one(manual, "section[id=options]");
+  assert.deepEqual(all(options, "h3").map(text), ["The menu", "Bar colour", "Pace", "Show"]);
+  const badgeTopic = one(manual, "h3[id=what-the-badge-says]").parent;
+  assert.ok(!classes(badgeTopic).includes("with-fig"), "full width, after the details picture");
+});
+
+test("Bar colour shows the Session row cropped, purple beside the accent", () => {
+  const crops = all(one(manual, "div.crops"), "figure.crop");
+  assert.deepEqual(crops.map((f) => text(one(f, "figcaption"))), ["Sobreiro purple", "Windows accent"]);
+  assert.ok(/purple/.test(one(crops[0], "img").attrs.src) && /accent/.test(one(crops[1], "img").attrs.src));
+});
+
+test("an inline badge and its forecast never break apart", () => {
+  assert.equal((raw.match(/<span class="nw"><span class="badge b-ok[^"]*">On track<\/span> <span class="fc/g) || []).length, all(manual, "span.fc").length);
+});
+
+test("the error codes' lede says what each letter is", () => {
+  const lede = text(one(one(manual, "section[id=codes]"), "p.sec-lede"));
+  for (const l of ["B", "C", "F", "G", "P", "S"]) assert.match(lede, new RegExp(`\\b${l} [A-Za-z]`));
 });

@@ -36,8 +36,8 @@ asks two addresses for numbers and draws them as rings, like a cork oak trunk in
 
 | Token | Value | Used for |
 |---|---|---|
-| `--g-hero`, `--g-b` | #fcfbff / #0e081d | Hero, details, sends |
-| `--g-a`, `--g-stage` | #f4f2fb / #140b2a | States, performance, details stage |
+| `--g-hero`, `--g-b` | #fcfbff / #0e081d | Hero, details |
+| `--g-a`, `--g-stage` | #f4f2fb / #140b2a | States, sends, details stage |
 | `--g-card` | #ece8f8 / #1c1239 | Caveat, notes |
 | `--g-close` | #5434da / #24135f | The ending: download and footer |
 
@@ -121,14 +121,15 @@ These reproduce the app and Windows. They are not brand colours.
 
 - Container `.wrap`: 1200px, gutter `--gutter` clamp(16px, 5vw, 64px). Sections pad `--section`
   clamp(72px, 8vw, 120px). Bands alternate paper and mist; no tall empty bands.
-- Section order: hero, what you see (`.states`), the details, performance (`.cmp`), what it sends
-  (`.sends`), the ending (`.foot`).
+- Section order: hero, what you see (`.states`), the details, what it sends (`.sends`), the ending
+  (`.foot`). The measured figures live in the manual (How light it is); the hero says light and
+  Rust in its lede, once.
 - Hero: open on the page (no frame), copy beside the trunk (7/5 columns), ending on the drawn
   taskbar at the content width. The taskbar is in the first viewport at 1440x900, 2000x1000,
   1024x768, 768x1024 and 375x812. At 640px and under the trunk becomes a 160px band.
 - `.states`: two by two above 640px, one column below; each `.bar-chip` holds its pill at a fixed
   zoom (2x, 1.5x or 1.35x by container width). Never four across.
-- Performance: two columns from 1000px, one below. `.charts` is a size container with
+- Performance (the manual's How light it is): one column in the reading column. `.charts` is a size container with
   breakpoints in rem, so they follow the reader's text size.
 - Radii: 4px drawn pill ground, 6px taskbar, 8px links and brand mark, 12px chips and cards, 16px
   hero chip, 20px details stage, 999px round targets. The filled button alone has uneven corners.
@@ -141,7 +142,9 @@ These reproduce the app and Windows. They are not brand colours.
 
 - **Filled button** `.paint-btn`: "Download Sobreiro.exe" links the release file; heartwood with
   white text by day, paint with night text at night, paint on the ending. Hover lifts 2px. The
-  requirement line under the hero's button names the file's size rounded ("About 12 MB").
+  hero holds only the headline, one line (lightweight, Windows 11, Rust), the button and its small line
+  ("Free and open source, about 12 MB"): the pill is the focus. The plans sit in the key (each row names its own)
+  and in the ending's note beside the second button; the caveat covers the Windows warning.
 - **Nav**: brand, Manual link, GitHub mark (`.gh`, named "Sobreiro on GitHub"), theme switch. No
   star count (nothing is fetched).
 - **Theme switch** `.theme`: one 44px round button, no ring at rest, hairline on hover; moon in
@@ -153,7 +156,7 @@ These reproduce the app and Windows. They are not brand colours.
   pill at 2x (1.5x under 640px) in a slot as wide as the pill gets during its session, so the
   rings stay still while the figures change. It matches the app's own renders at that scale within
   a pixel.
-- **Pause / play** `.play`: one 44px round button beside the hero caption; swaps "Pause the
+- **Pause / play** `.play`: one 44px round button beside the hero caption, its hairline shown at rest; swaps "Pause the
   sample" / "Play the sample". A pause lasts the visit (sessionStorage). Hidden without
   JavaScript, under reduced motion and in print.
 - **Hero taskbar** `.tb`: a drawn Windows 11 taskbar, 48px, 6px corners, on the content width.
@@ -163,15 +166,17 @@ These reproduce the app and Windows. They are not brand colours.
   the clock always stay whole, and at least 12px stays between the pill and the nearest app.
 - **Details stage** `.g-stage`: frames the app's details picture, never text. A `<picture>` with a
   dark `<source data-theme-source>` and the light `<img>`, 330 by 512, `loading="lazy"`.
-  `theme.js` points the source at a stored theme so only the shown theme downloads.
-- **Performance** `section.cmp`: generated (see below). Bars are 10px with 5px rounded right ends
+  `theme.js` points the source at a stored theme so only the shown theme downloads. In the
+  markup the words come first; CSS draws the picture first beside them, and under 760px after them.
+- **Performance** `div.cmp`, in the manual's `#light` part: generated (see below). Bars are 10px with 5px rounded right ends
   on one scale; each pair shares a subgrid so bars stay comparable at any width. A multiplier
   under 2x gets `.slight` and the soft ink.
 - **Requests drawing** `.flow-map`: Sobreiro's box (`.node`), one line labelled "Every 5 minutes",
   and a fork to the two addresses and a dashed "Nothing else" box. `aria-hidden`; a figcaption
   gives its text. Arrows are pseudo-elements. Restacks under 820px.
-- **Caveat** `.caveat`: the card ending the sends section, on `--g-card`, 12px corners; two
-  paragraphs, "Before you install" and "If Windows warns".
+- **Sends** `.sends-head`: the heading, one paragraph (one request each, tokens never kept) and a
+  `.manual-link` to the manual's `#data`; sign-ins, files and retries live there, not here.
+- **Caveat** `.caveat`: the card ending the sends section, on `--g-card`, 12px corners; two paragraphs, "Before you install" (which ends on how to take it off, linking the manual's `#uninstall`) and "If Windows warns".
 - **Product marks**: Claude and GitHub Copilot as one-colour shapes in an inline SVG sprite,
   filled with `currentColor`. Never brand colours. Windows is a generic monitor outline.
 - **Mono** outside code stays on endpoints and `rate_limits`.
@@ -201,9 +206,7 @@ HTML and an inline SVG at the app's DIPs (`pill.slint`), selected by `[data-pill
 
 - On load the hero chip settles while the rings appear from the heart outward.
 - The pills' session (above), paused by the pause button. The requests drawing plays one beat of
-  about 3 s each time it enters view: a dot goes to each address and returns hollow, once. The
-  performance bar for 2.0 starts at 1.1's length and shrinks to its own (1.3s, ease-out) once on
-  scroll-in. Nothing else moves except hover states and the details swap.
+  about 3 s each time it enters view: a dot goes to each address and returns hollow, once.. Nothing else moves except hover states and the details swap.
 - No animation that starts on its own lasts over 5 s without a way to stop it.
 - Reduced motion: each of these stops on its own element (`main.js` reads
   `prefers-reduced-motion`, plus targeted rules). Pills and rings are still on the fresh figures,
@@ -231,7 +234,7 @@ grounds, faces, tokens, theme switch and footer, from `styles.css` and `theme.js
 container); no bands; parts are separated by a hairline.
 
 - **First screen**: h1, one lede, and `.toc`, an ordered grid of the parts (48px rows, number in
-  the display face in the accent; four across over 900px, fewer below). Each part ends with a
+  the display face in the accent; two columns, one under 520px). Each part ends with a
   "Back to contents" link (`.to-toc`, a 44px row). The list takes focus when it is the target.
 - **Where you are** `.m-where`: a sticky bar once the contents scroll off, showing the current
   part's h2. Off without script, on screens under 25em tall, and in print. In-page jumps clear it
@@ -253,19 +256,24 @@ container); no bands; parts are separated by a hairline.
   the dot turns amber, `.b-ok.near`) when the forecast is 90% or more. `.b-warn` ("Runs out
   <time>", "Likely used up"): outlined in `--badge-warn`, no fill. `.b-hot` ("Used up"): solid
   `--badge-hot` with `--badge-fg` text. The other states: solid on the app's track colour
-  (`--badge-track`) in its ink (`--badge-ink`). Example times use one clock format. Always the word. A
+  (`--badge-track`) in its ink (`--badge-ink`). The badge colours are the app's own (`night_palette.rs`), not the page's warning and error inks. Example times use one clock format. Always the word. A
   time in a badge keeps the display face.
-- **Error codes** `.codes`: one table, code in the display face with its level as a word under it
+- **Error codes** `.codes`: a line of letters (`.code-index`, 44px tall) linking one row group per
+  letter, each headed by the letter and what it stands for; one table, code in the display face with its level as a word under it
   (amber Warning, red Error), what happened, what to do; rows have the code as id and highlight
   when targeted. Under 700px on screen each row is a block. In print always the table.
-- **Anchors**: sections and linked h3s take `tabindex="-1"` so an in-page link moves focus.
+- **Anchors**: every h3 has an id from its words, so any topic can be linked. Sections and linked
+  h3s take `tabindex="-1"` so an in-page link moves focus.
+- **Parts**: Install, Connect, What it shows, Menu and options (the menu, Bar colour, Pace, Show; Bar colour shows the Session row cropped from both renders, purple beside the accent),
+  Live usage, What it reads and sends, How light it is (generated), Uninstall, Known limits, Error codes. A topic with a picture
+  holds only what describes the picture; a list that runs long beside it is a topic of its own.
 
 ## Generated parts
 
 Never hand-edit these; change the source and regenerate.
 
 - The comparison section, between `<!-- comparison: … -->` and `<!-- /comparison -->` in
-  `site/index.html`, and the bar lengths between `/* comparison: … */` and `/* /comparison */` in
+  `site/manual/index.html`, and the bar lengths between `/* comparison: … */` and `/* /comparison */` in
   `site/styles.css`: written by `node scripts/comparison.mjs` from `docs/baseline.md`.
 - The manual's error-code table: written by `cargo test -p sobreiro-core manual_codes` from the
   catalogue (`core/tests/all/manual_codes.rs`).

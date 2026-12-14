@@ -6,9 +6,9 @@
   /* The details' badges, as the app draws them: On track as soft words after a green dot, a
      forecast outlined in amber, Used up solid red, the other states on the bar's track colour in
      ink; never colour alone. */
-  --badge-ok:   light-dark(#1a7f37, #56d364);
-  --badge-warn: light-dark(#9a5a00, #f2b65c);
-  --badge-hot:  light-dark(#b42318, #ff8f80);
+  --badge-ok:   #1a7f37; /* the app's colours (night_palette.rs) */
+  --badge-warn: light-dark(#a35f00, #ffb020);
+  --badge-hot:  light-dark(#c4262e, #ff6b6b);
   --badge-track: light-dark(#e4e4e4, #262626);
   --badge-ink:   light-dark(#0d0d0d, #f4f4f4);
   --badge-soft: var(--fg-soft);
@@ -28,6 +28,8 @@
 .manual { background: var(--g-hero); color: var(--fg); padding-bottom: clamp(56px, 7vw, 104px); }
 .manual :target, .manual [tabindex="-1"] { scroll-margin-top: 16px; } /* manual.js counts it for Where you are */
 .manual [tabindex="-1"]:focus { outline: none; }
+/* Links in running text: a 44px target without moving the line. */
+.manual p a, .manual li a, .manual dd a, .manual td a { padding-block: 12px; margin-block: -12px; }
 /* Back to contents: the list shows it has focus with a ring that fades, so the eye finds where it landed. */
 .manual #contents:focus { outline: 2px solid var(--accent); outline-offset: 10px; border-radius: 6px; animation: toc-found 1.8s var(--ease) forwards; }
 @keyframes toc-found { 0%, 55% { outline-color: var(--accent); } 100% { outline-color: transparent; } }
@@ -55,13 +57,13 @@ html { scroll-padding-top: var(--where-h); }
 .m-lede { margin-top: 18px; font-size: var(--t-lead); line-height: 1.55; max-width: 52ch; color: var(--fg-soft); }
 .toc { margin-top: clamp(28px, 3.5vw, 44px); }
 .toc-h { font-size: var(--t-label); font-weight: 700; line-height: 1.4; color: var(--fg-soft); margin: 0 0 8px; }
-.toc ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: clamp(16px, 2.5vw, 32px); counter-reset: toc; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-flow: column; column-gap: clamp(24px, 4vw, 56px); counter-reset: toc; } /* ten parts: two columns of five */
 .toc li { counter-increment: toc; border-top: 1px solid var(--line); }
 .toc a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; font-weight: 700; color: var(--fg-strong); text-decoration: none; line-height: 1.3; }
 .toc a::before { content: counter(toc); flex: none; width: 1.4em; font-family: var(--display); font-weight: 800; color: var(--accent); }
 .toc a:hover { text-decoration: underline; text-decoration-color: var(--accent); }
 /* Two across on phones, one when large text leaves no room for two. */
-@media (max-width: 900px) { .toc ol { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); } }
+@media (max-width: 520px) { .toc ol { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; } }
 
 /* ---------- Sections and topics ---------- */
 .m-sec > .wrap { padding-top: clamp(40px, 5vw, 72px); }
@@ -160,11 +162,22 @@ html { scroll-padding-top: var(--where-h); }
 .fc-near { color: var(--badge-warn); }
 .b-ok.near::before { background: var(--badge-warn); }
 
+/* The performance part: the landing page's comparison, stacked in the reading column. */
+.manual .cmp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tell" "charts" "note"; grid-template-rows: none; row-gap: 28px; }
+.manual .cmp .lead { max-width: none; }
+
 /* ---------- Error codes: one table, the level as a word ---------- */
 .codes { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: var(--t-label); line-height: 1.55; }
 .codes th, .codes td { text-align: left; vertical-align: top; padding: 14px 20px 14px 0; border-top: 1px solid var(--line); }
 .codes thead th { font-size: var(--t-label); color: var(--fg-soft); padding-top: 0; border-top: 0; }
-.codes tbody tr:last-child > * { border-bottom: 1px solid var(--line); }
+.codes tbody:last-child tr:last-child > * { border-bottom: 1px solid var(--line); }
+/* One row group per letter, headed by the letter and what it stands for; a line of letters above
+   the table jumps to each. */
+.code-index { display: flex; flex-wrap: wrap; align-items: center; margin-top: 16px; color: var(--fg-soft); font-size: var(--t-label); }
+.code-index a { display: inline-grid; place-items: center; min-width: 40px; min-height: 44px; font-family: var(--display); font-weight: 700; color: var(--accent); }
+.codes tr.grp > th { width: auto; padding: 32px 0 10px; color: var(--fg-strong); font-weight: 700; border-top: 0; }
+.codes tbody:first-of-type tr.grp > th { padding-top: 12px; }
+.grp-l { font-family: var(--display); color: var(--accent); margin-right: 8px; }
 .codes tbody th { width: 9rem; font-weight: 400; }
 .codes td { max-width: 46ch; }
 .codes td:last-child { padding-right: 0; }
@@ -179,7 +192,9 @@ html { scroll-padding-top: var(--where-h); }
   .codes, .codes tbody { display: block; }
   .codes thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .codes tr { display: grid; grid-template-columns: minmax(0, 1fr); padding: 14px 0; border-top: 1px solid var(--line); }
-  .codes tbody tr:last-child { border-bottom: 1px solid var(--line); }
+  .codes tbody:last-child tr:last-child { border-bottom: 1px solid var(--line); }
+  .codes tr.grp { border-top: 0; padding: 28px 0 6px; }
+  .codes tr.grp > th { padding: 0; }
   .codes th, .codes td, .codes tbody tr:last-child > * { display: block; width: auto; max-width: none; padding: 0; border: 0; }
   .codes tbody th { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
   .code-id, .lvl { display: inline; }
@@ -243,3 +258,12 @@ html { scroll-padding-top: var(--where-h); }
   .fine a[href="./"]::after { content: " (https://sobreiro.ricardosilveira.dev/manual/)"; }
   .steps > li, .callout, figure, .codes tr, .manual dl > div, .manual pre { break-inside: avoid; }
 }
+
+/* Bar colour: the same render cropped to its Session row, purple beside the accent, so only what
+   the option changes is shown. The crop keeps the render's own pixels (x 0-330, y 60-164). */
+.crops { display: grid; grid-template-columns: repeat(2, minmax(0, 330px)); gap: 16px 24px; margin-top: 16px; }
+.crop { margin: 0; }
+.crop picture { display: block; aspect-ratio: 330 / 104; overflow: hidden; border-radius: 12px; box-shadow: var(--stage-ring); }
+.crop img { display: block; width: 100%; height: auto; margin-top: -18.18%; }
+.crop figcaption { margin-top: 8px; font-size: var(--t-label); color: var(--fg-soft); }
+@media (max-width: 520px) { .crops { grid-template-columns: minmax(0, 1fr); } }

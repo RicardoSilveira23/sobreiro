@@ -73,8 +73,8 @@
   --foot-rule:      rgba(251, 247, 239, 0.2);
 
   /* The trunk: fine heartwood lines on paper, faint glowing rings at night */
-  --ring:       light-dark(rgba(84, 52, 218, 0.26), rgba(157, 134, 255, 0.85));
-  --ring-dark:  light-dark(rgba(84, 52, 218, 0.4), #c7b8ff);
+  --ring:       light-dark(rgba(84, 52, 218, 0.36), rgba(157, 134, 255, 0.85));
+  --ring-dark:  light-dark(rgba(84, 52, 218, 0.52), #c7b8ff);
   --ring-bark:  light-dark(rgba(84, 52, 218, 0.3), rgba(122, 98, 232, 0.35));
   --ring-wood:  light-dark(rgba(84, 52, 218, 0), rgba(84, 52, 218, 0.14));
   --ring-glow:  light-dark(rgba(150, 120, 255, 0), rgba(150, 120, 255, 0.45));
@@ -139,7 +139,7 @@ p { margin: 0; text-wrap: pretty; }
 code { font-family: var(--mono); font-size: 0.88em; }
 figure { margin: 0; }
 .wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 var(--gutter); }
-.skip { position: absolute; left: -999px; top: 8px; background: var(--btn-bg); color: var(--btn-fg); padding: 8px 14px; z-index: 10; font-weight: 700; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--btn-bg); color: var(--btn-fg); padding: 9px 14px; z-index: 10; font-weight: 700; }
 .skip:focus { left: 8px; }
 .nw { white-space: nowrap; }  /* "5-hour" kept on one line (no face here has a non-breaking hyphen) */
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -217,8 +217,7 @@ figure { margin: 0; }
 .hero .paint-btn { margin-top: 36px; }
 .req { margin-top: 16px; font-size: var(--t-label); line-height: 1.6; max-width: 50ch; color: var(--fg-soft); }
 /* Before the run: the warning an unsigned app gets, and where the manual says more. */
-.req.warn { margin-top: 6px; text-wrap: pretty; }
-.req.warn a { font-weight: 700; color: var(--accent); }
+.req a, .foot .note a, .fine a, .caveat a { padding-block: 12px; margin-block: -12px; }
 
 .trunk { position: relative; display: grid; place-items: center; isolation: isolate; }
 /* At night, heartwood light pools at the trunk's centre, under the pill. Transparent by day. */
@@ -261,7 +260,7 @@ figure { margin: 0; }
 /* Pause / play for the sample session (WCAG 2.2.2): at rest it weighs as the theme switch, on the
    caption's ground so the rings do not run through its icon; the hover tint and a hairline on hover.
    main.js shows it only while the pills can play (JS, no reduced motion) and swaps its name. */
-.play { grid-area: play; justify-self: start; margin-left: 6px; display: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background-color: var(--cap-bg); color: var(--fg-soft); cursor: pointer; transition: color 0.2s, background-image 0.2s, box-shadow 0.2s; }
+.play { grid-area: play; justify-self: start; margin-left: 6px; display: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background-color: var(--cap-bg); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg-soft); cursor: pointer; transition: color 0.2s, background-image 0.2s, box-shadow 0.2s; }
 .js .play { display: grid; }
 .play:hover { color: var(--fg-strong); background-image: linear-gradient(var(--hover-tint), var(--hover-tint)); box-shadow: inset 0 0 0 1px var(--line); }
 .play:focus-visible { outline-offset: 2px; border-radius: 999px; }
@@ -428,6 +427,7 @@ svg.ic:not([fill="none"]) { fill: currentColor; }
 .g-stage img { border-radius: 10px; box-shadow: 0 0 0 1px var(--stage-img-edge), var(--lift); transition: opacity 0.2s var(--ease), transform 0.3s var(--ease); }
 .g-stage img.swap { opacity: 0; transform: translateY(4px); }
 .details-copy { display: grid; gap: 24px; justify-items: start; }
+.details > .g-stage { order: -1; }
 .details-copy p { font-size: var(--t-lead); line-height: 1.55; max-width: 34ch; color: var(--fg-soft); }
 .details-copy p.pace { margin-top: -8px; font-size: var(--t-label); line-height: 1.55; max-width: 40ch; }
 .pace b { color: var(--fg); }
@@ -454,7 +454,7 @@ svg.ic:not([fill="none"]) { fill: currentColor; }
 .charts { grid-area: charts; container: charts / inline-size; }
 .m { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); grid-template-areas: "cap pair" "big pair"; column-gap: clamp(20px, 2.5vw, 36px); align-items: center; padding: 22px 0; border-top: 1px solid var(--line); }
 .m:last-child { border-bottom: 1px solid var(--line); }
-.m figcaption { grid-area: cap; align-self: end; font: 700 var(--t-label)/1.35 var(--body); color: var(--fg-strong); }
+.m figcaption { grid-area: cap; align-self: end; text-align: left; font: 700 var(--t-label)/1.35 var(--body); color: var(--fg-strong); }
 .m .big { grid-area: big; align-self: start; margin: 4px 0 0; white-space: nowrap; font: 400 1.0625rem/1.2 var(--display); color: var(--fg-soft); }
 .m .big b { margin-right: 0.12em; font: 800 clamp(1.6rem, 2.4vw, 2rem)/1.1 var(--display); letter-spacing: -0.02em; color: var(--fg-strong); }
 /* A gain under 2x (CPU, 1.2x) in the soft ink: the same size keeps the rows aligned, but it does not
@@ -478,9 +478,6 @@ svg.ic:not([fill="none"]) { fill: currentColor; }
 .pair .new em { font-weight: 700; }
 /* The figures a column of their own, right-aligned as in a table; under the bar, at its start. */
 .pair em { font-style: normal; justify-self: end; }
-/* Scroll-in (main.js): 2.0's bar starts at 1.1's length (--from) and shrinks to its own. */
-.m-pre .pair .new i { width: calc(100% * var(--from, 1)); }
-.m-go .pair .new i { transition: width 1.3s var(--ease); }
 @media print { .charts .pair .new i { width: calc(100% * var(--w)); transition: none; } }
 .cmp .note { grid-area: note; margin-top: 28px; font-size: var(--t-caption); line-height: 1.6; color: var(--fg-soft); max-width: 52ch; }
 .cmp .note > span { margin-right: 0.4em; }
@@ -506,6 +503,7 @@ svg.ic:not([fill="none"]) { fill: currentColor; }
 /* Unlike the bands before it (heading left, content right), the heading and its paragraph stack over
    the full-width drawing. */
 .sends-head { display: grid; gap: 20px; max-width: 760px; }
+.sends-head .manual-link { justify-self: start; }
 .sends .body { max-width: 52ch; color: var(--fg-soft); font-size: var(--t-lead); line-height: 1.55; }
 
 /* The requests as a drawing: Sobreiro on the left, one line out ("Every 5 minutes") that forks to
@@ -579,6 +577,7 @@ svg.ic:not([fill="none"]) { fill: currentColor; }
 .foot-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; padding-bottom: clamp(36px, 4vw, 56px); border-bottom: 1px solid var(--foot-rule); }
 .foot h2 { font-size: clamp(1.625rem, 2.6vw, 2.25rem); line-height: 1.08; letter-spacing: -0.025em; font-variation-settings: "opsz" 48; color: var(--paint); max-width: 24ch; }
 .foot .note { margin-top: 12px; color: var(--paint-dim); }
+.foot .nm { color: var(--paint); } /* the names on the ending ground, not the page ink */
 .foot-grid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px 20px; align-items: center; padding-top: clamp(36px, 4vw, 56px); }
 /* The mark on heartwood: its purple tile is close to the ground, so a paint ring sets it off. */
 .foot img { border-radius: 8px; box-shadow: 0 0 0 2px var(--paint); }
@@ -602,7 +601,7 @@ svg.ic:not([fill="none"]) { fill: currentColor; }
 }
 @media (max-width: 760px) {
   .details { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .details-copy { order: -1; }
+  .details > .g-stage { order: 0; }
   .details .g-stage { height: auto; min-height: 0; padding: 32px 16px 20px; gap: 16px; }
 }
 @media (max-width: 640px) {
@@ -615,7 +614,6 @@ svg.ic:not([fill="none"]) { fill: currentColor; }
   .lede { margin-top: 12px; }
   .hero .paint-btn { margin-top: 20px; }
   .req { margin-top: 10px; }
-  .req.warn { margin-top: 4px; }
   .trunk { margin-top: 0; height: 160px; }
   /* The band puts the hero chip right above the taskbar, and its caption already says "sample
      figures": the taskbar's caption goes (the taskbar's own name still says it). */
@@ -702,7 +700,8 @@ svg.ic:not([fill="none"]) { fill: currentColor; }
   .states .bar-chip { min-height: 0; margin-bottom: 10px; padding: 12px 8px; }
   .pill.pill-state { zoom: 1.5; --pl-line: 14.667px; --pl-date: 13.333px; }
   .details { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
-  .details-copy { order: 0; gap: 16px; }
+  .details > .g-stage { order: -1; }
+  .details-copy { gap: 16px; }
   .details-copy p { font-size: 11pt; }
   .details-copy p.pace { margin-top: 0; font-size: 10pt; }
   .g-stage { gap: 10px; }
@@ -716,6 +715,7 @@ svg.ic:not([fill="none"]) { fill: currentColor; }
   .foot { padding: 20px 0 0; margin-top: 20px; border-top: 1px solid var(--line); background: none; color: var(--fg-soft); }
   .foot h2, .foot b, .foot a:not(.paint-btn) { color: var(--fg-strong); }
   .foot .note { color: var(--fg-soft); }
+  .foot .nm { color: var(--fg); }
   .foot-cta { gap: 14px 32px; padding-bottom: 16px; border-bottom-color: var(--line); }
   .foot-grid { gap: 8px 16px; padding-top: 14px; }
   /* The footer lines: the mark and the name's line, then the fine print on a row of its own, so
@@ -733,7 +733,6 @@ svg.ic:not([fill="none"]) { fill: currentColor; }
   .paint-btn::after { flex-basis: 100%; }
   .cmp .how::after { display: block; }
   .cmp .note .how { padding-block: 0; margin-block: 0; }
-  .req.warn a::after { content: " (https://sobreiro.ricardosilveira.dev/manual/#warns)"; font-weight: 400; color: var(--fg-soft); overflow-wrap: anywhere; }
   .node-app { box-shadow: none; border-width: 2px; }
   .manual-link svg { display: none; }
   .manual-link { display: block; }
@@ -759,7 +758,6 @@ svg.ic:not([fill="none"]) { fill: currentColor; }
   @container chip (max-width: 224.98px) { .pill.pill-state { zoom: 1.15; --pl-line: 14.783px; --pl-date: 13.043px; } }
   .g-stage { padding: 14px; }
   .g-stage img { width: 196px; }
-  .perf { padding-top: 14px; }
   /* Two columns here, on Letter's narrower sheet too (under the screen's 1000px switch): kept whole,
      so the note never splits from the measures beside it. */
   .cmp { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "tell charts" "note charts"; grid-template-rows: auto 1fr; break-inside: avoid; }

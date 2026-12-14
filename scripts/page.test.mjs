@@ -244,7 +244,8 @@ test("the download: the release file, in the hero and in the footer", () => {
   assert.deepEqual(all(one(home, "footer.foot"), "a.paint-btn"), [buttons[1]]);
   assert.equal(all(one(manual, "footer.foot"), "a.paint-btn")[0].attrs.href, DOWNLOAD, "and the manual's footer");
   assert.ok(all(one(home, "footer.foot"), "a").some((a) => /\/releases\/latest$/.test(a.attrs.href)));
-  assert.match(text(all(home, "p.req")[0]), /About 12 MB/);
+  assert.match(text(all(home, "p.req")[0]), /about 12 MB/);
+  assert.equal(all(home, "p.req").length, 1, "one small line under the hero's button");
 });
 
 test("the footer names the manual and the source", () => {
@@ -329,16 +330,16 @@ test("the details: a picture, dark source and light img from the app's own rende
 
 test("the sections come in the design's order", () => {
   const main = one(home, "main");
-  const positions = ["ul.states", "figure.g-stage", "section.cmp", "section.sends"].map((sel) => {
+  const positions = ["ul.states", "figure.g-stage", "section.sends"].map((sel) => {
     const el = one(main, sel);
     return walk(home).indexOf(el);
   });
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
-  assert.ok(walk(home).indexOf(one(home, "footer.foot")) > positions[3]);
+  assert.ok(walk(home).indexOf(one(home, "footer.foot")) > positions[2]);
 });
 
-test("the comparison section sits between its markers, whole and once", () => {
-  const html = raw["index.html"];
+test("the comparison sits between its markers in the manual, whole and once, and not on the landing page", () => {
+  const html = raw["manual/index.html"];
   const open = [...html.matchAll(/<!-- comparison: [^>]*-->/g)];
   const close = [...html.matchAll(/<!-- \/comparison -->/g)];
   assert.equal(open.length, 1);
@@ -347,11 +348,13 @@ test("the comparison section sits between its markers, whole and once", () => {
   const between = html.slice(open[0].index + open[0][0].length, close[0].index);
   const d = parse(between);
   assert.deepEqual(d.problems, []);
-  const cmp = one(d, "section.cmp");
-  assert.equal(all(d, "section").length, 1);
-  assert.equal(text(one(cmp, "h2")), "Light on the PC it watches.");
+  const cmp = one(d, "div.cmp");
+  assert.equal(all(d, "section").length, 0, "the manual part around it is the section");
+  assert.equal(text(one(cmp, "h2")), "How light it is");
   assert.equal(all(cmp, "figure.m").length, 4);
-  assert.equal(all(home, "section.cmp").length, 1, "and nowhere else");
+  assert.equal(all(manual, "div.cmp").length, 1, "once in the manual");
+  assert.equal(all(home, ".cmp").length, 0, "not on the landing page");
+  assert.doesNotMatch(raw["index.html"], /<!-- comparison/);
   for (const f of all(cmp, "figure.m")) {
     assert.equal(all(f, "i[data-w]").length, 2, "1.1 and 2.0, one bar each");
     assert.equal(all(f, "i[data-w]")[0].attrs["data-w"], "1", "the longer bar is the whole scale");
@@ -454,4 +457,40 @@ test("the stylesheet's themes come from tokens: light-dark(), and a switch for e
   assert.match(css, /:root\[data-theme="light"\]/);
   assert.match(css, /:root\[data-theme="dark"\]/);
   assert.match(css, /--g-close:\s*light-dark\(/);
+});
+
+test("the ending names the plans, the Copilot ones as the key does", () => {
+  assert.match(text(one(one(home, "footer.foot"), "p.note")), /Needs Windows 11, and Claude Code on Pro, Max or Ultra, or GitHub Copilot Pro, Business or Enterprise\./);
+  assert.match(text(one(home, "dl.key")), /Pro, Business or Enterprise/);
+});
+
+test("the details' words come before the picture in reading order", () => {
+  const details = one(home, ".details");
+  const kids = details.kids.filter((k) => k.tag !== "#text");
+  assert.ok(classes(kids[0]).includes("details-copy"));
+  assert.ok(classes(kids[1]).includes("g-stage"));
+});
+
+test("the key names the plans for each row; the hero says lightweight", () => {
+  const rows = all(one(home, "dl.key"), "dd").map(text);
+  assert.match(rows[0], /session, with Pro, Max or Ultra/);
+  assert.match(rows[1], /week, with Pro, Max or Ultra/);
+  assert.match(rows[2], /with Pro, Business or Enterprise/);
+  assert.match(text(one(home, "p.lede")), /^A lightweight tray app/);
+});
+
+test("the caveat says how to take it off, linking the manual", () => {
+  const cav = one(home, "div.caveat");
+  assert.match(text(cav), /Disconnect puts your status line back/);
+  assert.ok(all(cav, "a").some((a) => a.attrs.href === "manual/#uninstall"));
+});
+
+test("the bands alternate: states, details, sends", () => {
+  const bands = all(home, "section").filter((s) => classes(s).includes("band")).map((s) => classes(s).find((c) => /^band-/.test(c)));
+  for (let i = 1; i < bands.length; i++) assert.notEqual(bands[i], bands[i - 1], "two bands in a row share a ground");
+});
+
+test("links in running text are padded to a 44px target", () => {
+  assert.match(read("site/styles.css"), /\.req a, \.foot \.note a, \.fine a, \.caveat a \{ padding-block: 12px; margin-block: -12px; \}/);
+  assert.match(read("site/manual.css"), /\.manual p a, \.manual li a, \.manual dd a, \.manual td a \{ padding-block: 12px; margin-block: -12px; \}/);
 });

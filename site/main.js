@@ -81,32 +81,6 @@
     window.addEventListener("beforeprint", function () { setRender("assets/img/flyout-both-light-purple"); });
     window.addEventListener("afterprint", function () { setRender("assets/img/flyout-both-" + theme() + "-purple"); });
   }
-
-  // The performance bars: once, when they come into view, each 2.0 bar shrinks from 1.1's length
-  // (--from) to its own (styles.css). The page's own state is the final lengths: the start class
-  // (m-pre) is added only while the bars are just below the screen, about to come in, so a capture
-  // of the whole page or a print shows them as measured (print also forces the lengths in
-  // styles.css). Never under reduced motion or in print.
-  var charts = document.querySelector(".cmp .charts");
-  if (charts && !reduce && "IntersectionObserver" in window && !window.matchMedia("print").matches) {
-    var go = new IntersectionObserver(function (es) {
-      var e = es[es.length - 1];
-      if (!e.isIntersecting || e.intersectionRatio < 0.35) return;
-      go.disconnect();
-      charts.classList.add("m-go");
-      charts.classList.remove("m-pre");
-    }, { threshold: [0, 0.35] });
-    var near = new IntersectionObserver(function (es) {
-      if (!es[es.length - 1].isIntersecting) return;
-      near.disconnect();
-      var r = charts.getBoundingClientRect();
-      if (r.top < window.innerHeight && r.bottom > 0) return;
-      charts.classList.add("m-pre");
-      go.observe(charts);
-    }, { rootMargin: "0px 0px 320px 0px" });
-    near.observe(charts);
-    window.addEventListener("beforeprint", function () { near.disconnect(); go.disconnect(); charts.classList.remove("m-pre"); });
-  }
 })();
 
 /* The taskbar's clock and the pill's reset date, in the visitor's own time and formats. */

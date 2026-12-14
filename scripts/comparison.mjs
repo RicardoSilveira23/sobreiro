@@ -35,7 +35,7 @@ export const METRICS = [
 const [, CPU] = METRICS;
 
 export const FILES = {
-  page: "site/index.html",
+  page: "site/manual/index.html",
   css: "site/styles.css",
   docs: "docs/baseline.md",
   svg: "docs/images/comparison.svg",
@@ -149,22 +149,20 @@ export function pageSection(c) {
   const name = (build) => RELEASES.find((r) => r.build === build).name;
   const [old, now] = [name(BASE), name(NEW)];
   const lead = [];
-  if (c.step) {
+  // The lead says what the bars show; 1.1's step from 1.0 only while there is no 2.0 to chart.
+  if (c.step && !c.metrics.length) {
     const [cpu0, cpu1] = c.step.cpu;
     lead.push(`Sobreiro ${ver(old)} had already cut idle CPU from ${num(cpu0)} to ${num(cpu1)} an hour`);
   }
   if (c.metrics.length) {
     const [a, b] = c.metrics[0].figures;
-    lead.push(`${c.step ? "; the" : "The"} Rust rewrite, ${ver(now)}, took private memory from ${num(a)} to ${num(b)}`);
+    lead.push(`The Rust rewrite, ${ver(now)}, took private memory from ${num(a)} to ${num(b)}`);
   }
   const charts = c.metrics.map((m) => {
     const [a, b] = m.figures;
     const [x, word] = cut(m.multiple);
-    // The 2.0 bar scrolls in from 1.1's length (main.js): data-from names it when it is not the
-    // full width, which styles.css takes as the default.
-    const from = (cls) => (cls && a.share < 1 ? ` data-from="${share(a.share)}"` : "");
     const bar = (r, f, cls) =>
-      `<p${cls}><span>v${esc(r.name)}</span><i data-w="${share(f.share)}"${from(cls)}></i><em>${esc(f.text)}</em></p>`;
+      `<p${cls}><span>v${esc(r.name)}</span><i data-w="${share(f.share)}"></i><em>${esc(f.text)}</em></p>`;
     return [
       `      <figure class="m${m.slight ? " slight" : ""}" aria-labelledby="${m.id}">`,
       `<figcaption id="${m.id}">${esc(m.title)}</figcaption>`,
@@ -178,14 +176,14 @@ export function pageSection(c) {
     : "";
   return [
     OPEN,
-    `  <section class="cmp" aria-labelledby="cmp">`,
+    `  <div class="cmp">`,
     `    <div class="tell">`,
-    `    <h2 id="cmp">Light on the PC it watches.</h2>`,
+    `    <h2 id="light-h">How light it is</h2>`,
     ...(lead.length ? [`    <p class="lead">${lead.join("")}.</p>`] : []),
     `    </div>`,
     ...(charts.length ? [`    <div class="charts">`, ...charts, `    </div>`] : []),
     `    <p class="note">${measured}<a class="how" href="${REPO}/blob/main/docs/baseline.md">How it is measured</a></p>`,
-    `  </section>`,
+    `  </div>`,
     `  ${CLOSE}`,
   ].join("\n");
 }
@@ -211,7 +209,7 @@ export function docsBlock(c) {
     "",
     ...table,
     'From the rows under [Releases](#releases). "Start to the pill" is the later starts\' median.' +
-      " The landing page shows the same. Both are written by `node scripts/comparison.mjs` and" +
+      " The manual shows the same, under How light it is. Both are written by `node scripts/comparison.mjs` and" +
       " checked against the table by `npm run check`.",
     CLOSE,
   ].join("\n");
@@ -279,11 +277,9 @@ export function svg(c) {
 // One rule per bar length the section uses: each bar's share of the longer, from its data-w.
 export function cssBlock(c) {
   const shares = [...new Set(c.metrics.flatMap((m) => m.figures.map((f) => share(f.share))))];
-  const froms = [...new Set(c.metrics.map((m) => m.figures[0].share).filter((s) => s < 1).map(share))];
   return [
     CSS_OPEN,
     ...shares.map((w) => `.pair i[data-w="${w}"] { --w: ${w}; }`),
-    ...froms.map((w) => `.pair .new i[data-from="${w}"] { --from: ${w}; }`),
     CSS_CLOSE,
   ].join("\n");
 }

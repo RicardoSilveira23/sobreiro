@@ -8,7 +8,7 @@ import { comparison, cssBlock, docsBlock, METRICS, multiple, outputs, pageSectio
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const md = readFileSync(join(root, "docs/baseline.md"), "utf8").replace(/\r/g, "");
-const page = readFileSync(join(root, "site/index.html"), "utf8").replace(/\r/g, "");
+const page = readFileSync(join(root, "site/manual/index.html"), "utf8").replace(/\r/g, "");
 const sheet = readFileSync(join(root, "site/styles.css"), "utf8").replace(/\r/g, "");
 
 // The shares a page's bars name, and the shares the stylesheet gives a length to.
@@ -40,18 +40,18 @@ test("the page and the docs are what docs/baseline.md gives", () => {
 });
 
 test("the section sits in main, before the footer", () => {
-  const at = ['<main', '<section class="cmp', "</main>", 'class="foot"'].map((s) => page.indexOf(s));
+  const at = ['<main', '<div class="cmp', "</main>", 'class="foot"'].map((s) => page.indexOf(s));
   assert.ok(at.every((n) => n > 0));
   assert.deepEqual(at, [...at].sort((a, b) => a - b));
 });
 
 test("the lead carries the table's figures, each in a .n span", () => {
   const rows = releaseRows(md);
-  const [mem, cpu] = METRICS.map((m) => (b) => rows.get(b)[m.column].split(" "));
+  const [mem] = METRICS.map((m) => (b) => rows.get(b)[m.column].split(" "));
   const n = ([v, u]) => `<span class="n">${v}</span>&nbsp;${u}`;
   assert.ok(
     page.includes(
-      `Sobreiro <span class="n">v1.1</span> had already cut idle CPU from ${n(cpu("1.0.0"))} to ${n(cpu("1.1.0"))} an hour; the Rust rewrite, <span class="n">v2.0</span>, took private memory from ${n(mem("1.1.0"))} to ${n(mem("2.0.0"))}.`,
+      `<p class="lead">The Rust rewrite, <span class="n">v2.0</span>, took private memory from ${n(mem("1.1.0"))} to ${n(mem("2.0.0"))}.</p>`,
     ),
   );
 });
@@ -67,7 +67,7 @@ test("without a 2.0 row it builds: the lead on 1.1, no charts, no picture", () =
   const html = pageSection(c);
   assert.equal(cards(html).length, 0);
   assert.doesNotMatch(html, /class="charts"|v2\.0|Measured on|Bars start at zero/);
-  assert.match(html, /<h2 id="cmp">Light on the PC it watches\.<\/h2>/);
+  assert.match(html, /<h2 id="light-h">How light it is<\/h2>/);
   assert.match(html, /<p class="lead">Sobreiro <span class="n">v1\.1<\/span> had already cut idle CPU from <span class="n">14\.9<\/span>&nbsp;s to <span class="n">2\.0<\/span>&nbsp;s an hour\.<\/p>/);
   assert.match(html, /<a class="how" href="[^"]+docs\/baseline\.md">How it is measured<\/a>/);
   assert.equal(svg(c), null);
@@ -127,14 +127,6 @@ test("slight: a change under 2x, either way, or none", () => {
     .map((l) => (/^\| (1\.1\.0|2\.0\.0) \|/.test(l) ? l.replace(rows.get(l.split("|")[1].trim())[cpu], "0.0 s") : l))
     .join("\n");
   assert.equal(slight(pageSection(comparison(zero)))[1], true, "both zero");
-});
-
-test("a 2.0 bar longer than 1.1's scrolls in from 1.1's length", () => {
-  assert.doesNotMatch(pageSection(comparison(with20)), /data-from/, "1.1 is the full width today");
-  const larger = with20.replace(/^(\| 2\.0\.0 \| [^|]+\| )7 MB/m, "$1192 MB");
-  const html = pageSection(comparison(larger));
-  assert.match(html, /<p class="new"><span>v2\.0<\/span><i data-w="1" data-from="0\.5"><\/i>/);
-  assert.match(cssBlock(comparison(larger)), /\.pair \.new i\[data-from="0\.5"\] \{ --from: 0\.5; \}/);
 });
 
 test("the page holds no download button and no mark", () => {
