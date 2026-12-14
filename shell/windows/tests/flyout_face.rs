@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 const EXE: &str = env!("CARGO_BIN_EXE_Sobreiro");
 const SCALES: [(&str, f32); 3] = [("1", 1.0), ("1.5", 1.5), ("2", 2.0)];
 const STYLES: [&str; 3] = ["bars", "battery", "thermometer"];
-const STATES: [&str; 22] = [
+const STATES: [&str; 21] = [
     "claude-only",
     "copilot-only",
     "both",
@@ -39,12 +39,11 @@ const STATES: [&str; 22] = [
     "spend-no-reset",
     "copilot-note",
     "near-end",
-    "runs-out-12h",
     "runs-out-24h",
     "runs-out-dated",
 ];
 /// The states 1.1 has no ink for: those added after it.
-const NO_1_1_INK: [&str; 4] = ["near-end", "runs-out-12h", "runs-out-24h", "runs-out-dated"];
+const NO_1_1_INK: [&str; 3] = ["near-end", "runs-out-24h", "runs-out-dated"];
 const THEMES: [(&str, bool); 2] = [("light", false), ("dark", true)];
 const COLOURS: [&str; 2] = ["purple", "accent"];
 
@@ -1116,7 +1115,7 @@ fn flyout_ink(picture: &Picture, shapes: &Picture) -> u64 {
 /// The glyph styles carry a forecast line that 1.1 never had, so their ink may exceed 1.1's by
 /// that line (about a tenth, 1.10 at most) but never fall short of it.
 fn ink_ceiling(style: &str, bars: f64) -> f64 {
-    if style == "bars" { bars } else { 1.15 }
+    if style == "bars" { bars } else { 1.11 }
 }
 
 #[test]

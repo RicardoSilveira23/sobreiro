@@ -63,13 +63,6 @@ pub fn spoken(limit: &LimitView, left: bool) -> String {
         .join(", ")
 }
 
-/// A badge's two lines, the wording over the time: "Runs out" and "9:15 PM". A badge with no
-/// time ("Likely used up", "On track") has the wording only.
-pub fn badge_lines(text: &str) -> (&str, &str) {
-    text.strip_prefix("Runs out ")
-        .map_or((text, ""), |time| ("Runs out", time))
-}
-
 /// One limit's row. `fill` is the colour of the bars below 70%: the level's own colour is
 /// Core's to pick, from the palette. The tick shows only where the pace ends before the reset.
 fn bar(
@@ -125,7 +118,7 @@ fn bar(
         let badge = palette.badge(status.kind);
         data.badge = SharedString::from(status.text.as_str());
         // In a glyph column a long badge breaks, the wording over the time.
-        let (lead, time) = badge_lines(&status.text);
+        let (lead, time) = status.lines();
         data.badge_lead = SharedString::from(lead);
         data.badge_time = SharedString::from(time);
         data.badge_fill = colour(badge.fill);
@@ -357,13 +350,6 @@ mod tests {
 
     #[test]
     fn a_badge_breaks_into_the_wording_and_the_time() {
-        assert_eq!(badge_lines("Runs out 9:15 PM"), ("Runs out", "9:15 PM"));
-        assert_eq!(
-            badge_lines("Runs out 3 Dec 12:00 PM"),
-            ("Runs out", "3 Dec 12:00 PM")
-        );
-        assert_eq!(badge_lines("Likely used up"), ("Likely used up", ""));
-        assert_eq!(badge_lines("On track"), ("On track", ""));
         let (ends, _) = row("runs-out-24h", true, FlyoutStyle::Battery);
         assert_eq!(ends.badge, "Runs out 21:15");
         assert_eq!(

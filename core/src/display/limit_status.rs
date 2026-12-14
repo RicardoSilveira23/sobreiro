@@ -22,6 +22,20 @@ pub struct LimitStatus {
     pub text: String,
 }
 
+/// The words of a forecast that runs out before the reset; the time follows them.
+pub const RUNS_OUT: &str = "Runs out";
+
+impl LimitStatus {
+    /// The badge in two lines, the wording over the time: "Runs out" and "9:15 PM". A badge with
+    /// no time ("Likely used up", "On track") has the wording only.
+    pub fn lines(&self) -> (&str, &str) {
+        self.text
+            .strip_prefix(RUNS_OUT)
+            .and_then(|time| time.strip_prefix(' '))
+            .map_or((self.text.as_str(), ""), |time| (RUNS_OUT, time))
+    }
+}
+
 /// Under this far from the reset, a limit that is not yet reset reads "Resetting".
 pub const RESETTING_WITHIN: TimeDelta = TimeDelta::seconds(30);
 
@@ -67,7 +81,7 @@ pub fn for_limit(
         } else {
             status(
                 StatusKind::Ends,
-                &format!("Runs out {}", when::format(at, now, zone, clock)),
+                &format!("{RUNS_OUT} {}", when::format(at, now, zone, clock)),
             )
         };
     }

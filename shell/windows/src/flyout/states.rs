@@ -190,10 +190,9 @@ pub fn states() -> Vec<(&'static str, FlyoutModel)> {
             ),
         ),
         ("badge-ends", badge(70.0, two_hours)),
-        // "Runs out" at the three kinds of time a badge carries: a 12 hour clock, a 24 hour
-        // clock, and a date more than six days on (the weekly limit with the pace ending just
-        // before its reset).
-        ("runs-out-12h", badge(70.0, two_hours)),
+        // "Runs out" at the other kinds of time a badge carries ("badge-ends" is the 12 hour
+        // clock): a 24 hour clock, and a date more than six days on (the weekly limit with the
+        // pace ending just before its reset).
         (
             "runs-out-24h",
             FlyoutModel::from(

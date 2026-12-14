@@ -2244,3 +2244,17 @@ fn the_rows_hold_every_kind_of_badge_and_none() {
             .any(|row| row.9.is_some_and(|answer| answer.1 == "Likely used up"))
     );
 }
+
+#[test]
+fn a_badge_breaks_into_its_wording_and_its_time() {
+    let ends = |text: &str| LimitStatus {
+        kind: StatusKind::Ends,
+        text: text.to_string(),
+    };
+    assert_eq!(ends("Runs out 9:15 PM").lines(), ("Runs out", "9:15 PM"));
+    assert_eq!(
+        ends("Runs out 1 Dec 11:59 PM").lines(),
+        ("Runs out", "1 Dec 11:59 PM")
+    );
+    assert_eq!(ends("Likely used up").lines(), ("Likely used up", ""));
+}
