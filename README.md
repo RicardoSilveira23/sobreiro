@@ -87,7 +87,7 @@ bar fills with what is used, and a badge says how it is going:
 <table>
   <tr>
     <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-near-end-dark-2x.png"><img src="docs/images/readme-near-end-light-2x.png" width="250" height="249" alt="Claude Code's details: Session 15% used, on track, about 28% by then; Weekly 62% used, on track, about 93% by then, the forecast and the badge's dot in amber."></picture></td>
-    <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-badge-ends-dark-2x.png"><img src="docs/images/readme-badge-ends-light-2x.png" width="250" height="234" alt="Claude Code's details: Session 70% used, an amber bar with a mark at its end and the badge Runs out 9:15 PM; Weekly 45% used, on track, about 80% by then."></picture></td>
+    <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-badge-runs-out-dark-2x.png"><img src="docs/images/readme-badge-runs-out-light-2x.png" width="250" height="234" alt="Claude Code's details: Session 70% used, an amber bar with a mark at its end and the badge Runs out 9:15 PM; Weekly 45% used, on track, about 80% by then."></picture></td>
     <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-copilot-note-dark-2x.png"><img src="docs/images/readme-copilot-note-light-2x.png" width="250" height="199" alt="GitHub Copilot's details: AI credits 17% used, on track, about 53% by then, 2,550 of 15,000 credits, from the Copilot CLI as of 09:25."></picture></td>
   </tr>
   <tr>
@@ -217,7 +217,7 @@ shell/windows/         the tray icon, pill and flyout: Sobreiro.exe, with its fo
 tools/baseline/        measures a release build for docs/baseline.md; not shipped
 site/                  the website: home page and manual, at sobreiro.ricardosilveira.dev
 scripts/               build-icon.py, tabular-fonts.py, baseline.ps1 (measurements), check-site.mjs and smoke.mjs (site checks), comparison.mjs (the releases compared, from docs/baseline.md)
-media/                 1.x's rendered pictures, the reference the 2.0 drawing tests compare against
+media/                 a few of 1.x's pictures, which the drawing tests compare against
 .github/workflows/     CI, release and site
 wrangler.jsonc         the site's Worker and its domain; package.json pins wrangler
 docs/                  architecture, design and baseline; images/ holds the README's pictures and the comparison chart

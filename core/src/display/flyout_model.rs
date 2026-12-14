@@ -17,7 +17,6 @@ pub struct LimitView {
     pub label: &'static str,
     pub has_data: bool,
     pub used_figure: String,
-    pub left_figure: String,
     /// How much of the bar is used, from 0 to 1.
     pub used_fraction: f64,
     /// Where the pace ends up by the reset, from 0 to 1, when it can be told.
@@ -39,8 +38,6 @@ pub struct Forecast {
     pub near_end: bool,
     /// "~86% by then".
     pub used_words: String,
-    /// "~14% left by then".
-    pub left_words: String,
 }
 
 /// From this used percentage on, a forecast is near the end of the limit.
@@ -157,7 +154,6 @@ fn view(
             label,
             has_data: false,
             used_figure: "–".to_string(),
-            left_figure: "–".to_string(),
             used_fraction: 0.0,
             projected_fraction: None,
             level: UsageLevel::Normal,
@@ -182,7 +178,6 @@ fn view(
         label: limit.label,
         has_data: true,
         used_figure: format!("{used}%"),
-        left_figure: format!("{}%", 100 - used),
         used_fraction: (limit.percent / 100.0).clamp(0.0, 1.0),
         projected_fraction: pace.map(|pace| at_most_100(pace.projected_percent) / 100.0),
         level: for_percent(used),
@@ -208,7 +203,6 @@ fn forecast_of(projected: f64) -> Option<Forecast> {
         percent,
         near_end: percent >= NEAR_END_FROM,
         used_words: format!("~{percent}% by then"),
-        left_words: format!("~{}% left by then", 100 - percent),
     })
 }
 

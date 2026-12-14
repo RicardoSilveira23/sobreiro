@@ -91,8 +91,6 @@ fn bar(limit: &LimitView, note: Option<&String>, palette: &NightPalette, fill: R
     {
         let badge = palette.badge(status.kind);
         data.badge = SharedString::from(status.text.as_str());
-        data.badge_fill = colour(badge.fill);
-        data.badge_ink = colour(badge.text);
         let near_end = limit
             .forecast
             .as_ref()
@@ -112,7 +110,7 @@ fn bar(limit: &LimitView, note: Option<&String>, palette: &NightPalette, fill: R
                 },
                 palette.soft,
             ),
-            StatusKind::Ends => (2, palette.warning, palette.warning),
+            StatusKind::RunsOut => (2, palette.warning, palette.warning),
             StatusKind::UsedUp => (3, palette.error, on_colour),
             StatusKind::NotUsedYet | StatusKind::TooEarly | StatusKind::Resetting => {
                 (4, badge.fill, badge.text)
@@ -123,7 +121,7 @@ fn bar(limit: &LimitView, note: Option<&String>, palette: &NightPalette, fill: R
         data.badge_text = colour(words);
         data.mark = match status.kind {
             StatusKind::OnTrack => 1,
-            StatusKind::Ends => 2,
+            StatusKind::RunsOut => 2,
             _ => 0,
         };
     }
@@ -218,7 +216,7 @@ mod tests {
     fn the_seven_badges_say_what_core_says_in_the_palette_s_colours() {
         let words = [
             ("badge-on-track", "On track"),
-            ("badge-ends", "Runs out 9:15 PM"),
+            ("badge-runs-out", "Runs out 9:15 PM"),
             ("badge-likely-used-up", "Likely used up"),
             ("badge-used-up", "Used up"),
             ("badge-not-used-yet", "Not used yet"),
@@ -230,11 +228,14 @@ mod tests {
             let session = data(state, true).session;
             assert_eq!(session.badge, said, "{state}");
         }
-        let ends = data("badge-ends", true).session;
-        assert_eq!(ends.badge_fill, colour(palette.warning));
-        assert_eq!(ends.badge_ink, colour(palette.ground));
+        let runs_out = data("badge-runs-out", true).session;
+        assert_eq!(runs_out.badge_colour, colour(palette.warning));
+        assert_eq!(runs_out.badge_text, colour(palette.warning));
         let used = data("badge-used-up", false).session;
-        assert_eq!(used.badge_fill, colour(NightPalette::for_dark(false).error));
+        assert_eq!(
+            used.badge_colour,
+            colour(NightPalette::for_dark(false).error)
+        );
     }
 
     #[test]
@@ -252,7 +253,7 @@ mod tests {
         let session = data("claude-only", true).session;
         assert!((session.tick - 0.28).abs() < 0.01, "{}", session.tick);
         // At 70% of the session after 3 of 5 hours the pace is past the end: no tick.
-        assert!(data("badge-ends", true).session.tick < 0.0);
+        assert!(data("badge-runs-out", true).session.tick < 0.0);
         assert!((session.fraction - 0.15).abs() < 1e-6);
     }
 
@@ -314,7 +315,7 @@ mod tests {
             "Spend, 42% used, $21.00 of $50.00 this month"
         );
         assert_eq!(
-            lines("badge-ends")[0],
+            lines("badge-runs-out")[0],
             "Session, 70% used, Runs out 9:15 PM, resets in 2h"
         );
         assert_eq!(
@@ -322,7 +323,7 @@ mod tests {
             "Session, 100% used, Used up, resets in 2h"
         );
         assert_eq!(
-            lines("far-ends")[3],
+            lines("far-runs-out")[3],
             "AI credits, 41% used, Runs out 3 Dec 12:00 PM, resets in 18d 10h, 6,150 of 15,000 credits"
         );
     }
@@ -353,13 +354,13 @@ mod tests {
             assert_eq!(calm.badge_colour, green);
             assert_eq!(calm.badge_text, colour(palette.soft));
             assert_eq!(calm.mark, 1);
-            for state in ["badge-ends", "badge-likely-used-up"] {
+            for state in ["badge-runs-out", "badge-likely-used-up"] {
                 let (ends, _) = row(state, dark);
                 assert_eq!(ends.badge_kind, 2, "{state}");
                 assert_eq!(ends.badge_colour, colour(palette.warning));
                 assert_eq!(ends.badge_text, colour(palette.warning));
             }
-            assert_eq!(row("badge-ends", dark).0.mark, 2);
+            assert_eq!(row("badge-runs-out", dark).0.mark, 2);
             let (used, _) = row("badge-used-up", dark);
             assert_eq!(used.badge_kind, 3);
             assert_eq!(used.badge_colour, colour(palette.error));
@@ -392,7 +393,7 @@ mod tests {
             assert_eq!(at_93.forecast_colour, colour(palette.warning));
             assert_eq!(at_93.badge_colour, colour(palette.warning));
             // Runs out: the end marker instead of the tick.
-            let (ends, _) = row("badge-ends", dark);
+            let (ends, _) = row("badge-runs-out", dark);
             assert_eq!((ends.mark, ends.tick < 0.0), (2, true));
         }
     }
@@ -423,7 +424,7 @@ mod tests {
             assert_eq!(near.badge_text, colour(palette.soft));
             assert_eq!(near.badge, "On track");
             // Only On track carries a forecast.
-            assert_eq!(row("badge-ends", dark).0.forecast, "");
+            assert_eq!(row("badge-runs-out", dark).0.forecast, "");
             assert_eq!(row("badge-used-up", dark).0.forecast, "");
         }
     }

@@ -8,9 +8,6 @@ use super::bridge_command::runs;
 use super::settings_json::{command_of, read_status_line};
 use crate::io::atomic_file;
 
-/// The name of the bridge inside Sobreiro's exe, and of the copy in the data folder.
-pub const RESOURCE_NAME: &str = "sobreiro-bridge.exe";
-
 /// Writes the bridge to `path` unless the file there already holds the same bytes. Gives
 /// `true` when it wrote.
 ///

@@ -74,7 +74,7 @@ impl NightPalette {
                 fill: ON_TRACK_FILL,
                 text: WHITE,
             },
-            StatusKind::Ends => BadgeColours {
+            StatusKind::RunsOut => BadgeColours {
                 fill: self.warning,
                 text: on_colour,
             },

@@ -172,8 +172,8 @@ mod tests {
             "flyout-both-dark-purple-1.5x.png"
         );
         assert_eq!(
-            file_name("far-ends", "light", "accent", 1.0),
-            "flyout-far-ends-light-accent-1x.png"
+            file_name("far-runs-out", "light", "accent", 1.0),
+            "flyout-far-runs-out-light-accent-1x.png"
         );
     }
 

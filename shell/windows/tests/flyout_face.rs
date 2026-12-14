@@ -1,6 +1,6 @@
 //! The flyout's card, drawn by `Sobreiro.exe --flyout-pictures`: each state at the size 1.1's card
 //! has, in the colours Core gives, with a row's label, figure and unit on one baseline and a far
-//! `Ends` badge's resets-in text on a line of its own.
+//! runs-out badge's resets-in text on a line of its own.
 // A test fails by panicking, in the helpers below as in the tests themselves.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -21,13 +21,13 @@ const STATES: [&str; 21] = [
     "no-reading",
     "empty-and-full",
     "badge-on-track",
-    "badge-ends",
+    "badge-runs-out",
     "badge-likely-used-up",
     "badge-used-up",
     "badge-not-used-yet",
     "badge-too-early",
     "badge-resetting",
-    "far-ends",
+    "far-runs-out",
     "long-footer",
     "long-note",
     "spend-no-reset",
@@ -286,7 +286,7 @@ fn the_card_carries_the_palette_s_colours() {
                 );
 
                 // 70% of the session is the warning colour in the bar and in the badge.
-                let warm = picture("badge-ends", theme, colour, scale);
+                let warm = picture("badge-runs-out", theme, colour, scale);
                 let at = |x: f32, y: f32| warm.at(factor, x, y);
                 assert!(
                     near(at(30.0, meter), palette.warning),
@@ -423,7 +423,7 @@ fn the_colon_in_a_time_is_raised_off_the_baseline() {
         let palette = NightPalette::for_dark(dark);
         // "Runs out" is outlined: its words are the warning colour on the ground.
         let (fill, words) = (palette.ground, palette.warning);
-        let card = picture("badge-ends", theme, "purple", "2");
+        let card = picture("badge-runs-out", theme, "purple", "2");
         let (x, y) = ((60, 235), (228, 264));
         let baseline = card.baseline(2.0, (30.0, 118.0), (114.0, 132.0), fill, words);
         // The glyphs of the text as runs of columns with ink; the colon is the one that is the
@@ -468,7 +468,7 @@ fn a_far_ends_badge_puts_the_resets_in_text_on_a_second_line() {
         let palette = NightPalette::for_dark(dark);
         let (soft, ground) = (palette.soft, palette.ground);
         for (scale, factor) in SCALES {
-            let far = picture("far-ends", theme, "purple", scale);
+            let far = picture("far-runs-out", theme, "purple", scale);
             let near_badge = picture("copilot-only", theme, "purple", scale);
             let label = format!("{theme} {scale}x");
             // The badge's line is 59 to 79 under the row's top; its text starts at the badge's end

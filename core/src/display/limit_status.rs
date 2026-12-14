@@ -8,7 +8,7 @@ use crate::limits::Limit;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StatusKind {
     OnTrack,
-    Ends,
+    RunsOut,
     UsedUp,
     NotUsedYet,
     TooEarly,
@@ -63,10 +63,10 @@ pub fn for_limit(
     };
     if let Some(at) = projection.runs_out_at {
         return if at <= now {
-            status(StatusKind::Ends, "Likely used up")
+            status(StatusKind::RunsOut, "Likely used up")
         } else {
             status(
-                StatusKind::Ends,
+                StatusKind::RunsOut,
                 &format!("Runs out {}", when::format(at, now, zone, clock)),
             )
         };
