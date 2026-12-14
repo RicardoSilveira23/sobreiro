@@ -1,4 +1,4 @@
-// The details panel's switches: the one picture that matches the pressed service and style shows.
+// The details panel's switches: the one picture that matches the pressed service shows.
 (function () {
   var groups = document.querySelectorAll('.styles');
   var images = document.querySelectorAll('.panel img');

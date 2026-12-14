@@ -133,12 +133,7 @@ impl Flyout {
         match &self.latest {
             Some(snapshot) => {
                 let view = snapshot.flyout();
-                flyout_data(
-                    &view.model,
-                    view.style,
-                    &NightPalette::for_dark(view.dark),
-                    view.fill,
-                )
+                flyout_data(&view.model, &NightPalette::for_dark(view.dark), view.fill)
             }
             None => FlyoutData::default(),
         }

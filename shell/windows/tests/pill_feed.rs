@@ -598,7 +598,7 @@ fn cores_providers_feed_the_pill() {
 
 use pill_feed::FlyoutView;
 use sobreiro_core::colours::{AccentPalette, NightPalette, Rgb, WINDOWS_BLUE};
-use sobreiro_core::display::{FlyoutStyle, PaceDays};
+use sobreiro_core::display::PaceDays;
 
 fn in_state(fake: Fake, state: ProviderState) -> Fake {
     Fake { state, ..fake }
@@ -770,19 +770,6 @@ fn claude_code_hidden_hides_claude_s_part() {
     // With the sign-in file on the PC Claude shows again.
     let shown = view_with(&feed, |_| {});
     assert!(shown.model.show_claude);
-}
-
-#[test]
-fn each_style_passes_through() {
-    let feed = fresh_feed(ProviderState::Ok, ProviderState::Ok);
-    for style in [
-        FlyoutStyle::Bars,
-        FlyoutStyle::Battery,
-        FlyoutStyle::Thermometer,
-    ] {
-        let view = view_with(&feed, |around| around.config.style = style);
-        assert_eq!(view.style, style);
-    }
 }
 
 #[test]

@@ -116,20 +116,14 @@
         <li>Too early (grey): less than 5% of the period has passed, too soon to tell a pace.</li>
         <li>Resetting (grey): the reset is under 30 seconds away.</li>
       </ul></div>
-    <div class="row"><span class="k">Menu</span><span class="n">Style</span><p class="s">Bars, Battery or Thermometer: how the details draw each limit. The tray icons stay rings in every style.</p>
+    <div class="row"><span class="k">Details</span><span class="n">One service or both</span><p class="s">The details show Claude Code, GitHub Copilot, or both, whichever you use.</p>
       <div class="panel">
-      <img data-services="both" data-style="bars" src="../assets/img/panel-both-bars.png" srcset="../assets/img/panel-both-bars@2x.png 2x" width="330" height="452" alt="The details for Claude Code and GitHub Copilot in Bars: what you've used">
-      <img data-services="both" data-style="battery" src="../assets/img/panel-both-battery.png" srcset="../assets/img/panel-both-battery@2x.png 2x" width="330" height="440" alt="The details for Claude Code and GitHub Copilot in Battery: what's left" hidden>
-      <img data-services="both" data-style="thermometer" src="../assets/img/panel-both-thermometer.png" srcset="../assets/img/panel-both-thermometer@2x.png 2x" width="330" height="504" alt="The details for Claude Code and GitHub Copilot in Thermometer: what's left" hidden>
-      <img data-services="claude" data-style="bars" src="../assets/img/panel-claude-bars.png" srcset="../assets/img/panel-claude-bars@2x.png 2x" width="330" height="289" alt="The details for Claude Code in Bars: what you've used" hidden>
-      <img data-services="claude" data-style="battery" src="../assets/img/panel-claude-battery.png" srcset="../assets/img/panel-claude-battery@2x.png 2x" width="330" height="277" alt="The details for Claude Code in Battery: what's left" hidden>
-      <img data-services="claude" data-style="thermometer" src="../assets/img/panel-claude-thermometer.png" srcset="../assets/img/panel-claude-thermometer@2x.png 2x" width="330" height="341" alt="The details for Claude Code in Thermometer: what's left" hidden>
-      <img data-services="copilot" data-style="bars" src="../assets/img/panel-copilot-bars.png" srcset="../assets/img/panel-copilot-bars@2x.png 2x" width="330" height="219" alt="The details for GitHub Copilot in Bars: what you've used" hidden>
-      <img data-services="copilot" data-style="battery" src="../assets/img/panel-copilot-battery.png" srcset="../assets/img/panel-copilot-battery@2x.png 2x" width="330" height="219" alt="The details for GitHub Copilot in Battery: what's left" hidden>
-      <img data-services="copilot" data-style="thermometer" src="../assets/img/panel-copilot-thermometer.png" srcset="../assets/img/panel-copilot-thermometer@2x.png 2x" width="330" height="219" alt="The details for GitHub Copilot in Thermometer: what's left" hidden>
+      <img data-services="both" src="../assets/img/panel-both-bars.png" srcset="../assets/img/panel-both-bars@2x.png 2x" width="330" height="452" alt="The details for Claude Code and GitHub Copilot">
+      <img data-services="claude" src="../assets/img/panel-claude-bars.png" srcset="../assets/img/panel-claude-bars@2x.png 2x" width="330" height="289" alt="The details for Claude Code" hidden>
+      <img data-services="copilot" src="../assets/img/panel-copilot-bars.png" srcset="../assets/img/panel-copilot-bars@2x.png 2x" width="330" height="219" alt="The details for GitHub Copilot" hidden>
     </div>
       <p class="styles" role="group" aria-label="Shows" hidden data-group="services">Shows<button type="button" data-services="copilot" aria-pressed="false">Copilot</button><button type="button" data-services="claude" aria-pressed="false">Claude Code</button><button type="button" data-services="both" aria-pressed="true">Both</button></p>
-      <p class="styles" role="group" aria-label="Style" hidden data-group="style">Style<button type="button" data-style="bars" aria-pressed="true">Bars</button><button type="button" data-style="battery" aria-pressed="false">Battery</button><button type="button" data-style="thermometer" aria-pressed="false">Thermometer</button></p></div>
+      </div>
     <div class="row"><span class="k"></span><span class="n">Bar colour</span><p class="s">Sobreiro purple, or the Windows accent. The accent is used only where it reads against the details panel's ground, and the bars stay purple where it doesn't. Amber and red stay as they are. On a taskbar that shows the accent colour itself, the rings are white or black, like the clock.</p>
       <div class="caps">
         <figure><img src="../assets/img/option-light.png" srcset="../assets/img/option-light@2x.png 2x" width="330" height="452" alt="The details in the light theme"><figcaption>Light, with Windows</figcaption></figure>
@@ -141,7 +135,7 @@
         <figure><img src="../assets/img/option-tray-and-pill.png" width="441" height="48" alt="The taskbar with the pill and the tray icons"><figcaption>The pill and the tray icon</figcaption></figure>
         <figure><img src="../assets/img/option-tray-only.png" width="375" height="48" alt="The taskbar with just the tray icon"><figcaption>Just the tray icon</figcaption></figure>
       </div></div>
-    <div class="row"><span class="k"></span><span class="n">Start with Windows</span><p class="s">Starts Sobreiro when you sign in to Windows. Style, colour, Pace and Show are kept in config.json. The menu also has Open data folder, Copy diagnostics (copies a report that is safe to paste in an issue), About Sobreiro and Quit.</p></div>
+    <div class="row"><span class="k"></span><span class="n">Start with Windows</span><p class="s">Starts Sobreiro when you sign in to Windows. Colour, Pace and Show are kept in config.json. The menu also has Open data folder, Copy diagnostics (copies a report that is safe to paste in an issue), About Sobreiro and Quit.</p></div>
     <div class="row"><span class="k">Toasts</span><span class="n">At 80% and 95%</span><p class="s">Once per reset period for each limit, a toast comes from that service's tray icon. Copilot's is titled Copilot AI credits 80% used. Claude Code's reads Session 82% used, over Runs out 16:40 · resets in 2h.</p></div>
   </section>
 
@@ -170,7 +164,7 @@
       <ul class="d">
         <li>sobreiro-bridge.exe: the status line bridge, copied from Sobreiro.exe. Disconnect leaves it here.</li>
         <li>usage.json: the readings, from the bridge and from Live usage.</li>
-        <li>config.json: style, colour and Show, and, after a Connect, your previous status line and its command.</li>
+        <li>config.json: colour and Show, and, after a Connect, your previous status line and its command.</li>
         <li>alerts.json: which toasts have been shown.</li>
         <li>log.txt: the diagnostics log.</li>
       </ul></div>

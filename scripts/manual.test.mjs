@@ -56,24 +56,21 @@ test("the rows are all there: 44, six of them known limits, besides the error co
 test("the panel shows one picture and never shifts", () => {
   const panel = inner(html, '<div class="panel"', "div");
   const imgs = [...panel.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
-  assert.equal(imgs.length, 9);
-  for (const i of imgs) assert.match(i, /data-services="[a-z]+"[^>]*data-style="[a-z]+"/, i);
+  assert.equal(imgs.length, 3);
+  for (const i of imgs) assert.match(i, /data-services="[a-z]+"/, i);
   const shown = imgs.filter((i) => !/\shidden\b/.test(i));
   assert.equal(shown.length, 1);
   assert.match(shown[0], /data-services="both"/);
-  assert.match(shown[0], /data-style="bars"/);
-  assert.match(rule(css, ".panel"), /height: 504px/);
+  assert.match(rule(css, ".panel"), /height: 452px/);
 });
 
 test("the switches are real buttons, hidden until script runs", () => {
   const groups = [...html.matchAll(/<p class="styles"[^>]*>/g)].map((m) => m[0]);
-  assert.equal(groups.length, 2);
+  assert.equal(groups.length, 1);
   for (const g of groups) assert.match(g, /\shidden\b/);
-  assert.equal(count(html, /<button type="button"/g), 6);
-  for (const k of ['data-services="both"', 'data-style="bars"']) {
-    assert.match(html, new RegExp(`<button type="button" ${k} aria-pressed="true">`));
-  }
-  assert.equal(count(html, /aria-pressed="true"/g), 2);
+  assert.equal(count(html, /<button type="button"/g), 3);
+  assert.match(html, /<button type="button" data-services="both" aria-pressed="true">/);
+  assert.equal(count(html, /aria-pressed="true"/g), 1);
   assert.match(rule(css, ".styles button"), /min-height: 44px/);
 });
 

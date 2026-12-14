@@ -17,7 +17,6 @@ use sobreiro_core::copilot::copilot_state_text;
 use sobreiro_core::diagnostics::catalogue::{self, ErrorCode};
 use sobreiro_core::diagnostics::log_quiet::LogQuiet;
 use sobreiro_core::display::ClockFormat;
-use sobreiro_core::display::FlyoutStyle;
 use sobreiro_core::display::flyout_model::{FlyoutModel, FlyoutOptions};
 use sobreiro_core::display::pill_model::PillModel;
 use sobreiro_core::display::tooltip_text;
@@ -104,7 +103,6 @@ pub struct Snapshot {
 /// What the flyout's card is drawn from.
 pub struct FlyoutView {
     pub model: FlyoutModel,
-    pub style: FlyoutStyle,
     /// The palette is the dark one.
     pub dark: bool,
     /// The bar colour, picked for the theme.
@@ -142,7 +140,6 @@ impl Snapshot {
         let dark = !self.theme.light;
         FlyoutView {
             model: FlyoutModel::from(&limits, self.now, &self.zone, &self.clock, &options),
-            style: self.config.style,
             dark,
             fill: pick(self.config.bar_colour, self.theme.accent.as_ref(), dark).colour,
         }
