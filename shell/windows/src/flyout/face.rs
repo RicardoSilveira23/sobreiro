@@ -63,6 +63,13 @@ pub fn spoken(limit: &LimitView, left: bool) -> String {
         .join(", ")
 }
 
+/// A badge's two lines, the wording over the time: "Runs out" and "9:15 PM". A badge with no
+/// time ("Likely used up", "On track") has the wording only.
+pub fn badge_lines(text: &str) -> (&str, &str) {
+    text.strip_prefix("Runs out ")
+        .map_or((text, ""), |time| ("Runs out", time))
+}
+
 /// One limit's row. `fill` is the colour of the bars below 70%: the level's own colour is
 /// Core's to pick, from the palette. The tick shows only where the pace ends before the reset.
 fn bar(
@@ -80,6 +87,8 @@ fn bar(
         soon_cells: glyph.soon_cells,
         left_percent: glyph.left_percent as f32,
         soon_percent: glyph.soon_percent as f32,
+        marker_cells: glyph.marker_cells.unwrap_or(-1),
+        marker_percent: glyph.marker_percent.map_or(-1.0, |percent| percent as f32),
         label: SharedString::from(limit.label),
         figure: SharedString::from(limit.used_figure.as_str()),
         fraction: fraction(limit.used_fraction),
@@ -115,6 +124,10 @@ fn bar(
     {
         let badge = palette.badge(status.kind);
         data.badge = SharedString::from(status.text.as_str());
+        // In a glyph column a long badge breaks, the wording over the time.
+        let (lead, time) = badge_lines(&status.text);
+        data.badge_lead = SharedString::from(lead);
+        data.badge_time = SharedString::from(time);
         data.badge_fill = colour(badge.fill);
         data.badge_ink = colour(badge.text);
         let near_end = limit
@@ -317,14 +330,21 @@ mod tests {
 
     #[test]
     fn a_glyph_is_filled_as_core_s_glyph_fill_says() {
-        // 45% used, the pace ending at 80%: 5 cells left of which 4 are the pace's, 55% of which
-        // 35% is.
+        // 45% used, on track: 5 cells left, no shade, and the marker where the 80% forecast
+        // leaves 2 cells (20%).
         let weekly = data("claude-only", true).weekly;
         assert_eq!(weekly.left_figure, "55%");
         assert!(weekly.has_data);
-        assert_eq!((weekly.left_cells, weekly.soon_cells), (5, 4));
+        assert_eq!((weekly.left_cells, weekly.soon_cells), (5, 0));
         assert!((weekly.left_percent - 55.0).abs() < 1e-3);
-        assert!((weekly.soon_percent - 35.0).abs() < 0.5);
+        assert_eq!(weekly.soon_percent, 0.0);
+        assert_eq!(weekly.marker_cells, 2);
+        assert!((weekly.marker_percent - 20.0).abs() < 1e-3);
+        // 70% used, the pace running out: the whole of the 3 cells left is shaded, no marker.
+        let ends = data("badge-ends", true).session;
+        assert_eq!((ends.left_cells, ends.soon_cells), (3, 3));
+        assert!((ends.soon_percent - 30.0).abs() < 1e-3);
+        assert_eq!((ends.marker_cells, ends.marker_percent), (-1, -1.0));
         // With no reading nothing is lit and the figure is a dash.
         let none = data("no-reading", true).session;
         assert!(!none.has_data);
@@ -333,6 +353,69 @@ mod tests {
             ("–", 0, 0)
         );
         assert_eq!(none.left_percent, 0.0);
+    }
+
+    #[test]
+    fn a_badge_breaks_into_the_wording_and_the_time() {
+        assert_eq!(badge_lines("Runs out 9:15 PM"), ("Runs out", "9:15 PM"));
+        assert_eq!(
+            badge_lines("Runs out 3 Dec 12:00 PM"),
+            ("Runs out", "3 Dec 12:00 PM")
+        );
+        assert_eq!(badge_lines("Likely used up"), ("Likely used up", ""));
+        assert_eq!(badge_lines("On track"), ("On track", ""));
+        let (ends, _) = row("runs-out-24h", true, FlyoutStyle::Battery);
+        assert_eq!(ends.badge, "Runs out 21:15");
+        assert_eq!(
+            (ends.badge_lead.as_str(), ends.badge_time.as_str()),
+            ("Runs out", "21:15")
+        );
+        let (_, dated) = row("runs-out-dated", true, FlyoutStyle::Thermometer);
+        assert!(dated.badge.starts_with("Runs out "), "{}", dated.badge);
+        assert_eq!(dated.badge_lead, "Runs out");
+        assert!(
+            !dated.badge_time.contains("Mon") && dated.badge_time.contains("23 Nov"),
+            "{}",
+            dated.badge_time
+        );
+        assert_eq!(dated.badge_kind, 2);
+    }
+
+    #[test]
+    fn an_on_track_limit_has_its_marker_and_forecast_line_and_no_shade() {
+        let palette = NightPalette::for_dark(true);
+        for style in [FlyoutStyle::Battery, FlyoutStyle::Thermometer] {
+            let (session, weekly) = row("near-end", true, style);
+            // 15% used, forecast 28%: 7 cells (72%) left by then.
+            assert_eq!((session.soon_cells, session.soon_percent), (0, 0.0));
+            assert_eq!(session.marker_cells, 7);
+            assert!((session.marker_percent - 72.0).abs() < 1e-3);
+            assert_eq!(session.forecast, "~72% left by then");
+            assert_eq!(session.pace, colour(palette.pace));
+            // 62% used, forecast 93%: near the end, the line takes the warning colour.
+            assert_eq!(weekly.marker_cells, 1);
+            assert!((weekly.marker_percent - 7.0).abs() < 1e-3);
+            assert_eq!(weekly.forecast, "~7% left by then");
+            assert_eq!(weekly.forecast_colour, colour(palette.warning));
+        }
+    }
+
+    #[test]
+    fn a_limit_that_runs_out_has_no_marker_and_no_forecast_line() {
+        for state in [
+            "badge-ends",
+            "badge-likely-used-up",
+            "badge-used-up",
+            "no-reading",
+        ] {
+            let (session, _) = row(state, true, FlyoutStyle::Battery);
+            assert_eq!(
+                (session.marker_cells, session.marker_percent),
+                (-1, -1.0),
+                "{state}"
+            );
+            assert_eq!(session.forecast, "", "{state}");
+        }
     }
 
     fn lines(state: &str, style: FlyoutStyle) -> [String; 4] {

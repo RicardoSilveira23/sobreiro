@@ -53,6 +53,14 @@ export struct BarData {
     soon-cells: int,
     left-percent: float,
     soon-percent: float,
+    // Where an on track limit is forecast to end, for the pace marker: the cells left by then (a
+    // marker in the gap after them) and the percent left by then; negative with no marker.
+    marker-cells: int,
+    marker-percent: float,
+    // The badge's words in two parts for a glyph column's two-line badge: the wording and the
+    // time, empty when there is no time.
+    badge-lead: string,
+    badge-time: string,
 }
 
 // The Night palette of the theme.
@@ -365,7 +373,9 @@ component BarRow inherits Rectangle {
 // One of the two columns of the Battery and Thermometer styles, each centred in its half of the
 // row. From the top: the glyph, the figure that is left with `left` on one baseline (22 under the
 // glyph), the label (51), the badge (its top 62) and the resets-in text (13 high type, 4 under the
-// badge, its baseline 15 under its top), then the detail 4 under those.
+// badge, its baseline 15 under its top), the forecast on a line of its own under it, then the
+// detail 4 under those. A badge wider than the column breaks in two lines, the wording over the
+// time, and takes the width of the wider; what is under it moves down by the second line.
 component GlyphColumn inherits Rectangle {
     in property <BarData> bar;
     in property <CardColours> colours;
@@ -378,10 +388,18 @@ component GlyphColumn inherits Rectangle {
     private property <length> g: root.thermometer ? 104px : 40px;
     private property <bool> has-badge: root.bar.badge != "";
     private property <bool> has-resets: root.bar.resets != "";
-    private property <length> badge-width: badge-text.preferred-width + 2 * M.badge-pad;
-    private property <length> resets-top: root.has-badge ? root.g + 86px : root.g + 62px;
-    private property <length> lines-bottom: root.has-resets ? root.resets-top + 19px : (root.has-badge ? root.g + 82px : root.g + 62px);
-    private property <length> detail-top: root.lines-bottom + (root.has-badge || root.has-resets ? 4px : 0px);
+    private property <bool> has-forecast: root.bar.forecast != "";
+    // The badge on one line: the words after a dot, or in the pad of an outline or a fill.
+    private property <length> one-line-width: root.bar.badge-kind == 1 ? 12px + one-line.preferred-width : one-line.preferred-width + 2 * M.badge-pad;
+    private property <bool> two-lines: root.bar.badge-kind > 1 && root.bar.badge-time != "" && root.one-line-width > M.column;
+    private property <length> badge-width: root.two-lines ? max(lead-measure.preferred-width, time-measure.preferred-width) + 2 * M.badge-pad : min(root.one-line-width, M.column);
+    private property <length> badge-height: root.two-lines ? 36px : 20px;
+    private property <length> after-badge: root.g + 62px + (root.has-badge ? root.badge-height : 0px);
+    private property <length> resets-top: root.has-badge ? root.after-badge + 4px : root.after-badge;
+    private property <length> resets-bottom: root.has-resets ? root.resets-top + 19px : root.after-badge;
+    private property <length> forecast-top: root.resets-bottom + (root.has-resets || !root.has-badge ? 0px : 4px);
+    private property <length> lines-bottom: root.has-forecast ? root.forecast-top + 19px : root.resets-bottom;
+    private property <length> detail-top: root.lines-bottom + (root.has-badge || root.has-resets || root.has-forecast ? 4px : 0px);
     // The fill is the level's colour, or the track's with no reading.
     private property <color> fill: root.bar.has-data ? root.bar.fill : root.colours.track;
     // The thermometer and its scale are centred together, the scale 10 right of the 30 wide glyph.
@@ -403,9 +421,11 @@ component GlyphColumn inherits Rectangle {
         y: 0px;
         left-cells: root.bar.left-cells;
         soon-cells: root.bar.soon-cells;
+        marker-cells: root.bar.marker-cells;
         fill: root.bar.fill;
         track: root.colours.track;
         soft: root.colours.soft;
+        pace: root.bar.pace;
     }
 
     ThermometerGlyph {
@@ -414,8 +434,10 @@ component GlyphColumn inherits Rectangle {
         y: 0px;
         left-percent: root.bar.left-percent;
         soon-percent: root.bar.soon-percent;
+        marker-percent: root.bar.marker-percent;
         fill: root.fill;
         track: root.colours.track;
+        pace: root.bar.pace;
     }
 
     // The scale: 100% at the top of the tube and 0% at the bottom of its 88 high box, centred on
@@ -474,26 +496,95 @@ component GlyphColumn inherits Rectangle {
         baseline: root.g + 51px;
     }
 
+    // The badge's words measured, on one line and in two; they draw nothing.
+    one-line := Text {
+        visible: false;
+        text: root.bar.badge;
+        font-family: "Inter Tabular";
+        font-weight: 500;
+        font-size: 13px;
+    }
+
+    lead-measure := Text {
+        visible: false;
+        text: root.bar.badge-lead;
+        font-family: "Inter Tabular";
+        font-weight: 500;
+        font-size: 13px;
+    }
+
+    time-measure := Text {
+        visible: false;
+        text: root.bar.badge-time;
+        font-family: "Inter Tabular";
+        font-weight: 500;
+        font-size: 13px;
+    }
+
+    // The badge, as its kind says: soft words after a dot, words in an outline, or on a fill.
     Rectangle {
         visible: root.has-badge;
         x: (M.column - self.width) / 2;
         y: root.g + 62px;
-        // A badge wider than its column is cut at the column's edges, as 1.1 cuts it.
-        width: min(root.badge-width, M.column);
-        clip: true;
-        height: 20px;
+        width: root.badge-width;
+        height: root.badge-height;
         border-radius: 10px;
-        background: root.bar.badge-fill;
+        background: root.bar.badge-kind >= 3 ? root.bar.badge-colour : transparent;
+        border-width: root.bar.badge-kind == 2 ? 1px : 0px;
+        border-color: root.bar.badge-colour;
 
-        badge-text := Placed {
+        // On track: a 6 px dot, 6 before the words.
+        if root.bar.badge-kind == 1: Rectangle {
+            x: 0px;
+            y: 7px;
+            width: 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: root.bar.badge-colour;
+        }
+
+        if root.bar.badge-kind == 1: Placed {
             accessible-role: none;
             text: root.bar.badge;
             font-family: "Inter Tabular";
             font-weight: 500;
             font-size: 13px;
-            color: root.bar.badge-ink;
-            x: M.badge-pad;
+            color: root.bar.badge-text;
+            x: 12px;
             baseline: 15px;
+        }
+
+        if root.bar.badge-kind != 1 && !root.two-lines: Placed {
+            accessible-role: none;
+            text: root.bar.badge;
+            font-family: "Inter Tabular";
+            font-weight: 500;
+            font-size: 13px;
+            color: root.bar.badge-text;
+            x: (root.badge-width - self.width) / 2;
+            baseline: 15px;
+        }
+
+        if root.two-lines: Placed {
+            accessible-role: none;
+            text: root.bar.badge-lead;
+            font-family: "Inter Tabular";
+            font-weight: 500;
+            font-size: 13px;
+            color: root.bar.badge-text;
+            x: (root.badge-width - self.width) / 2;
+            baseline: 15px;
+        }
+
+        if root.two-lines: Placed {
+            accessible-role: none;
+            text: root.bar.badge-time;
+            font-family: "Inter Tabular";
+            font-weight: 500;
+            font-size: 13px;
+            color: root.bar.badge-text;
+            x: (root.badge-width - self.width) / 2;
+            baseline: 31px;
         }
     }
 
@@ -505,6 +596,17 @@ component GlyphColumn inherits Rectangle {
         color: root.colours.soft;
         x: (M.column - self.width) / 2;
         baseline: root.resets-top + 15px;
+    }
+
+    // The forecast on its own line, soft or in the warning colour near the end.
+    Placed {
+        accessible-role: none;
+        text: root.bar.forecast;
+        font-family: "Inter Tabular";
+        font-size: 13px;
+        color: root.bar.forecast-colour;
+        x: (M.column - self.width) / 2;
+        baseline: root.forecast-top + 15px;
     }
 
     detail-text := Block {

@@ -1,10 +1,23 @@
 //! Ported from `tests/Sobreiro.Tests/GlyphFillTests.cs`. The last test walks rows that the C#
 //! of 1.x wrote out itself.
-use sobreiro_core::display::flyout_model::LimitView;
+use sobreiro_core::display::flyout_model::{Forecast, LimitView};
 use sobreiro_core::display::glyph_fill::GlyphFill;
+use sobreiro_core::display::limit_status::{LimitStatus, StatusKind};
 use sobreiro_core::limits::{LimitKind, UsageLevel};
 
+/// A limit whose forecast runs out: the one the shade is drawn for.
 fn view(used: f64, projected: Option<f64>, has_data: bool) -> LimitView {
+    LimitView {
+        status: Some(LimitStatus {
+            kind: StatusKind::Ends,
+            text: "Runs out 9:15 PM".to_string(),
+        }),
+        ..plain(used, projected, has_data)
+    }
+}
+
+/// A limit with no status at all.
+fn plain(used: f64, projected: Option<f64>, has_data: bool) -> LimitView {
     LimitView {
         kind: LimitKind::Session,
         label: "Session",
@@ -27,6 +40,25 @@ fn nothing() -> GlyphFill {
         soon_cells: 0,
         left_percent: 0.0,
         soon_percent: 0.0,
+        marker_cells: None,
+        marker_percent: None,
+    }
+}
+
+/// A limit that is on track and carries its forecast, the used percent it reaches by the reset.
+fn on_track(used: f64, projected: f64, forecast_percent: u32) -> LimitView {
+    LimitView {
+        status: Some(LimitStatus {
+            kind: StatusKind::OnTrack,
+            text: "On track".to_string(),
+        }),
+        forecast: Some(Forecast {
+            percent: forecast_percent,
+            near_end: forecast_percent >= 90,
+            used_words: String::new(),
+            left_words: String::new(),
+        }),
+        ..plain(used, Some(projected), true)
     }
 }
 
@@ -1800,4 +1832,67 @@ fn projection_past_what_is_left_fills_only_what_is_left() {
     assert_eq!(fill.soon_cells, 2);
     close(fill.left_percent, 20.0);
     close(fill.soon_percent, 20.0);
+}
+
+#[test]
+fn on_track_has_no_shade_and_a_marker_at_the_forecast() {
+    // 27% used, the pace ending at 74%: 7 cells left now, 3 (26% of the glyph) left by then.
+    let fill = GlyphFill::from(&on_track(0.27, 0.74, 74));
+    assert_eq!(fill.left_cells, 7);
+    assert_eq!(fill.soon_cells, 0);
+    assert_eq!(fill.soon_percent, 0.0);
+    assert_eq!(fill.marker_cells, Some(3));
+    close(fill.marker_percent.unwrap_or(-1.0), 26.0);
+}
+
+#[test]
+fn the_marker_tenth_rounds_half_away_from_zero_and_stays_inside_the_glyph() {
+    let cells = |percent| GlyphFill::from(&on_track(0.1, 0.5, percent)).marker_cells;
+    // The tenth is the used tenths rounded as the cells left are: 85% used is 8.5, so 9 of 10.
+    assert_eq!(cells(84), Some(2));
+    assert_eq!(cells(85), Some(1));
+    assert_eq!(cells(86), Some(1));
+    assert_eq!(cells(0), Some(10));
+    assert_eq!(cells(100), Some(0));
+    // A forecast past the end is the end.
+    assert_eq!(cells(130), Some(0));
+    let past = GlyphFill::from(&on_track(0.1, 0.5, 130));
+    assert_eq!(past.marker_percent, Some(0.0));
+}
+
+#[test]
+fn a_limit_that_runs_out_has_the_shade_and_no_marker() {
+    let fill = GlyphFill::from(&view(0.27, Some(1.0), true));
+    assert_eq!((fill.left_cells, fill.soon_cells), (7, 7));
+    close(fill.soon_percent, 73.0);
+    assert_eq!((fill.marker_cells, fill.marker_percent), (None, None));
+}
+
+#[test]
+fn the_shade_is_drawn_only_when_the_forecast_runs_out() {
+    // The same pace, under every other status, shades nothing.
+    for kind in [
+        StatusKind::OnTrack,
+        StatusKind::UsedUp,
+        StatusKind::NotUsedYet,
+        StatusKind::TooEarly,
+        StatusKind::Resetting,
+    ] {
+        let mut limit = plain(0.27, Some(0.9), true);
+        limit.status = Some(LimitStatus {
+            kind,
+            text: String::new(),
+        });
+        let fill = GlyphFill::from(&limit);
+        assert_eq!(fill.soon_cells, 0, "{kind:?}");
+        assert_eq!(fill.soon_percent, 0.0, "{kind:?}");
+    }
+    assert_eq!(GlyphFill::from(&plain(0.27, Some(0.9), true)).soon_cells, 0);
+}
+
+#[test]
+fn no_reading_has_no_marker() {
+    let mut limit = on_track(0.0, 0.5, 50);
+    limit.has_data = false;
+    assert_eq!(GlyphFill::from(&limit), nothing());
 }

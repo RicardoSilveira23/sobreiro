@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 const EXE: &str = env!("CARGO_BIN_EXE_Sobreiro");
 const SCALES: [(&str, f32); 3] = [("1", 1.0), ("1.5", 1.5), ("2", 2.0)];
 const STYLES: [&str; 3] = ["bars", "battery", "thermometer"];
-const STATES: [&str; 19] = [
+const STATES: [&str; 22] = [
     "claude-only",
     "copilot-only",
     "both",
@@ -39,7 +39,12 @@ const STATES: [&str; 19] = [
     "spend-no-reset",
     "copilot-note",
     "near-end",
+    "runs-out-12h",
+    "runs-out-24h",
+    "runs-out-dated",
 ];
+/// The states 1.1 has no ink for: those added after it.
+const NO_1_1_INK: [&str; 4] = ["near-end", "runs-out-12h", "runs-out-24h", "runs-out-dated"];
 const THEMES: [(&str, bool); 2] = [("light", false), ("dark", true)];
 const COLOURS: [&str; 2] = ["purple", "accent"];
 
@@ -48,10 +53,11 @@ const COLOURS: [&str; 2] = ["purple", "accent"];
 const CLAUDE_ONLY: (u32, u32) = (330, 289);
 const COPILOT_ONLY: (u32, u32) = (330, 219);
 const BOTH: (u32, u32) = (330, 452);
-const BATTERY_CLAUDE_ONLY: (u32, u32) = (330, 277);
-const BATTERY_BOTH: (u32, u32) = (330, 440);
-const THERMOMETER_CLAUDE_ONLY: (u32, u32) = (330, 341);
-const THERMOMETER_BOTH: (u32, u32) = (330, 504);
+// The glyph styles' heights are 1.1's plus the 19 of the forecast line each column now carries.
+const BATTERY_CLAUDE_ONLY: (u32, u32) = (330, 296);
+const BATTERY_BOTH: (u32, u32) = (330, 459);
+const THERMOMETER_CLAUDE_ONLY: (u32, u32) = (330, 360);
+const THERMOMETER_BOTH: (u32, u32) = (330, 523);
 
 /// A row of the card is 94 DIPs tall, the first starts at 54 and its meter lies 42 under its top.
 const FIRST_ROW: f32 = 54.0;
@@ -423,7 +429,12 @@ fn the_columns_figures_and_resets_in_texts_are_where_1_1_puts_them() {
                 .join(still),
         );
         let card = styled("both", style, "dark", "purple", "1");
-        assert_eq!((card.width, card.height), (still.width, still.height));
+        // The glyph styles carry the forecast line, 19 under 1.1's stills.
+        let more = if style == "bars" { 0 } else { 19 };
+        assert_eq!(
+            (card.width, card.height),
+            (still.width, still.height + more)
+        );
         for (column, x) in [("left", (20, 165)), ("right", (170, 320))] {
             let ours = ink_columns(&card, x, figures, ground).0;
             let theirs = ink_columns(&still, x, figures, ground).0;
@@ -801,7 +812,8 @@ fn the_thermometer_has_the_fill_core_says() {
                             (GLYPHS_TOP * factor) as usize..((GLYPHS_TOP + 90.0) * factor) as usize
                         {
                             let at = card.pixel((centre * factor) as usize, row);
-                            if near(at, paint) {
+                            // The forecast marker of an on track limit crosses the solid part.
+                            if near(at, paint) || near(at, palette.pace) {
                                 solid += 1;
                             } else if near(at, faint(paint, palette.track)) {
                                 dim += 1;
@@ -1101,6 +1113,12 @@ fn flyout_ink(picture: &Picture, shapes: &Picture) -> u64 {
     sum
 }
 
+/// The glyph styles carry a forecast line that 1.1 never had, so their ink may exceed 1.1's by
+/// that line (about a tenth, 1.10 at most) but never fall short of it.
+fn ink_ceiling(style: &str, bars: f64) -> f64 {
+    if style == "bars" { bars } else { 1.15 }
+}
+
 #[test]
 fn the_text_carries_1_1s_ink_in_every_state_at_every_scale() {
     // Each picture within 3% and each style, theme and scale within 2% over the 18 states 1.1 has ink for.
@@ -1109,7 +1127,10 @@ fn the_text_carries_1_1s_ink_in_every_state_at_every_scale() {
         for (theme, _) in THEMES {
             for (at, (label, _)) in SCALES.into_iter().enumerate() {
                 let (mut have, mut want) = (0, 0);
-                for state in STATES.into_iter().filter(|state| *state != "near-end") {
+                for state in STATES
+                    .into_iter()
+                    .filter(|state| !NO_1_1_INK.contains(state))
+                {
                     let ink = INK_1_1
                         .iter()
                         .find(|entry| (entry.0, entry.1, entry.2) == (state, style, theme))
@@ -1122,7 +1143,7 @@ fn the_text_carries_1_1s_ink_in_every_state_at_every_scale() {
                     );
                     let ratio = sum as f64 / ink as f64;
                     assert!(
-                        (0.97..=1.03).contains(&ratio),
+                        (0.97..=ink_ceiling(style, 1.03)).contains(&ratio),
                         "{state} {style} {theme} {label}x: 2.0's text ink is {ratio:.3} of 1.1's"
                     );
                     spread = (spread.0.min(ratio), spread.1.max(ratio));
@@ -1132,7 +1153,7 @@ fn the_text_carries_1_1s_ink_in_every_state_at_every_scale() {
                 let ratio = have as f64 / want as f64;
                 println!("{style} {theme} {label}x: 2.0's text ink is {ratio:.3} of 1.1's");
                 assert!(
-                    (0.98..=1.02).contains(&ratio),
+                    (0.98..=ink_ceiling(style, 1.02)).contains(&ratio),
                     "{style} {theme} {label}x: 2.0's text ink is {ratio:.3} of 1.1's"
                 );
             }

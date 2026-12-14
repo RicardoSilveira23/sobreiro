@@ -2,14 +2,18 @@
 // What fills them is decided in Rust from Core's GlyphFill; this file only draws.
 
 // 128 x 40: an outline and a nub, ten cells. Lit cells are what is left now, the faint ones what
-// the pace will use by the reset, the rest the track.
+// the pace will use by the reset (only when it runs out: shaded and outlined in the fill colour),
+// the rest the track. An on track limit has a marker in the gap where its forecast ends.
 export component BatteryGlyph inherits Rectangle {
     // Cells that are left, and of those the ones the pace will have used.
     in property <int> left-cells;
     in property <int> soon-cells;
+    // The cells left at the forecast: the marker sits in the gap after them; negative for none.
+    in property <int> marker-cells;
     in property <color> fill;
     in property <color> track;
     in property <color> soft;
+    in property <color> pace;
     width: 128px;
     height: 40px;
 
@@ -45,6 +49,17 @@ export component BatteryGlyph inherits Rectangle {
         height: 30px;
         border-radius: 1.5px;
         background: i < root.left-cells - root.soon-cells ? root.fill : (i < root.left-cells ? root.fill.with-alpha(0.35) : root.track);
+        border-width: i >= root.left-cells - root.soon-cells && i < root.left-cells ? 1px : 0px;
+        border-color: root.fill;
+    }
+
+    // The forecast marker: 2 wide in the 3 wide gap after the cells that are left by then.
+    if root.marker-cells >= 0: Rectangle {
+        x: 11px * root.marker-cells + 2.5px;
+        y: 5px;
+        width: 2px;
+        height: 30px;
+        background: root.pace;
     }
 }
 
@@ -54,9 +69,12 @@ export component ThermometerGlyph inherits Rectangle {
     // What is left now, and the share of the tube of that the pace will have used, in percent.
     in property <float> left-percent;
     in property <float> soon-percent;
+    // The percent left at the forecast, for the marker across the tube; negative for none.
+    in property <float> marker-percent;
     // The colour of the fill: the level's, or the track with no reading.
     in property <color> fill;
     in property <color> track;
+    in property <color> pace;
     width: 30px;
     height: 104px;
 
@@ -72,12 +90,15 @@ export component ThermometerGlyph inherits Rectangle {
         background: root.track;
     }
 
-    Rectangle {
+    // The share the pace will use, only when the forecast runs out: shaded in a 1 px outline.
+    if root.soon-percent > 0: Rectangle {
         x: 10px;
         y: root.top-left;
         width: 10px;
         height: root.top-soon - root.top-left;
         background: root.fill.with-alpha(0.35);
+        border-width: 1px;
+        border-color: root.fill;
     }
 
     Rectangle {
@@ -95,5 +116,14 @@ export component ThermometerGlyph inherits Rectangle {
         height: 18px;
         border-radius: 9px;
         background: root.fill;
+    }
+
+    // The forecast marker, across the tube at the percent left by then.
+    if root.marker-percent >= 0: Rectangle {
+        x: 7px;
+        y: 4px + 80px * (1 - root.marker-percent / 100) - 1px;
+        width: 16px;
+        height: 2px;
+        background: root.pace;
     }
 }

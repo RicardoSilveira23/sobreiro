@@ -104,6 +104,15 @@ fn calm() -> Vec<Limit> {
     ]
 }
 
+/// The 24 hour clock: "21:15".
+fn clock_24() -> ClockFormat {
+    ClockFormat {
+        pattern: "HH:mm".to_string(),
+        am: String::new(),
+        pm: String::new(),
+    }
+}
+
 fn model(limits: &[Limit], show_claude: bool, note: Option<&str>) -> FlyoutModel {
     let options = FlyoutOptions {
         show_claude,
@@ -181,6 +190,31 @@ pub fn states() -> Vec<(&'static str, FlyoutModel)> {
             ),
         ),
         ("badge-ends", badge(70.0, two_hours)),
+        // "Runs out" at the three kinds of time a badge carries: a 12 hour clock, a 24 hour
+        // clock, and a date more than six days on (the weekly limit with the pace ending just
+        // before its reset).
+        ("runs-out-12h", badge(70.0, two_hours)),
+        (
+            "runs-out-24h",
+            FlyoutModel::from(
+                &[session(70.0, two_hours), weekly(45.0, TimeDelta::hours(74))],
+                now(),
+                &Zone::utc(),
+                &clock_24(),
+                &FlyoutOptions::default(),
+            ),
+        ),
+        (
+            "runs-out-dated",
+            model(
+                &[
+                    session(15.0, TimeDelta::minutes(141)),
+                    weekly(7.4, TimeDelta::hours(156)),
+                ],
+                true,
+                None,
+            ),
+        ),
         ("badge-likely-used-up", badge(99.5, two_hours)),
         ("badge-used-up", badge(100.0, two_hours)),
         ("badge-not-used-yet", badge(1.0, TimeDelta::minutes(141))),
