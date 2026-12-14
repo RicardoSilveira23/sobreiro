@@ -123,7 +123,7 @@ fn claude(session: i32, weekly: i32, stale: bool) -> PillModel {
 fn copilot(percent: i32, stale: bool) -> PillCopilot {
     PillCopilot {
         credits: line("AI", format!("{percent}%"), stale),
-        reset_date: "1 Dec".to_string(),
+        reset_date: "1 Jan".to_string(),
         fraction: f64::from(percent) / 100.0,
         level: UsageLevel::Normal,
         stale,
