@@ -126,8 +126,8 @@ const PATTERNS = [
 
 const slashes = (s) => s.replace(/[\\/]+/g, "/").toLowerCase();
 
-// "name@2x.png" is an image file, not an address; so is "name@1x-dark.gif" (a pixel ratio, then
-// dark, light or still), as in media/stills/pill/claude-dark@1x.png.
+// "name@2x.png" is an image file, not an address; so is "name@1x-dark.gif" (the media folder's
+// naming: a pixel ratio, then dark, light or still).
 const IMAGE_FILE = /@\dx(?:-(?:dark|light|still))?\.(?:png|jpe?g|gif|webp|avif|svg|ico)$/i;
 
 // `rest` is the line from the start of the match, for values that hold a space.
