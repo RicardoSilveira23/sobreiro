@@ -64,7 +64,7 @@ fn on_track() {
 }
 
 #[test]
-fn weekly_ends_with_day_name() {
+fn weekly_runs_out_with_day_name() {
     let s = for_limit(&make(
         74.0,
         Some(TimeDelta::days(7)),
@@ -77,7 +77,7 @@ fn weekly_ends_with_day_name() {
 }
 
 #[test]
-fn session_ends_today_without_day_name() {
+fn session_runs_out_today_without_day_name() {
     let s = for_limit(&make(
         83.0,
         Some(five()),
