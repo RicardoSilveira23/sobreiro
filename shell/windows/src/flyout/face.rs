@@ -205,7 +205,7 @@ mod tests {
     fn the_seven_badges_say_what_core_says_in_the_palette_s_colours() {
         let words = [
             ("badge-on-track", "On track"),
-            ("badge-ends", "Ends 9:15 PM"),
+            ("badge-ends", "Runs out 9:15 PM"),
             ("badge-likely-used-up", "Likely used up"),
             ("badge-used-up", "Used up"),
             ("badge-not-used-yet", "Not used yet"),
@@ -316,7 +316,7 @@ mod tests {
         );
         assert_eq!(
             lines("badge-ends", FlyoutStyle::Bars)[0],
-            "Session, 70% used, Ends 9:15 PM, resets in 2h"
+            "Session, 70% used, Runs out 9:15 PM, resets in 2h"
         );
         assert_eq!(
             lines("badge-used-up", FlyoutStyle::Bars)[0],
@@ -324,7 +324,7 @@ mod tests {
         );
         assert_eq!(
             lines("far-ends", FlyoutStyle::Bars)[3],
-            "AI credits, 41% used, Ends Thu 3 Dec 12:00 PM, resets in 18d 10h, 6,150 of 15,000 credits"
+            "AI credits, 41% used, Runs out Thu 3 Dec 12:00 PM, resets in 18d 10h, 6,150 of 15,000 credits"
         );
     }
 

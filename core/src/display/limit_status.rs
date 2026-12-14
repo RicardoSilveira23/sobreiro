@@ -67,7 +67,7 @@ pub fn for_limit(
         } else {
             status(
                 StatusKind::Ends,
-                &format!("Ends {}", when::format(at, now, zone, clock)),
+                &format!("Runs out {}", when::format(at, now, zone, clock)),
             )
         };
     }
