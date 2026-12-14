@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 const EXE: &str = env!("CARGO_BIN_EXE_Sobreiro");
 const SCALES: [(&str, f32); 3] = [("1", 1.0), ("1.5", 1.5), ("2", 2.0)];
-const STATES: [&str; 21] = [
+const STATES: [&str; 22] = [
     "claude-only",
     "copilot-only",
     "both",
@@ -35,6 +35,7 @@ const STATES: [&str; 21] = [
     "near-end",
     "week-75",
     "week-93",
+    "on-track-100",
 ];
 const THEMES: [(&str, bool); 2] = [("light", false), ("dark", true)];
 const COLOURS: [&str; 2] = ["purple", "accent"];
@@ -301,7 +302,8 @@ fn the_card_carries_the_palette_s_colours() {
                         (40.0, 60.0),
                         (FIRST_ROW + 59.0, FIRST_ROW + 60.0),
                         palette.warning,
-                        // The curve of the pill leaves the 1 DIP border about 95% covered at 1x.
+                        // The strip is the border's straight top edge, drawn in the warning
+                        // colour itself at every scale.
                         12
                     ),
                     "warning badge outline {label}"
@@ -596,6 +598,30 @@ fn the_pace_tick_is_2_dips_wide_at_every_scale_and_theme() {
 }
 
 #[test]
+fn an_on_track_row_at_100_percent_draws_its_tick_at_the_bar_s_end() {
+    // "on-track-100": the session on track to exactly 100%. The tick is the last 2 DIPs of the
+    // meter, inside it, in the pace grey.
+    for (theme, dark) in THEMES {
+        let palette = NightPalette::for_dark(dark);
+        for (scale, factor) in SCALES {
+            let card = decode(&shapes().join(name("on-track-100", theme, "purple", scale)));
+            let row = ((FIRST_ROW + 41.0) * factor) as usize;
+            let columns: Vec<usize> = (0..card.width)
+                .filter(|column| near(card.pixel(*column, row), palette.pace))
+                .collect();
+            let end = (311.0 * factor).round() as usize;
+            let wide = (2.0 * factor).round() as usize;
+            assert_eq!(columns.len(), wide, "{theme} {scale}x: {columns:?}");
+            assert_eq!(
+                columns.last(),
+                Some(&(end - 1)),
+                "{theme} {scale}x: {columns:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_detail_with_no_line_above_it_has_no_gap_above_it() {
     // A spend reading with no reset time has no badge and no resets-in line: its row is 93 DIPs
     // (14, the 22 line, 6 and the meter's 6 and 10, the 20 detail, 14 and the hairline), not 97.
@@ -716,4 +742,135 @@ fn a_shapes_picture_has_no_text() {
     assert!(!card.differs((12, 318), (2, 33), palette.ground, 2));
     let with_text = picture("claude-only", "light", "purple", "1");
     assert!(with_text.differs((12, 318), (2, 33), palette.ground, 2));
+}
+
+/// The text ink of a picture: its distance from the shapes picture `shapes` (the card with no
+/// text), summed over the pixels that are opaque and have the same colour all round in the shapes
+/// picture, which leaves out every shape's edges.
+fn flyout_ink(picture: &Picture, shapes: &Picture) -> u64 {
+    flyout_ink_in(picture, shapes, (0, picture.width), (0, picture.height))
+}
+
+/// `flyout_ink` over the pixels of the rectangle `x` by `y` alone.
+fn flyout_ink_in(picture: &Picture, shapes: &Picture, x: (usize, usize), y: (usize, usize)) -> u64 {
+    assert_eq!(
+        (picture.width, picture.height),
+        (shapes.width, shapes.height)
+    );
+    let rgba = |of: &Picture, x: usize, y: usize| {
+        let at = (y * of.width + x) * 4;
+        [
+            of.rgba[at],
+            of.rgba[at + 1],
+            of.rgba[at + 2],
+            of.rgba[at + 3],
+        ]
+    };
+    let mut sum = 0;
+    for y in y.0.max(1)..y.1.min(picture.height - 1) {
+        for x in x.0.max(1)..x.1.min(picture.width - 1) {
+            let ground = rgba(shapes, x, y);
+            if ground[3] != 255 {
+                continue;
+            }
+            let flat = (y - 1..=y + 1)
+                .all(|row| (x - 1..=x + 1).all(|column| rgba(shapes, column, row) == ground));
+            if flat {
+                let have = rgba(picture, x, y);
+                sum += (0..3)
+                    .map(|channel| u64::from(have[channel].abs_diff(ground[channel])))
+                    .sum::<u64>();
+            }
+        }
+    }
+    sum
+}
+
+/// The text ink of each state's picture, purple bar colour, per theme at 100%, 150% and 200%, as
+/// (the whole card, the first row's figure line): `flyout_ink` of the card, and of the band from
+/// 150 to 311 DIPs across and 8 to 38 down the row, which holds the figure and its unit. Measured
+/// on the 2.3.0 card, its text drawn twice by `FlyoutPass`.
+/// A state, a theme, and the card's and the figure line's ink at each scale.
+type Ink = (&'static str, &'static str, [(u64, u64); 3]);
+
+#[rustfmt::skip]
+const INK: [Ink; 44] = [
+    ("claude-only", "light", [(2_101_926, 428_214), (4_684_611, 970_068), (8_048_712, 1_641_006)]),
+    ("claude-only", "dark", [(1_953_579, 404_829), (4_386_075, 920_616), (7_543_941, 1_557_279)]),
+    ("copilot-only", "light", [(1_424_184, 393_669), (3_155_505, 891_603), (5_441_817, 1_509_633)]),
+    ("copilot-only", "dark", [(1_315_743, 372_054), (2_939_703, 846_054), (5_077_860, 1_432_266)]),
+    ("both", "light", [(3_359_424, 428_214), (7_467_258, 970_068), (12_859_239, 1_641_006)]),
+    ("both", "dark", [(3_117_495, 404_829), (6_982_536, 920_616), (12_039_132, 1_557_279)]),
+    ("with-spend", "light", [(3_212_106, 428_214), (7_167_657, 970_068), (12_300_936, 1_641_006)]),
+    ("with-spend", "dark", [(2_984_067, 404_829), (6_707_085, 920_616), (11_524_281, 1_557_279)]),
+    ("no-reading", "light", [(1_388_001, 77_835), (3_072_879, 173_061), (5_298_069, 297_384)]),
+    ("no-reading", "dark", [(1_275_573, 71_982), (2_850_237, 161_502), (4_924_482, 278_043)]),
+    ("empty-and-full", "light", [(1_988_376, 325_575), (4_425_956, 742_518), (7_638_281, 1_254_801)]),
+    ("empty-and-full", "dark", [(1_855_018, 307_200), (4_154_548, 703_923), (7_175_295, 1_189_542)]),
+    ("badge-on-track", "light", [(2_101_926, 428_214), (4_684_611, 970_068), (8_048_712, 1_641_006)]),
+    ("badge-on-track", "dark", [(1_953_579, 404_829), (4_386_075, 920_616), (7_543_941, 1_557_279)]),
+    ("badge-runs-out", "light", [(2_056_983, 418_377), (4_573_608, 953_079), (7_885_563, 1_610_508)]),
+    ("badge-runs-out", "dark", [(1_896_277, 395_385), (4_248_120, 904_641), (7_327_480, 1_528_074)]),
+    ("badge-likely-used-up", "light", [(2_071_469, 468_921), (4_610_544, 1_064_385), (7_939_039, 1_801_881)]),
+    ("badge-likely-used-up", "dark", [(1_914_369, 443_379), (4_291_615, 1_010_235), (7_394_183, 1_709_919)]),
+    ("badge-used-up", "light", [(2_079_744, 545_808), (4_646_453, 1_243_887), (7_982_627, 2_107_272)]),
+    ("badge-used-up", "dark", [(1_939_180, 516_723), (4_358_977, 1_181_409), (7_493_847, 2_001_363)]),
+    ("badge-not-used-yet", "light", [(1_963_854, 301_200), (4_362_063, 684_063), (7_521_528, 1_153_914)]),
+    ("badge-not-used-yet", "dark", [(1_826_448, 284_139), (4_087_116, 648_348), (7_055_208, 1_093_629)]),
+    ("badge-too-early", "light", [(2_060_949, 446_025), (4_596_843, 1_015_605), (7_900_638, 1_718_325)]),
+    ("badge-too-early", "dark", [(1_919_424, 421_647), (4_311_549, 963_798), (7_417_770, 1_630_482)]),
+    ("badge-resetting", "light", [(2_100_549, 446_025), (4_678_959, 1_015_605), (8_051_481, 1_718_325)]),
+    ("badge-resetting", "dark", [(1_956_261, 421_647), (4_388_391, 963_798), (7_559_319, 1_630_482)]),
+    ("far-runs-out", "light", [(1_523_290, 412_926), (3_360_749, 938_931), (5_826_674, 1_586_514)]),
+    ("far-runs-out", "dark", [(1_384_841, 390_363), (3_080_583, 891_066), (5_345_616, 1_505_655)]),
+    ("long-footer", "light", [(3_241_344, 428_214), (7_235_682, 970_068), (12_368_571, 1_641_006)]),
+    ("long-footer", "dark", [(2_991_810, 404_829), (6_734_034, 920_616), (11_529_621, 1_557_279)]),
+    ("long-note", "light", [(2_472_882, 393_669), (5_503_356, 891_603), (9_426_117, 1_509_633)]),
+    ("long-note", "dark", [(2_270_844, 372_054), (5_100_795, 846_054), (8_755_068, 1_432_266)]),
+    ("spend-no-reset", "light", [(2_919_957, 428_214), (6_520_161, 970_068), (11_185_017, 1_641_006)]),
+    ("spend-no-reset", "dark", [(2_717_889, 404_829), (6_110_919, 920_616), (10_494_549, 1_557_279)]),
+    ("copilot-note", "light", [(1_697_958, 393_669), (3_774_480, 891_603), (6_486_327, 1_509_633)]),
+    ("copilot-note", "dark", [(1_564_920, 372_054), (3_509_427, 846_054), (6_042_012, 1_432_266)]),
+    ("near-end", "light", [(2_142_884, 428_214), (4_774_821, 970_068), (8_211_298, 1_641_006)]),
+    ("near-end", "dark", [(1_979_549, 404_829), (4_441_619, 920_616), (7_646_991, 1_557_279)]),
+    ("week-75", "light", [(2_057_649, 428_214), (4_584_897, 970_068), (7_878_546, 1_641_006)]),
+    ("week-75", "dark", [(1_912_458, 404_829), (4_292_886, 920_616), (7_384_635, 1_557_279)]),
+    ("week-93", "light", [(2_120_853, 428_214), (4_726_970, 970_068), (8_125_910, 1_641_006)]),
+    ("week-93", "dark", [(1_958_922, 404_829), (4_396_681, 920_616), (7_566_618, 1_557_279)]),
+    ("on-track-100", "light", [(2_170_231, 452_649), (4_846_560, 1_032_465), (8_316_386, 1_741_986)]),
+    ("on-track-100", "dark", [(2_003_616, 427_956), (4_506_388, 980_073), (7_741_073, 1_653_228)]),
+];
+
+#[test]
+fn the_text_keeps_its_weight_in_every_state_at_every_scale() {
+    // The second pass only darkens a glyph's partly covered edge pixels, so a factor of
+    // `FlyoutPass` moved by 0.08 shifts the ink by a few tenths of a percent; the pictures are drawn
+    // the same in debug and release, so each sum is held to 0.1%. A change of font or weight moves
+    // it by far more.
+    assert_eq!(INK.len(), STATES.len() * THEMES.len());
+    for (state, theme, want) in INK {
+        assert!(STATES.contains(&state), "{state} is not drawn");
+        for ((label, factor), (card, figure)) in SCALES.into_iter().zip(want) {
+            let file = name(state, theme, "purple", label);
+            let picture = decode(&pictures().join(&file));
+            let shapes = decode(&shapes().join(&file));
+            let dips = |at: f32| (at * factor) as usize;
+            let have = [
+                flyout_ink(&picture, &shapes),
+                flyout_ink_in(
+                    &picture,
+                    &shapes,
+                    (dips(150.0), dips(311.0)),
+                    (dips(FIRST_ROW + 8.0), dips(FIRST_ROW + 38.0)),
+                ),
+            ];
+            for (part, have, want) in [("card", have[0], card), ("figure", have[1], figure)] {
+                let ratio = have as f64 / want as f64;
+                assert!(
+                    (0.999..=1.001).contains(&ratio),
+                    "{state} {theme} {label}x {part}: the text's ink is {ratio:.4} of the baseline"
+                );
+            }
+        }
+    }
 }

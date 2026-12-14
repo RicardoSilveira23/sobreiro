@@ -253,7 +253,7 @@
     <div class="wrap">
       <div class="sends-head">
         <h2 id="sends-h">Two addresses, every 5&nbsp;minutes.</h2>
-        <p class="body">One request to each, with a sign-in already on this PC. Each access token is read into memory for its request: never stored, logged or renewed.</p>
+        <p class="body">With sign-ins already on this PC: one request to Anthropic, and to GitHub one for each sign-in, up to five in turn, until GitHub accepts one with a credit budget. Each access token is read into memory for its request: never stored, logged or renewed.</p>
         <a class="manual-link" href="manual/#data">Every sign-in, file and retry, in the <span class="nw">manual<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m0 0-5.5-5.5M19 12l-5.5 5.5"/></svg></span></a>
       </div>
 
@@ -275,7 +275,7 @@
           <!-- One beat for the live drawing: main.js sends a dot to each address and back, together. -->
           <span class="pk" data-pk="req-a"></span><span class="pk" data-pk="req-g"></span>
         </div>
-        <figcaption class="vh" id="flow-cap">Every 5 minutes Sobreiro, on your PC, sends one request to each of two addresses, with a sign-in already on the PC: to api.anthropic.com/api/oauth/usage for Claude Code usage, and to api.github.com/copilot_internal/user for Copilot credits. Each access token is read into memory for its request and never stored, logged or renewed. Nothing else is sent: no telemetry, no update checks, no other calls. On the PC it also reads the Copilot CLI&rsquo;s cache file and, once connected, the usage figures Claude Code shows in its status line.</figcaption>
+        <figcaption class="vh" id="flow-cap">Every 5 minutes Sobreiro, on your PC, asks two addresses, with sign-ins already on the PC: api.anthropic.com/api/oauth/usage once, for Claude Code usage, and api.github.com/copilot_internal/user for Copilot credits, once for each sign-in, up to five in turn, until GitHub accepts one with a credit budget. Each access token is read into memory for its request and never stored, logged or renewed. Nothing else is sent: no telemetry, no update checks, no other calls. On the PC it also reads the Copilot CLI&rsquo;s cache file and, once connected, the usage figures Claude Code shows in its status line.</figcaption>
       </figure>
 
       <div class="caveat">

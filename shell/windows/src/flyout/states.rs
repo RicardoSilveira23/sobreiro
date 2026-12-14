@@ -204,6 +204,8 @@ pub fn states() -> Vec<(&'static str, FlyoutModel)> {
                 None,
             ),
         ),
+        // Half the session used, read at half way through it: on track, forecast exactly 100%.
+        ("on-track-100", badge(50.0, TimeDelta::minutes(149))),
         ("badge-runs-out", badge(70.0, two_hours)),
         ("badge-likely-used-up", badge(99.5, two_hours)),
         ("badge-used-up", badge(100.0, two_hours)),

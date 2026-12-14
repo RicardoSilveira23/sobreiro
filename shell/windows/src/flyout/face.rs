@@ -57,7 +57,8 @@ pub fn spoken(limit: &LimitView) -> String {
 }
 
 /// One limit's row. `fill` is the colour of the bars below 70%: the level's own colour is
-/// Core's to pick, from the palette. The tick shows only where the pace ends before the reset.
+/// Core's to pick, from the palette. The tick shows on an On track row, where the pace ends, up to
+/// the bar's end at 100%.
 fn bar(limit: &LimitView, note: Option<&String>, palette: &NightPalette, fill: Rgb) -> BarData {
     let mut data = BarData {
         label: SharedString::from(limit.label),
@@ -71,8 +72,12 @@ fn bar(limit: &LimitView, note: Option<&String>, palette: &NightPalette, fill: R
         spoken: SharedString::from(spoken(limit)),
         ..BarData::default()
     };
+    let on_track = limit
+        .status
+        .as_ref()
+        .is_some_and(|status| status.kind == StatusKind::OnTrack);
     if let Some(projected) = limit.projected_fraction
-        && projected < 1.0
+        && on_track
     {
         data.tick = fraction(projected);
     }
@@ -249,10 +254,10 @@ mod tests {
     }
 
     #[test]
-    fn the_tick_shows_where_the_pace_ends_before_the_reset() {
+    fn the_tick_shows_where_the_pace_ends_on_an_on_track_row() {
         let session = data("claude-only", true).session;
         assert!((session.tick - 0.28).abs() < 0.01, "{}", session.tick);
-        // At 70% of the session after 3 of 5 hours the pace is past the end: no tick.
+        // At 70% of the session after 3 of 5 hours it runs out: the end marker, no tick.
         assert!(data("badge-runs-out", true).session.tick < 0.0);
         assert!((session.fraction - 0.15).abs() < 1e-6);
     }
@@ -395,6 +400,17 @@ mod tests {
             // Runs out: the end marker instead of the tick.
             let (ends, _) = row("badge-runs-out", dark);
             assert_eq!((ends.mark, ends.tick < 0.0), (2, true));
+        }
+    }
+
+    #[test]
+    fn on_track_to_exactly_100_percent_draws_the_tick_at_the_end() {
+        for dark in [true, false] {
+            let (full, _) = row("on-track-100", dark);
+            assert_eq!(full.badge, "On track");
+            assert_eq!(full.forecast, "~100% by then");
+            assert_eq!((full.mark, full.badge_kind), (1, 1));
+            assert!((full.tick - 1.0).abs() < 1e-6, "{}", full.tick);
         }
     }
 
