@@ -134,7 +134,7 @@ fn source_of(name: &str) -> BarColourSource {
 fn kind_of(name: &str) -> StatusKind {
     match name {
         "OnTrack" => StatusKind::OnTrack,
-        "Ends" => StatusKind::Ends,
+        "RunsOut" => StatusKind::RunsOut,
         "UsedUp" => StatusKind::UsedUp,
         "NotUsedYet" => StatusKind::NotUsedYet,
         "TooEarly" => StatusKind::TooEarly,
@@ -3431,13 +3431,13 @@ fn badge_answers_as_the_csharp_did() {
     // Whether the theme is dark, the kind of status, and the fill and the text of its badge.
     let rows: &[(bool, &str, [u8; 3], [u8; 3])] = &[
         (true, "OnTrack", [26, 127, 55], [255, 255, 255]),
-        (true, "Ends", [255, 176, 32], [11, 11, 11]),
+        (true, "RunsOut", [255, 176, 32], [11, 11, 11]),
         (true, "UsedUp", [255, 107, 107], [11, 11, 11]),
         (true, "NotUsedYet", [38, 38, 38], [244, 244, 244]),
         (true, "TooEarly", [38, 38, 38], [244, 244, 244]),
         (true, "Resetting", [38, 38, 38], [244, 244, 244]),
         (false, "OnTrack", [26, 127, 55], [255, 255, 255]),
-        (false, "Ends", [163, 95, 0], [255, 255, 255]),
+        (false, "RunsOut", [163, 95, 0], [255, 255, 255]),
         (false, "UsedUp", [196, 38, 46], [255, 255, 255]),
         (false, "NotUsedYet", [228, 228, 228], [13, 13, 13]),
         (false, "TooEarly", [228, 228, 228], [13, 13, 13]),

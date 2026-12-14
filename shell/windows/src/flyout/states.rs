@@ -204,7 +204,7 @@ pub fn states() -> Vec<(&'static str, FlyoutModel)> {
                 None,
             ),
         ),
-        ("badge-ends", badge(70.0, two_hours)),
+        ("badge-runs-out", badge(70.0, two_hours)),
         ("badge-likely-used-up", badge(99.5, two_hours)),
         ("badge-used-up", badge(100.0, two_hours)),
         ("badge-not-used-yet", badge(1.0, TimeDelta::minutes(141))),
