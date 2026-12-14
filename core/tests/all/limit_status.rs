@@ -344,6 +344,19 @@ fn badge_text_on_fill_is_readable_in_both_palettes() {
     }
 }
 
+#[test]
+fn the_pace_grey_is_the_same_in_every_use_and_readable_on_its_ground() {
+    assert_eq!(NightPalette::for_dark(false).pace.to_hex(), "#636363");
+    assert_eq!(NightPalette::for_dark(true).pace.to_hex(), "#8D8D8D");
+    for dark in [true, false] {
+        let palette = NightPalette::for_dark(dark);
+        assert!(
+            contrast::ratio(palette.pace, palette.ground) >= 4.5,
+            "dark={dark}"
+        );
+    }
+}
+
 /// What the rows below hold, in this order: a zone, a culture ("en-US" or "en-GB"), the days
 /// that count ("every" or "weekdays"), the moment it is, the percentage, the window in ticks
 /// (`NONE` for none), the reset moment (`NONE` for none), the moment of the reading, whether the

@@ -11,7 +11,7 @@ pub struct BadgeColours {
 }
 
 /// The colours of one theme: the ground, the ink on it, a softer ink, a line, the track of a
-/// bar, the two urgent colours and Sobreiro's purple.
+/// bar, the two urgent colours, Sobreiro's purple and the pace grey.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NightPalette {
     pub ground: Rgb,
@@ -22,6 +22,8 @@ pub struct NightPalette {
     pub warning: Rgb,
     pub error: Rgb,
     pub purple: Rgb,
+    /// The grey of the pace marks: the tick and the marker at the forecast level.
+    pub pace: Rgb,
     pub is_dark: bool,
 }
 
@@ -35,6 +37,7 @@ pub const DARK: NightPalette = NightPalette {
     warning: Rgb::new(0xff, 0xb0, 0x20),
     error: Rgb::new(0xff, 0x6b, 0x6b),
     purple: Rgb::new(0xa5, 0x94, 0xff),
+    pace: Rgb::new(0x8d, 0x8d, 0x8d),
     is_dark: true,
 };
 
@@ -48,6 +51,7 @@ pub const LIGHT: NightPalette = NightPalette {
     warning: Rgb::new(0xa3, 0x5f, 0x00),
     error: Rgb::new(0xc4, 0x26, 0x2e),
     purple: Rgb::new(0x5a, 0x3d, 0xd1),
+    pace: Rgb::new(0x63, 0x63, 0x63),
     is_dark: false,
 };
 

@@ -168,6 +168,18 @@ pub fn states() -> Vec<(&'static str, FlyoutModel)> {
             ),
         ),
         ("badge-on-track", badge(15.0, TimeDelta::minutes(141))),
+        // The weekly limit at 62% with 56 h left of 7 days: on track, forecast 93%, near the end.
+        (
+            "near-end",
+            model(
+                &[
+                    session(15.0, TimeDelta::minutes(141)),
+                    weekly(62.0, TimeDelta::hours(56)),
+                ],
+                true,
+                None,
+            ),
+        ),
         ("badge-ends", badge(70.0, two_hours)),
         ("badge-likely-used-up", badge(99.5, two_hours)),
         ("badge-used-up", badge(100.0, two_hours)),

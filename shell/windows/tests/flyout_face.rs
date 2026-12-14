@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 const EXE: &str = env!("CARGO_BIN_EXE_Sobreiro");
 const SCALES: [(&str, f32); 3] = [("1", 1.0), ("1.5", 1.5), ("2", 2.0)];
 const STYLES: [&str; 3] = ["bars", "battery", "thermometer"];
-const STATES: [&str; 18] = [
+const STATES: [&str; 19] = [
     "claude-only",
     "copilot-only",
     "both",
@@ -38,6 +38,7 @@ const STATES: [&str; 18] = [
     "long-note",
     "spend-no-reset",
     "copilot-note",
+    "near-end",
 ];
 const THEMES: [(&str, bool); 2] = [("light", false), ("dark", true)];
 const COLOURS: [&str; 2] = ["purple", "accent"];
@@ -1102,13 +1103,13 @@ fn flyout_ink(picture: &Picture, shapes: &Picture) -> u64 {
 
 #[test]
 fn the_text_carries_1_1s_ink_in_every_state_at_every_scale() {
-    // Each picture within 3% and each style, theme and scale within 2% over its 18 states.
+    // Each picture within 3% and each style, theme and scale within 2% over the 18 states 1.1 has ink for.
     let mut spread = (f64::MAX, 0.0_f64);
     for style in STYLES {
         for (theme, _) in THEMES {
             for (at, (label, _)) in SCALES.into_iter().enumerate() {
                 let (mut have, mut want) = (0, 0);
-                for state in STATES {
+                for state in STATES.into_iter().filter(|state| *state != "near-end") {
                     let ink = INK_1_1
                         .iter()
                         .find(|entry| (entry.0, entry.1, entry.2) == (state, style, theme))

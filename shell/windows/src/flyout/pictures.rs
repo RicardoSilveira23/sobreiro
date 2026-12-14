@@ -173,7 +173,7 @@ mod tests {
     fn the_set_is_every_state_theme_colour_and_scale() {
         assert_eq!(
             states().len() * styles().len() * themes().len() * bar_colours().len() * SCALES.len(),
-            18 * 3 * 2 * 2 * 3
+            19 * 3 * 2 * 2 * 3
         );
     }
 
