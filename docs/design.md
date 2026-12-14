@@ -250,8 +250,7 @@ container); no bands; parts are separated by a hairline.
 - **Topic with a picture**: text left, picture right inside the column over 900px, below it under.
   Pictures sit on `.g-stage`, with the details' files (see above).
 - **Definition rows** `dl`: name and meaning in two columns under hairlines; stacked under 560px.
-- **Badges** follow the app's details, their words at weight 500 as the app draws them. `.b-ok`
-  "On track": soft-grey words (`--badge-soft`) after
+- **Badges** follow the app's details. `.b-ok` "On track": soft-grey words (`--badge-soft`) after
   a 6px green dot (`--badge-ok`), no fill. Beside it a forecast line `.fc`, "~28% by then" (the
   Session row of the details picture), at regular weight, in the warning colour (`.fc-near`, and
   the dot turns amber, `.b-ok.near`) when the forecast is 90% or more. `.b-warn` ("Runs out

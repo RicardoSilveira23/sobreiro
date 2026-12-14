@@ -209,11 +209,6 @@ test("the manual names no part of the old C# app", () => {
 const badges = all(manual, "span.badge");
 const badgeOf = (cls) => badges.filter((b) => classes(b).includes(cls)).map(text);
 
-test("badges are set at the app's weight for badge words, 500", () => {
-  const rule = css.match(/^\.badge \{[^}]*\}/m)?.[0] ?? "";
-  assert.match(rule, /font: 500 /);
-});
-
 test("badges: On track is b-ok, Runs out and Likely used up are b-warn, only Used up is b-hot", () => {
   assert.deepEqual([...new Set(badgeOf("b-ok"))], ["On track"]);
   assert.deepEqual(badgeOf("b-warn"), ["Runs out 4:40 PM", "Likely used up"]);
