@@ -357,6 +357,58 @@ fn the_badge_text_and_the_resets_in_text_share_a_baseline() {
     }
 }
 
+/// The runs of blank columns (in pixels) between the words of the rectangle (in DIPs) that holds
+/// `words` words, left to right: the `words - 1` widest runs between two columns with ink.
+fn word_gaps(
+    card: &Picture,
+    scale: f32,
+    x: (f32, f32),
+    y: (f32, f32),
+    ground: Rgb,
+    words: usize,
+) -> Vec<usize> {
+    let rows = ((y.0 * scale) as usize, (y.1 * scale) as usize);
+    let inked: Vec<usize> = ((x.0 * scale) as usize..((x.1 * scale) as usize).min(card.width))
+        .filter(|&column| card.differs((column, column + 1), rows, ground, 40))
+        .collect();
+    // (where it starts, how wide) for each blank run between two inked columns.
+    let mut gaps: Vec<(usize, usize)> = inked
+        .windows(2)
+        .filter(|pair| pair[1] > pair[0] + 1)
+        .map(|pair| (pair[0], pair[1] - pair[0] - 1))
+        .collect();
+    gaps.sort_by_key(|&(at, width)| (std::cmp::Reverse(width), at));
+    gaps.truncate(words - 1);
+    gaps.sort();
+    gaps.into_iter().map(|(_, width)| width).collect()
+}
+
+#[test]
+fn on_track_and_the_resets_in_text_are_one_word_space_apart() {
+    // "On track resets in 2h 21m" reads as one line of words: the space after On track is as wide
+    // as the one between "resets" and "in", not a pill's gap.
+    for (theme, dark) in THEMES {
+        let ground = NightPalette::for_dark(dark).ground;
+        for (scale, factor) in SCALES {
+            let card = picture("claude-only", theme, "purple", scale);
+            // From after the dot to the row's end, on the badge's line.
+            let gaps = word_gaps(
+                &card,
+                factor,
+                (29.0, 311.0),
+                (FIRST_ROW + 60.0, FIRST_ROW + 78.0),
+                ground,
+                6,
+            );
+            let (after_badge, resets_in) = (gaps[1], gaps[2]);
+            assert!(
+                after_badge.abs_diff(resets_in) <= 1,
+                "{theme} {scale}x: {after_badge} px after On track, {resets_in} px in the resets-in text ({gaps:?})"
+            );
+        }
+    }
+}
+
 /// The first and the last column (in pixels) of the rectangle (in pixels) with a pixel that is not
 /// `ground` by more than 40 on a channel.
 fn ink_columns(
@@ -410,10 +462,11 @@ fn the_figures_and_the_resets_in_text_are_where_1_1_puts_them() {
     let ours = ink_columns(&card, (100, 270), (114, 134), ground).1;
     let theirs = ink_columns(&still, (100, 270), (114, 134), ground).1;
     // On track is the words after a 6 DIP dot (12 DIPs in), not a pill with 10 DIPs of padding on
-    // each side: the badge is 8 DIPs narrower and the text beside it starts 8 DIPs sooner.
+    // each side: the badge is 8 DIPs narrower, and a word space (4 DIPs at 14) follows it in place
+    // of the 8 DIP gap, so the text beside it starts 12 DIPs sooner.
     assert!(
-        ours.abs_diff(theirs - 8) <= 1,
-        "the resets-in text ends at {ours}, 1.1's at {theirs}, less 8"
+        ours.abs_diff(theirs - 12) <= 1,
+        "the resets-in text ends at {ours}, 1.1's at {theirs}, less 12"
     );
 }
 

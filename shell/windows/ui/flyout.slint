@@ -218,8 +218,11 @@ component BarRow inherits Rectangle {
     private property <bool> soft-badge: root.bar.badge-kind == 1;
     private property <length> badge-text-x: root.soft-badge ? 12px : M.badge-pad;
     private property <length> badge-width: badge-text.preferred-width + (root.soft-badge ? 12px : 2 * M.badge-pad);
+    // On track's words and the resets-in text read as one line of words: one space of the
+    // resets-in text between them. A pill keeps its gap.
+    private property <length> badge-gap: root.soft-badge ? word-space.preferred-width : M.badge-gap;
     // The two are wider than the row: the resets-in text goes under the badge.
-    private property <bool> wrapped: root.has-badge && root.has-resets && root.badge-width + M.badge-gap + resets-text.preferred-width > M.inner;
+    private property <bool> wrapped: root.has-badge && root.has-resets && root.badge-width + root.badge-gap + resets-text.preferred-width > M.inner;
     // The forecast words are a line of their own under the badge and the resets-in text.
     private property <bool> has-forecast: root.bar.forecast != "";
     private property <length> forecast-line: root.has-forecast ? 20px : 0px;
@@ -372,13 +375,22 @@ component BarRow inherits Rectangle {
         }
     }
 
+    // Never drawn: the width of a space in the resets-in text's face.
+    word-space := Text {
+        visible: false;
+        accessible-role: none;
+        text: " ";
+        font-family: "Inter Tabular";
+        font-size: 14px;
+    }
+
     resets-text := Placed {
         accessible-role: none;
         text: root.bar.resets;
         font-family: "Inter Tabular";
         font-size: 14px;
         color: root.colours.soft;
-        x: root.wrapped ? 0px : (root.has-badge ? root.badge-width + M.badge-gap : 0px);
+        x: root.wrapped ? 0px : (root.has-badge ? root.badge-width + root.badge-gap : 0px);
         baseline: root.wrapped ? 98px : 74px;
     }
 
