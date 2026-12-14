@@ -85,7 +85,7 @@ const sheet = read("site/styles.css");
 
 // The declarations of the rules whose selector is exactly this one.
 const rule = (src, selector) => {
-  const esc = selector.replace(/[.[\]()]/g, "\\$&");
+  const esc = selector.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
   const re = new RegExp(String.raw`(?:^|[}\s,])${esc}\s*(?:,[^{]*)?\{([^}]*)\}`, "gm");
   return [...src.matchAll(re)].map((m) => m[1]).join(" ");
 };
