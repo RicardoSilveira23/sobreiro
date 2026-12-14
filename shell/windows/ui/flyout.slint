@@ -230,10 +230,20 @@ component BarRow inherits Rectangle {
 
     private property <bool> has-badge: root.bar.badge != "";
     private property <bool> has-resets: root.bar.resets != "";
-    private property <length> badge-width: badge-text.preferred-width + 2 * M.badge-pad;
+    // On track is soft words after a 6 px dot (12 in, no padding); the rest are pills.
+    private property <bool> soft-badge: root.bar.badge-kind == 1;
+    private property <length> badge-text-x: root.soft-badge ? 12px : M.badge-pad;
+    private property <length> badge-width: badge-text.preferred-width + (root.soft-badge ? 12px : 2 * M.badge-pad);
     // The two are wider than the row: the resets-in text goes under the badge.
     private property <bool> wrapped: root.has-badge && root.has-resets && root.badge-width + M.badge-gap + resets-text.preferred-width > M.inner;
-    private property <length> lines-bottom: !root.has-badge && !root.has-resets ? 58px : (root.wrapped ? 102px : (root.has-badge ? 79px : 78px));
+    // The forecast words are a line of their own under the badge and the resets-in text.
+    private property <bool> has-forecast: root.bar.forecast != "";
+    private property <length> forecast-line: root.has-forecast ? 20px : 0px;
+    private property <length> lines-bottom: (!root.has-badge && !root.has-resets ? 58px : (root.wrapped ? 102px : (root.has-badge ? 79px : 78px))) + root.forecast-line;
+    // The meter: where its fill ends, and the pace tick on the physical pixel grid, 2 wide.
+    private property <length> fill-end: M.inner * max(0, min(1, root.bar.fraction));
+    private property <length> tick-x: Math.round((M.inner * min(1, root.bar.tick) - 1px) / 1phx) * 1phx;
+    private property <length> end-gap-x: M.inner - 4px;
     // The detail is 4 under the badge or the resets-in line, and at their place with neither.
     private property <length> detail-top: root.lines-bottom + (root.has-badge || root.has-resets ? 4px : 0px);
     private property <length> detail-bottom: root.bar.detail != "" ? root.detail-top + detail-text.block-height : root.lines-bottom;
@@ -300,12 +310,48 @@ component BarRow inherits Rectangle {
         }
     }
 
-    if root.bar.tick >= 0: Rectangle {
-        x: M.inner * min(1, root.bar.tick) - 1px;
+    // The pace tick: 2 wide in the pace grey, with 1 of ground on each side where it crosses the
+    // fill (the part of each strip that lies over the fill).
+    if root.bar.mark == 1 && root.bar.tick >= 0: Rectangle {
+        x: root.tick-x - 1px;
+        y: 42px;
+        width: max(0px, min(root.fill-end, root.tick-x) - (root.tick-x - 1px));
+        height: 6px;
+        background: root.colours.ground;
+    }
+
+    if root.bar.mark == 1 && root.bar.tick >= 0: Rectangle {
+        x: root.tick-x + 2px;
+        y: 42px;
+        width: max(0px, min(root.fill-end, root.tick-x + 3px) - (root.tick-x + 2px));
+        height: 6px;
+        background: root.colours.ground;
+    }
+
+    if root.bar.mark == 1 && root.bar.tick >= 0: Rectangle {
+        x: root.tick-x;
         y: 39px;
         width: 2px;
         height: 12px;
-        background: root.colours.ink;
+        background: root.bar.pace;
+    }
+
+    // When it runs out: a 3 by 12 marker at the bar's end in the warning colour, with a 1 gap of
+    // ground where it meets the fill.
+    if root.bar.mark == 2: Rectangle {
+        x: root.end-gap-x;
+        y: 42px;
+        width: max(0px, min(root.fill-end, root.end-gap-x + 1px) - root.end-gap-x);
+        height: 6px;
+        background: root.colours.ground;
+    }
+
+    if root.bar.mark == 2: Rectangle {
+        x: M.inner - 3px;
+        y: 39px;
+        width: 3px;
+        height: 12px;
+        background: root.bar.badge-colour;
     }
 
     // Always laid out so its width is known, drawn when there is a badge.
@@ -316,7 +362,19 @@ component BarRow inherits Rectangle {
         width: root.badge-width;
         height: 20px;
         border-radius: 10px;
-        background: root.bar.badge-fill;
+        // Outlined for a forecast, solid for used up and the grey ones, bare for on track.
+        background: root.bar.badge-kind >= 3 ? root.bar.badge-colour : transparent;
+        border-width: root.bar.badge-kind == 2 ? 1px : 0px;
+        border-color: root.bar.badge-colour;
+
+        if root.soft-badge: Rectangle {
+            x: 0px;
+            y: 7px;
+            width: 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: root.bar.badge-colour;
+        }
 
         badge-text := Placed {
             accessible-role: none;
@@ -324,8 +382,8 @@ component BarRow inherits Rectangle {
             font-family: "Inter Tabular";
             font-weight: 500;
             font-size: 13px;
-            color: root.bar.badge-ink;
-            x: M.badge-pad;
+            color: root.bar.badge-text;
+            x: root.badge-text-x;
             baseline: 15px;
         }
     }
@@ -338,6 +396,16 @@ component BarRow inherits Rectangle {
         color: root.colours.soft;
         x: root.wrapped ? 0px : (root.has-badge ? root.badge-width + M.badge-gap : 0px);
         baseline: root.wrapped ? 98px : 74px;
+    }
+
+    forecast-text := Placed {
+        accessible-role: none;
+        visible: root.has-forecast && FlyoutPass.text-drawn;
+        text: root.bar.forecast;
+        font-family: "Inter Tabular";
+        font-size: 14px;
+        color: root.bar.forecast-colour;
+        baseline: (root.wrapped ? 98px : 74px) + 20px;
     }
 
     detail-text := Block {

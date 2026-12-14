@@ -440,6 +440,24 @@ mod tests {
     }
 
     #[test]
+    fn the_week_states_draw_the_tick_and_say_where_the_pace_ends() {
+        for dark in [true, false] {
+            let palette = NightPalette::for_dark(dark);
+            let (_, at_75) = row("week-75", dark, FlyoutStyle::Bars);
+            assert_eq!((at_75.mark, at_75.badge_kind), (1, 1));
+            assert!(at_75.tick > 0.0 && at_75.tick < 1.0);
+            assert_eq!(at_75.forecast_colour, colour(palette.soft));
+            let (_, at_93) = row("week-93", dark, FlyoutStyle::Bars);
+            assert_eq!((at_93.mark, at_93.badge_kind), (1, 1));
+            assert_eq!(at_93.forecast_colour, colour(palette.warning));
+            assert_eq!(at_93.badge_colour, colour(palette.warning));
+            // Runs out: the end marker instead of the tick.
+            let (ends, _) = row("badge-ends", dark, FlyoutStyle::Bars);
+            assert_eq!((ends.mark, ends.tick < 0.0), (2, true));
+        }
+    }
+
+    #[test]
     fn the_pace_grey_is_the_palette_s() {
         let (_, light) = row("claude-only", false, FlyoutStyle::Bars);
         assert_eq!(light.pace, Color::from_rgb_u8(0x63, 0x63, 0x63));
