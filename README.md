@@ -102,20 +102,21 @@ Claude Code. All the options are in the [manual](https://sobreiro.ricardosilveir
 
 ## What it reads and sends
 
-Two addresses, every 5 minutes, and when the details open on a reading over a minute old. One
-request to each, with a sign-in already on this PC. Each access token is read into memory for its
-request: never stored, logged or renewed.
+Two addresses, every 5 minutes, and when the details open on a reading over a minute old, with
+sign-ins already on this PC. One request to Anthropic; to GitHub, one for each sign-in, up to five
+in turn, until GitHub accepts one with a credit budget. Each access token is read into memory for
+its request: never stored, logged or renewed.
 
 - **Claude Code:** only the access token in `.credentials.json`, in the Claude config folder
   (`%USERPROFILE%\.claude`, or `CLAUDE_CONFIG_DIR`), sent only to
   `GET https://api.anthropic.com/api/oauth/usage`.
 - **GitHub Copilot:** a GitHub sign-in, sent only to
   `GET https://api.github.com/copilot_internal/user`. Sobreiro tries these in order, one request
-  each, until GitHub accepts one: the `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` and `GITHUB_TOKEN`
-  variables, the Copilot CLI's sign-in in Windows Credential Manager, then
-  `gh auth token --hostname github.com`. To find the Copilot CLI's sign-in it may list the
-  Credential Manager entries, but only on a PC where the Copilot CLI has been used, and it keeps
-  only that one.
+  each, until GitHub accepts one with a credit budget: the
+  `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` and `GITHUB_TOKEN` variables, the Copilot CLI's sign-in in
+  Windows Credential Manager, then `gh auth token --hostname github.com`. To find the Copilot
+  CLI's sign-in it may list the Credential Manager entries, but only on a PC where the Copilot
+  CLI has been used, and it keeps only that one.
 - **Nothing else:** no telemetry, no update checks, no other calls. No redirects are followed and
   no cookies are kept. The last access token can stay in the app's memory after its request,
   until that memory is used again; the app holds no refresh token. The site loads nothing from other hosts.

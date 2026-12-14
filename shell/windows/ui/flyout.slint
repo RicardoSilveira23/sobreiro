@@ -226,7 +226,7 @@ component BarRow inherits Rectangle {
     private property <length> lines-bottom: (!root.has-badge && !root.has-resets ? 58px : (root.wrapped ? 102px : (root.has-badge ? 79px : 78px))) + root.forecast-line;
     // The meter: where its fill ends, and the pace tick on the physical pixel grid, 2 wide.
     private property <length> fill-end: M.inner * max(0, min(1, root.bar.fraction));
-    private property <length> tick-x: Math.round((M.inner * min(1, root.bar.tick) - 1px) / 1phx) * 1phx;
+    private property <length> tick-x: min(M.inner - 2px, Math.round((M.inner * min(1, root.bar.tick) - 1px) / 1phx) * 1phx);
     private property <length> end-gap-x: M.inner - 4px;
     // The detail is 4 under the badge or the resets-in line, and at their place with neither.
     private property <length> detail-top: root.lines-bottom + (root.has-badge || root.has-resets ? 4px : 0px);

@@ -371,6 +371,18 @@ test("the sends section names both addresses and nothing else", () => {
   assert.match(text(one(home, "div.flow-map")), /Nothing else/);
 });
 
+test("the landing page and the README say GitHub is asked once for each sign-in, not once", () => {
+  const said = [
+    text(one(home, "div.sends-head")),
+    text(one(one(home, "figure.flow"), "figcaption")),
+    sectionOf("What it reads and sends").replace(/\s+/g, " "),
+  ];
+  for (const t of said) {
+    assert.doesNotMatch(t, /one request to each/i);
+    assert.match(t, /for each sign-in, up to five in turn, until GitHub accepts one with a credit budget/);
+  }
+});
+
 test("the landing page has no flyout style switch and names no removed style", () => {
   assert.doesNotMatch(text(home) + raw["index.html"], /battery|thermometer/i);
   assert.deepEqual(all(home, "button").map((b) => b.attrs.class), ["theme", "play"]);
