@@ -1,231 +1,457 @@
-// Pins what docs/design.md fixes for the landing page: its words, order, colours, sizes and motion.
+// Pins what docs/design.md fixes for the landing page and for what both pages share: the head
+// (policy, theme script, fonts, share card), the header and footer, the files the site holds.
+// The pages are parsed, not matched as text; the manual's own parts are in manual.test.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { dirname, join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CSP } from "./check-site.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (p) => readFileSync(join(root, p), "utf8");
-const assets = join(root, "site", "assets");
+const site = join(root, "site");
+const read = (p) => readFileSync(join(root, p), "utf8").replace(/\r/g, "");
 
-const home = read("site/index.html");
-const manual = read("site/manual/index.html");
-const css = read("site/assets/site.css");
-const js = read("site/assets/pill.js");
-const readme = read("README.md");
-const sources = readdirSync(assets)
-  .filter((f) => /\.(css|js)$/.test(f))
-  .map((f) => [`site/assets/${f}`, read(`site/assets/${f}`)]);
-
-const text = (html) =>
-  html
-    .replace(/<svg[\s\S]*?<\/svg>/g, " ")
-    .replace(/<[^>]+>/g, " ")
+// A small HTML reader: tags into a tree, comments dropped. Enough for these pages.
+const VOID = new Set(["meta", "link", "img", "br", "hr", "input", "source", "col", "area", "base", "wbr", "track", "embed"]);
+function parse(html) {
+  const top = { tag: "#root", attrs: {}, kids: [], parent: null };
+  let cur = top;
+  const unclosed = [];
+  const re = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>|([^<]+|<)/g;
+  for (const m of html.matchAll(re)) {
+    if (m[0].startsWith("<!--") || m[0].toLowerCase().startsWith("<!doctype")) continue;
+    if (m[4] !== undefined) {
+      cur.kids.push({ tag: "#text", text: m[4], parent: cur });
+      continue;
+    }
+    const tag = m[2].toLowerCase();
+    if (m[1]) {
+      let up = cur;
+      while (up !== top && up.tag !== tag) up = up.parent;
+      if (up === top) unclosed.push(`stray </${tag}>`);
+      else cur = up.parent;
+      continue;
+    }
+    const attrs = {};
+    for (const a of m[3].matchAll(/([^\s=/"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
+      attrs[a[1].toLowerCase()] = a[2] ?? a[3] ?? a[4] ?? "";
+    }
+    const node = { tag, attrs, kids: [], parent: cur };
+    cur.kids.push(node);
+    if (!VOID.has(tag) && !m[3].trimEnd().endsWith("/")) cur = node;
+  }
+  if (cur !== top) unclosed.push(`<${cur.tag}> never closed`);
+  top.problems = unclosed;
+  return top;
+}
+const walk = (n, out = []) => {
+  out.push(n);
+  for (const k of n.kids ?? []) walk(k, out);
+  return out;
+};
+const elements = (n) => walk(n).filter((e) => e.tag !== "#text" && e.tag !== "#root");
+const classes = (e) => (e.attrs.class ?? "").split(/\s+/).filter(Boolean);
+// A small selector: tag, .class (any number), [attr] and [attr="value"], one compound.
+const matches = (e, sel) => {
+  const tag = /^[a-z][\w-]*/i.exec(sel)?.[0];
+  if (tag && e.tag !== tag.toLowerCase()) return false;
+  for (const [, c] of sel.matchAll(/\.([\w-]+)/g)) if (!classes(e).includes(c)) return false;
+  for (const [, k, v, v2] of sel.matchAll(/\[([\w:-]+)(?:=(?:"([^"]*)"|([^\]]*)))?\]/g)) {
+    const want = v ?? v2;
+    if (!(k in e.attrs) || (want !== undefined && e.attrs[k] !== want)) return false;
+  }
+  return true;
+};
+const all = (n, sel) => elements(n).filter((e) => matches(e, sel));
+const one = (n, sel) => {
+  const found = all(n, sel);
+  assert.equal(found.length, 1, `${sel}: wanted one, found ${found.length}`);
+  return found[0];
+};
+const text = (n) =>
+  walk(n)
+    .filter((e) => e.tag === "#text")
+    .map((e) => e.text)
+    .join("")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&rsquo;/g, "’")
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
-// The inner HTML of the first element matching an opening tag, up to its closing tag.
-const inner = (html, open, tag) => {
-  const i = html.indexOf(open);
-  assert.notEqual(i, -1, `missing ${open}`);
-  const from = html.indexOf(">", i) + 1;
-  return html.slice(from, html.indexOf(`</${tag}>`, from));
+
+const PAGES = { "index.html": "site/index.html", "manual/index.html": "site/manual/index.html" };
+const raw = Object.fromEntries(Object.entries(PAGES).map(([k, p]) => [k, read(p)]));
+const doc = Object.fromEntries(Object.entries(raw).map(([k, h]) => [k, parse(h)]));
+const home = doc["index.html"];
+const manual = doc["manual/index.html"];
+const pageDir = (name) => posix.dirname(name);
+
+const HEADLINE = "Your Claude Code and Copilot limits, beside the clock.";
+const DOWNLOAD = "https://github.com/RicardoSilveira23/sobreiro/releases/latest/download/Sobreiro.exe";
+
+// A PNG's own size, from its header.
+const pngSize = (file) => {
+  const b = readFileSync(file);
+  assert.equal(b.subarray(1, 4).toString(), "PNG", `${file} is a PNG`);
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
 };
-const count = (s, re) => (s.match(re) || []).length;
-const tagOf = (html, key) => html.match(new RegExp(`<[^>]*data-k="${key}"[^>]*>`))?.[0] ?? "";
+const imgFile = (name, ref) => join(site, pageDir(name), ref.split("?")[0]);
 
-test("the header holds only the name", () => {
-  const h = inner(home, '<header class="top"', "header");
-  assert.equal(count(h, /<a[\s>]/g), 1);
-  assert.match(h, /<a [^>]*href="\.\/"/);
-  assert.match(h, /<img [^>]*sobreiro-mark\.svg/);
-  assert.equal(text(h), "Sobreiro");
-  assert.doesNotMatch(h, /<nav|<button/);
-});
-
-test("the headline is the page's one h1", () => {
-  assert.equal(count(home, /<h1/g), 1);
-  assert.ok(
-    home.includes(
-      '<h1 class="line">Your GitHub Copilot and Claude Code usage, always in view on your taskbar.</h1>',
-    ),
-  );
-});
-
-test("Download carries GitHub's mark, Manual sits beside it", () => {
-  const acts = inner(home, '<div class="acts"', "div");
-  const links = [...acts.matchAll(/<a [^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0]);
-  assert.equal(links.length, 2);
-  assert.match(links[0], /class="dl"/);
-  assert.match(links[0], /href="https:\/\/github\.com\/RicardoSilveira23\/sobreiro\/releases\/latest"/);
-  assert.match(links[0], /<use href="#gh"\/>/);
-  assert.equal(text(links[0]), "Download");
-  assert.match(links[1], /class="mn"/);
-  assert.match(links[1], /href="manual\/"/);
-  assert.equal(text(links[1]), "Manual");
-  assert.equal(count(home, /class="dl"/g), 1);
-});
-
-test("the meta line and the steps read as the design has them", () => {
-  assert.equal(
-    text(inner(home, '<p class="meta"', "p")),
-    "Free, for Windows 11. Needs GitHub Copilot with AI credits, or Claude Code on Pro, Max or Ultra.",
-  );
-  const run = inner(home, '<div class="run"', "div");
-  assert.ok(run.includes("<h2>Run it</h2>"));
-  const lis = [...run.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => text(m[1]));
-  assert.deepEqual(lis, ["1 Download Sobreiro.exe, one file", "2 Open it", "The pill appears beside the clock"]);
-});
-
-test("the parts come in the phone's order", () => {
-  const at = ['class="say"', 'class="flow"', 'class="sends"', 'class="before"', '<section class="cmp', 'class="foot"'].map((s) => {
-    assert.equal(count(home, new RegExp(s, "g")), 1, s);
-    return home.indexOf(s);
+for (const [name, d] of Object.entries(doc)) {
+  test(`${name}: well-formed, one h1, one language, ids unique, labelled sections exist`, () => {
+    assert.deepEqual(d.problems, []);
+    assert.equal(all(d, "h1").length, 1);
+    assert.ok(one(d, "html").attrs.lang);
+    const ids = elements(d).map((e) => e.attrs.id).filter(Boolean);
+    assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], "duplicate ids");
+    for (const e of all(d, "[aria-labelledby]")) {
+      for (const id of e.attrs["aria-labelledby"].split(/\s+/)) assert.ok(ids.includes(id), `${id} labels ${e.tag}`);
+    }
+    const skip = one(d, "a.skip");
+    assert.ok(ids.includes(skip.attrs.href.slice(1)), "the skip link lands on the main");
+    assert.equal(one(d, "main").attrs.id, skip.attrs.href.slice(1));
   });
-  assert.deepEqual(at, [...at].sort((a, b) => a - b));
-  const main = inner(home, '<main class="home"', "main");
-  for (const s of ['class="say"', 'class="flow"', 'class="sends"', 'class="before"', '<section class="cmp']) assert.ok(main.includes(s), `${s} inside main`);
-  assert.ok(!main.includes('class="foot"') && !main.includes('class="top"'));
-});
 
-test("the pill's first reading is in the HTML", () => {
-  const body = (key) => text(inner(home, tagOf(home, key), "b"));
-  assert.equal(body("v5"), "15%");
-  assert.equal(body("v7"), "45%");
-  assert.equal(body("va"), "17%");
-  assert.match(tagOf(home, "r5"), /stroke-dashoffset="85"/);
-  assert.match(tagOf(home, "r7"), /stroke-dashoffset="55"/);
-  assert.match(tagOf(home, "ba"), /style="height:17%"/);
-  assert.match(tagOf(home, "mk"), /style="left:15%"/);
-});
+  test(`${name}: the policy, the theme script before the styles, nothing inline`, () => {
+    const head = one(d, "head");
+    const csp = all(head, "meta[http-equiv]").filter((m) => /^content-security-policy$/i.test(m.attrs["http-equiv"]));
+    assert.deepEqual(csp.map((m) => m.attrs.content), [CSP]);
+    const order = head.kids.filter((k) => k.tag === "script" || (k.tag === "link" && k.attrs.rel === "stylesheet"));
+    const theme = order.findIndex((k) => k.tag === "script" && k.attrs.src?.endsWith("theme.js"));
+    const firstSheet = order.findIndex((k) => k.tag === "link");
+    assert.ok(theme >= 0, "theme.js is in the head");
+    assert.ok(theme < firstSheet, "theme.js comes before the first stylesheet");
+    assert.equal(order[theme].attrs.defer, undefined, "theme.js runs before the first paint");
+    assert.deepEqual(all(d, "style"), [], "no <style> element");
+    assert.deepEqual(all(d, "script").filter((s) => !s.attrs.src), [], "no inline script");
+    for (const e of elements(d)) {
+      assert.equal(e.attrs.style, undefined, `no style attribute on <${e.tag}>`);
+      assert.deepEqual(Object.keys(e.attrs).filter((a) => /^on/.test(a)), [], `no handler on <${e.tag}>`);
+    }
+  });
 
-test("the diagram names both addresses", () => {
-  const t = text(home);
-  for (const s of [
-    "api.anthropic.com",
-    "/api/oauth/usage",
-    "api.github.com",
-    "/copilot_internal/user",
-    "asks every 5 minutes",
-  ]) {
-    assert.ok(t.includes(s), s);
+  test(`${name}: a theme colour per scheme and the scheme declared`, () => {
+    const colours = all(d, "meta[name=theme-color]").map((m) => m.attrs.media);
+    assert.deepEqual(colours.sort(), ["(prefers-color-scheme: dark)", "(prefers-color-scheme: light)"]);
+    assert.equal(one(d, "meta[name=color-scheme]").attrs.content, "light dark");
+  });
+
+  test(`${name}: fonts are preloaded from the site only, display and text faces, and nothing else`, () => {
+    const preloads = all(d, "link[rel=preload]");
+    assert.deepEqual(
+      preloads.map((l) => [l.attrs.as, l.attrs.type, "crossorigin" in l.attrs, posix.basename(l.attrs.href)]),
+      [
+        ["font", "font/woff2", true, "bricolage-grotesque-text-opsz-wght.woff2"],
+        ["font", "font/woff2", true, "atkinson-hyperlegible-next-text-wght.woff2"],
+      ],
+    );
+    for (const l of preloads) {
+      assert.equal(posix.normalize(posix.join(pageDir(name), l.attrs.href)).replace(/[^/]+$/, ""), "assets/fonts/");
+      assert.ok(existsSync(imgFile(name, l.attrs.href)), l.attrs.href);
+    }
+  });
+
+  test(`${name}: the share card's picture is assets/img/og-<n>.png and its alt names the headline`, () => {
+    const meta = (key) => all(d, "meta").find((m) => (m.attrs.property ?? m.attrs.name) === key)?.attrs.content;
+    const image = meta("og:image");
+    const at = /^(https:\/\/[^/]+\/)assets\/img\/og-\d+\.png$/.exec(image ?? "");
+    assert.ok(at, `og:image ${image}`);
+    assert.ok(existsSync(join(site, image.slice(at[1].length))));
+    const [w, h] = pngSize(join(site, image.slice(at[1].length)));
+    assert.deepEqual([meta("og:image:width"), meta("og:image:height")], [String(w), String(h)]);
+    assert.ok(meta("og:image:alt").includes(HEADLINE), "alt names the headline");
+    assert.equal(meta("twitter:image:alt"), meta("og:image:alt"));
+    assert.equal(meta("twitter:card"), "summary_large_image");
+  });
+
+  test(`${name}: every local png's width and height are its own size`, () => {
+    const imgs = all(d, "img").filter((i) => /\.png(\?|$)/.test(i.attrs.src ?? ""));
+    assert.ok(imgs.length > 0 || name === "index.html");
+    for (const i of imgs) {
+      const [w, h] = pngSize(imgFile(name, i.attrs.src));
+      assert.deepEqual([i.attrs.width, i.attrs.height], [String(w), String(h)], i.attrs.src);
+    }
+  });
+}
+
+test("both pages share the one og:image and the one alt", () => {
+  const og = (d, key) => all(d, "meta").find((m) => (m.attrs.property ?? m.attrs.name) === key).attrs.content;
+  for (const key of ["og:image", "og:image:alt", "og:image:width", "og:image:height"]) {
+    assert.equal(og(home, key), og(manual, key), key);
   }
 });
 
-test("the two notes say what the design says", () => {
-  assert.equal(
-    text(inner(home, '<div class="sends"', "div")),
-    "What it sends Two requests, with a sign-in already on this PC The numbers come back and go to the taskbar Nothing else leaves: no telemetry, no update checks, no token stored, logged or renewed",
-  );
-  assert.equal(
-    text(inner(home, '<div class="before"', "div")),
-    "Before you install Both addresses are undocumented and can change, and Anthropic's terms don't allow third-party apps to use Claude sign-ins. Windows may warn about an unknown publisher until the app is signed.",
-  );
-  assert.equal(count(text(home), /unknown publisher/g), 1);
+// The header and the footer, as a reader meets them: tags, classes, words, and links as the site's
+// own paths, so the two pages' relative links compare.
+const sig = (n, name) =>
+  walk(n)
+    .map((e) => {
+      if (e.tag === "#text") return e.text.replace(/\s+/g, " ").trim();
+      const a = { ...e.attrs };
+      delete a["aria-current"];
+      for (const k of ["href", "src"]) {
+        if (a[k] && !/^[a-z][a-z0-9+.-]*:/i.test(a[k]) && !a[k].startsWith("#")) a[k] = posix.join(pageDir(name), a[k]);
+      }
+      return `<${e.tag} ${JSON.stringify(a)}>`;
+    })
+    .filter((s) => s !== "")
+    .join("");
+
+test("the header: brand home, Manual, GitHub, the theme button", () => {
+  for (const [name, d] of Object.entries(doc)) {
+    const nav = one(d, "nav.top");
+    assert.equal(nav.attrs["aria-label"], "Main");
+    const brand = one(nav, "a.brand");
+    assert.equal(posix.join(pageDir(name), brand.attrs.href), "./", `${name}: the brand goes home`);
+    assert.equal(brand.attrs["aria-label"], "Sobreiro, home");
+    assert.equal(text(brand), "Sobreiro");
+    const links = all(one(nav, "ul"), "a");
+    assert.deepEqual(
+      links.map((a) => text(a) || a.attrs["aria-label"]),
+      ["Manual", "Sobreiro on GitHub"],
+    );
+    assert.equal(posix.join(pageDir(name), links[0].attrs.href), "manual/");
+    assert.equal(links[0].attrs["aria-current"], name === "manual/index.html" ? "page" : undefined);
+    assert.equal(links[1].attrs.href, "https://github.com/RicardoSilveira23/sobreiro");
+    assert.ok(links[1].attrs.title, "the GitHub mark has its name as a tooltip");
+    const theme = one(nav, "button.theme");
+    assert.equal(theme.attrs.type, "button");
+    assert.ok(theme.attrs["aria-label"]);
+    assert.equal(all(nav, "button").length, 1);
+  }
 });
 
-test("no other company's mark", () => {
-  for (const m of home.matchAll(/<img [^>]*>/g)) {
-    assert.match(m[0], /src="[^"]*sobreiro-mark\.svg"/, m[0]);
-  }
-  assert.equal(count(home, /<symbol/g), 1);
-  assert.match(home, /<symbol id="gh"/);
-  assert.equal(count(home, /<use /g), 1);
+test("the header and the footer are the same on both pages", () => {
+  const part = (d, sel) => sig(one(d, sel), d === home ? "index.html" : "manual/index.html");
+  assert.equal(part(manual, "nav.top"), part(home, "nav.top"));
+  assert.equal(part(manual, "footer.foot"), part(home, "footer.foot"));
 });
 
-test("colours are the closed list", () => {
-  const allowed = new Set(
-    ["#ebe6ff", "#1d1447", "#4d457c", "#6f4df6", "#5a3dd1", "#ffffff", "#b9adf5", "#f6f3ff", "#1c1c1c", "#9a9a9a", "#a594ff", "#ffb020", "#ff6b6b", "#b7410e"],
-  );
-  const hexes = (s) => (s.replace(/href="#[^"]*"/g, "").match(/#[0-9a-fA-F]{3,8}\b/g) || []).map((h) => h.toLowerCase());
-  const roots = [...css.matchAll(/:root\s*\{[^}]*\}/g)].map((m) => m[0]).join("\n");
-  const outside = css.replace(/:root\s*\{[^}]*\}/g, "");
-  assert.deepEqual(hexes(outside), [], "hex outside :root in site.css");
-  for (const h of hexes(roots)) assert.ok(allowed.has(h), h);
-  assert.equal(new Set(hexes(roots)).size, allowed.size, "all fourteen are defined");
-  for (const [name, src] of [["index.html", home], ["manual/index.html", manual], ...sources]) {
-    if (name === "site/assets/site.css") continue;
-    assert.deepEqual(hexes(src), [], `hex in ${name}`);
+test("the landing page's one h1 is the headline", () => {
+  assert.equal(text(one(home, "h1")), HEADLINE);
+  assert.ok(one(home, "h1").parent.attrs.class.includes("hero-copy"));
+});
+
+test("the download: the release file, in the hero and in the footer", () => {
+  const buttons = all(home, "a.paint-btn");
+  assert.equal(buttons.length, 2);
+  for (const b of buttons) {
+    assert.equal(b.attrs.href, DOWNLOAD);
+    assert.equal(text(b), "Download Sobreiro.exe");
   }
-  for (const [name, src] of [["index.html", home], ["manual/index.html", manual], ...sources]) {
-    for (const m of src.matchAll(/rgba?\(\s*([^)]*)\)/g)) {
-      assert.match(m[1], /^(255,\s*255,\s*255|111,\s*77,\s*246)\b/, `${name}: ${m[0]}`);
+  assert.ok(buttons[0].parent.attrs.class.includes("hero-copy"));
+  assert.deepEqual(all(one(home, "footer.foot"), "a.paint-btn"), [buttons[1]]);
+  assert.equal(all(one(manual, "footer.foot"), "a.paint-btn")[0].attrs.href, DOWNLOAD, "and the manual's footer");
+  assert.ok(all(one(home, "footer.foot"), "a").some((a) => /\/releases\/latest$/.test(a.attrs.href)));
+  assert.match(text(all(home, "p.req")[0]), /About 12 MB/);
+});
+
+test("the footer names the manual and the source", () => {
+  const links = all(one(home, "footer.foot"), "a").map((a) => [text(a), a.attrs.href]);
+  assert.ok(links.some(([t, h]) => t === "Manual" && h === "manual/"));
+  assert.ok(links.some(([t, h]) => t === "Source" && h === "https://github.com/RicardoSilveira23/sobreiro"));
+});
+
+// The pill's words: lines of text, as drawn.
+const pillLines = (p) => all(p, "span.pl-line").map(text);
+
+test("the drawn pill's sample figures: 5h 15%, 7d 45%, AI 17%, resetting 1 Jan", () => {
+  const live = all(home, "div.pill[data-pill]");
+  assert.equal(live.length, 2, "the hero chip's and the taskbar's");
+  for (const p of live) {
+    assert.deepEqual(pillLines(p), ["5h 15%", "7d 45%", "AI 17%"]);
+    assert.equal(text(one(p, "span.pl-date")), "1 Jan");
+    assert.equal(one(p, "i[data-bar]").attrs["data-fill"], "17");
+    assert.equal(all(p, "circle.pl-arc").length, 2, "two rings");
+  }
+  assert.match(live[0].attrs["aria-label"], /session 15%, week 45%.*AI credits 17%.*1 Jan/);
+  assert.equal(live[1].attrs["aria-hidden"], "true", "the taskbar's pill is named by the taskbar");
+  assert.match(one(home, "div.tb").attrs["aria-label"], /taskbar/);
+});
+
+test("the pill's states, each with a word, in the order of a limit coming closer", () => {
+  const states = all(one(home, "ul.states"), "li");
+  assert.equal(states.length, 4);
+  const words = states.map((li) => li.kids.find((k) => k.tag === "b"));
+  assert.deepEqual(words.map(text), ["On track", "Getting close", "Nearly out", "Not updating"]);
+  assert.deepEqual(words.map(classes), [[], ["w-warn"], ["w-hot"], ["w-stale"]]);
+  const levels = ["purple", "warn", "hot", "stale"];
+  states.forEach((li, i) => {
+    const lines = pillLines(one(li, "span.pill")).map((l) => l.replace(/\*/g, ""));
+    const figures = lines.map((l) => Number(/(\d+)%/.exec(l)[1]));
+    // a state's colour is a function of the figures: purple below 70, amber from 70, red from 90
+    if (levels[i] === "purple") assert.ok(figures.every((f) => f < 70), "purple below 70%");
+    if (levels[i] === "warn") assert.ok(figures.every((f) => f >= 70 && f < 90), "amber from 70%");
+    if (levels[i] === "hot") assert.ok(figures.every((f) => f >= 90), "red from 90%");
+    const marks = all(li, "[data-level]").map((e) => e.attrs["data-level"]);
+    assert.ok(marks.every((m) => m === levels[i]), `${levels[i]}: ${marks}`);
+    assert.equal(all(li, "span.pl-star").length, levels[i] === "stale" ? 3 : 0, "a last reading's * on each figure");
+    assert.equal(one(li, "span.pill").attrs["aria-hidden"], "true");
+    // the screen reader's line names the figures, and the colour in words
+    const said = text(one(li, "span.vh"));
+    for (const f of lines) assert.ok(said.includes(f.replace(/ (\d+)%/, " $1%")), `${said} names ${f}`);
+  });
+  assert.equal(classes(one(states[3], "span.pill")).includes("stale"), true);
+  assert.match(text(states[0]), /below 70%/);
+  assert.match(text(states[1]), /from 70%/);
+  assert.match(text(states[2]), /from 90%/);
+  assert.match(text(states[3]), /marked \*/);
+});
+
+test("the details: a picture, dark source and light img from the app's own renders, with their real size", () => {
+  const stage = one(home, "figure.g-stage");
+  const picture = one(stage, "picture");
+  const source = one(picture, "source");
+  const img = one(picture, "img");
+  assert.equal(picture.kids.filter((k) => k.tag !== "#text")[0], source, "the source comes first");
+  assert.match(source.attrs.media, /prefers-color-scheme: dark/);
+  assert.ok("data-theme-source" in source.attrs);
+  assert.equal(img.attrs.loading, "lazy");
+  assert.ok(img.attrs.alt.length > 40, "the alt text says what is drawn");
+  const set = (theme, e, attr) =>
+    Object.fromEntries(
+      e.attrs[attr].split(",").map((c) => c.trim().split(/\s+/)).map(([url, d]) => [d, url]),
+    );
+  for (const [theme, e] of [["dark", source], ["light", img]]) {
+    const srcset = set(theme, e, "srcset");
+    assert.deepEqual(srcset, {
+      "1x": `assets/img/flyout-both-${theme}-purple-1x.png`,
+      "2x": `assets/img/flyout-both-${theme}-purple-2x.png`,
+    });
+    const [w, h] = pngSize(join(site, srcset["1x"]));
+    assert.deepEqual(pngSize(join(site, srcset["2x"])), [2 * w, 2 * h], "the 2x render is twice the 1x");
+    assert.deepEqual([e.attrs.width, e.attrs.height], [String(w), String(h)], `${theme} width and height`);
+  }
+  assert.equal(img.attrs.src, "assets/img/flyout-both-light-purple-1x.png");
+  assert.match(img.attrs.alt, /Session 15%.*Weekly 45%.*AI credits 17%/);
+});
+
+test("the sections come in the design's order", () => {
+  const main = one(home, "main");
+  const positions = ["ul.states", "figure.g-stage", "section.cmp", "section.sends"].map((sel) => {
+    const el = one(main, sel);
+    return walk(home).indexOf(el);
+  });
+  assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
+  assert.ok(walk(home).indexOf(one(home, "footer.foot")) > positions[3]);
+});
+
+test("the comparison section sits between its markers, whole and once", () => {
+  const html = raw["index.html"];
+  const open = [...html.matchAll(/<!-- comparison: [^>]*-->/g)];
+  const close = [...html.matchAll(/<!-- \/comparison -->/g)];
+  assert.equal(open.length, 1);
+  assert.equal(close.length, 1);
+  assert.ok(open[0].index < close[0].index);
+  const between = html.slice(open[0].index + open[0][0].length, close[0].index);
+  const d = parse(between);
+  assert.deepEqual(d.problems, []);
+  const cmp = one(d, "section.cmp");
+  assert.equal(all(d, "section").length, 1);
+  assert.equal(text(one(cmp, "h2")), "Light on the PC it watches.");
+  assert.equal(all(cmp, "figure.m").length, 4);
+  assert.equal(all(home, "section.cmp").length, 1, "and nowhere else");
+  for (const f of all(cmp, "figure.m")) {
+    assert.equal(all(f, "i[data-w]").length, 2, "1.1 and 2.0, one bar each");
+    assert.equal(all(f, "i[data-w]")[0].attrs["data-w"], "1", "the longer bar is the whole scale");
+  }
+});
+
+test("the sends section names both addresses and nothing else", () => {
+  const flow = one(home, "figure.flow");
+  const t = text(one(flow, "figcaption"));
+  assert.match(t, /api\.anthropic\.com\/api\/oauth\/usage/);
+  assert.match(t, /api\.github\.com\/copilot_internal\/user/);
+  assert.equal(one(flow, "div.flow-map").attrs["aria-hidden"], "true");
+  assert.match(text(one(home, "div.caveat")), /Before you install:.*If Windows warns:/);
+  assert.match(text(one(home, "div.flow-map")), /Nothing else/);
+});
+
+test("the landing page has no flyout style switch and names no removed style", () => {
+  assert.doesNotMatch(text(home) + raw["index.html"], /battery|thermometer/i);
+  assert.deepEqual(all(home, "button").map((b) => b.attrs.class), ["theme", "play"]);
+});
+
+// ---- the files the site holds ----
+
+const files = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
+const siteFiles = files(site).map((f) => relative(site, f).split(sep).join("/"));
+
+test("every woff2 has its OFL text beside it", () => {
+  const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const fonts = siteFiles.filter((f) => f.startsWith("assets/fonts/"));
+  const licences = fonts.filter((f) => /\/OFL-[^/]+\.txt$/.test(f)).map((f) => norm(f.replace(/.*OFL-|\.txt$/g, "")));
+  const faces = fonts.filter((f) => f.endsWith(".woff2"));
+  assert.ok(faces.length > 0);
+  for (const f of faces) {
+    const stem = norm(posix.basename(f, ".woff2"));
+    assert.ok(licences.some((l) => stem.startsWith(l)), `${f} has no OFL-<Face>.txt`);
+  }
+  for (const f of fonts) assert.match(f, /\.(woff2|txt)$/, `${f}: a face is woff2, a licence is txt`);
+});
+
+test("every font the stylesheets load is on the site, from assets/fonts", () => {
+  for (const sheet of ["site/styles.css", "site/manual.css"]) {
+    for (const [, url] of read(sheet).matchAll(/@font-face[^}]*?url\(\s*["']?([^"')]+)/g)) {
+      assert.match(url, /^assets\/fonts\/[^/]+\.woff2$/, `${sheet}: ${url}`);
+      assert.ok(existsSync(join(site, url)), url);
     }
   }
 });
 
-test("no other colour notation", () => {
-  for (const [name, src] of [["index.html", home], ["manual/index.html", manual], ...sources]) {
-    assert.doesNotMatch(src, /\b(hsl|hwb|lab|lch|oklab|oklch|color-mix|color)\(/i, name);
-  }
-});
-
-test("the Download button's focus ring is ink", () => {
-  assert.match(css, /\.dl:focus-visible\s*\{[^}]*outline-color: var\(--ink\)/);
-});
-
-test("the sizes the design fixes", () => {
-  assert.match(css, /\.line\s*\{[^}]*clamp\(26px, 2\.9vw, 36px\)/);
-  assert.match(css, /\.dl,\s*\.mn\s*\{[^}]*min-height: 54px/);
-  assert.match(css, /\.brand\s*\{[^}]*min-height: 44px/);
-  assert.match(css, /\.foot a\s*\{[^}]*min-height: 44px/);
-  assert.match(css, /\.key\s*\{[^}]*max-width: 62ch/);
-});
-
-test("the page never stretches and has one theme", () => {
-  for (const [name, src] of [["index.html", home], ["manual/index.html", manual], ...sources]) {
-    assert.doesNotMatch(src, /\d(vh|svh|dvh|lvh)\b/, `${name}: viewport-height unit`);
-    assert.doesNotMatch(src, /prefers-color-scheme|data-theme/, `${name}: theme`);
-  }
-});
-
-// The stylesheet cut in two: the no-preference media block, and everything else.
-const motionSplit = () => {
-  const start = css.indexOf("@media (prefers-reduced-motion: no-preference)");
-  assert.notEqual(start, -1);
-  let depth = 0;
-  let end = css.indexOf("{", start);
-  for (let i = end; i < css.length; i++) {
-    if (css[i] === "{") depth++;
-    if (css[i] === "}" && --depth === 0) {
-      end = i + 1;
-      break;
+// What references what: html (src, href, srcset), css (url, @import) and the scripts' own paths.
+function referenced() {
+  const out = new Set(["favicon.ico"]);
+  const add = (from, ref) => {
+    if (!ref || /^([a-z][a-z0-9+.-]*:|#|\/\/)/i.test(ref)) return;
+    let p = posix.normalize(posix.join(pageDir(from), ref.split("#")[0].split("?")[0]));
+    if (p === "." || p.endsWith("/")) p = posix.join(p === "." ? "" : p, "index.html");
+    out.add(p);
+  };
+  for (const f of siteFiles) {
+    const src = read(`site/${f}`.replace(/\\/g, "/"));
+    if (f.endsWith(".html")) {
+      for (const e of elements(parse(src))) {
+        for (const a of ["src", "href", "poster", "data"]) add(f, e.attrs[a]);
+        // the share card's picture is named by its address on the site
+        if (e.tag === "meta" && e.attrs.property === "og:image") add("index.html", e.attrs.content.replace(/^https:\/\/[^/]+\//, ""));
+        for (const c of (e.attrs.srcset ?? "").split(",")) add(f, c.trim().split(/\s+/)[0]);
+      }
+    } else if (f.endsWith(".css")) {
+      for (const [, u] of src.matchAll(/url\(\s*["']?([^"')]+)/g)) add(f, u);
+      for (const [, u] of src.matchAll(/@import\s+["']([^"']+)/g)) add(f, u);
+    } else if (f.endsWith(".js")) {
+      // A path a script builds from a literal prefix ("assets/img/flyout-both-" + theme): a prefix.
+      for (const [, u] of src.matchAll(/["'](assets\/[\w./-]+)["']?/g)) out.add(`${u}*`);
     }
   }
-  return { rest: css.slice(0, start) + css.slice(end), block: css.slice(start, end) };
-};
+  return out;
+}
 
-test("a dot is invisible until it is animated", () => {
-  assert.match(motionSplit().rest, /\.dot\s*\{[^}]*opacity: 0/);
+test("no file under site/ that nothing references (the favicon apart)", () => {
+  const refs = referenced();
+  const prefixes = [...refs].filter((r) => r.endsWith("*")).map((r) => r.slice(0, -1));
+  const unused = siteFiles.filter((f) => !refs.has(f) && !prefixes.some((p) => f.startsWith(p)) && !/\/OFL-[^/]+\.txt$/.test(f));
+  assert.deepEqual(unused, []);
+  const missing = [...refs].filter((r) => !r.endsWith("*") && !siteFiles.includes(r));
+  assert.deepEqual(missing, [], "referenced and not there");
 });
 
-test("motion stops for reduced motion", () => {
-  const { rest, block } = motionSplit();
-  assert.doesNotMatch(rest, /animation/);
-  assert.match(block, /animation/);
-  assert.match(js, /\(prefers-reduced-motion: reduce\)/);
-  assert.match(js, /matches\)\s*return/);
+test("the manual links the stylesheet and script the design names", () => {
+  const sheets = all(manual, "link[rel=stylesheet]").map((l) => l.attrs.href);
+  assert.deepEqual(sheets, ["../styles.css", "../manual.css"]);
+  assert.deepEqual(all(home, "link[rel=stylesheet]").map((l) => l.attrs.href), ["styles.css"]);
+  assert.deepEqual(all(manual, "script").map((s) => s.attrs.src), ["../theme.js", "../manual.js"]);
+  assert.deepEqual(all(home, "script").map((s) => s.attrs.src), ["theme.js", "main.js"]);
+  assert.ok("defer" in all(home, "script")[1].attrs && "defer" in all(manual, "script")[1].attrs);
 });
 
-test("the readings are the design's six", () => {
-  assert.ok(js.includes("[[15, 45, 17], [38, 46, 17], [61, 48, 18], [74, 49, 18], [86, 51, 19], [93, 52, 19]]"));
-  assert.match(css, /animation:[^;]*\b5s\b/);
-});
-
-test("fonts come from the site", () => {
-  const faces = [...css.matchAll(/@font-face\s*\{[^}]*\}/g)].map((m) => m[0]);
-  assert.equal(faces.length, 4);
-  const want = { Inter: "inter", Unbounded: "unbounded", Sora: "sora", "JetBrains Mono": "jetbrains-mono" };
-  for (const [family, file] of Object.entries(want)) {
-    const f = faces.find((x) => x.includes(`font-family: '${family}'`) || x.includes(`font-family: ${family}`));
-    assert.ok(f, family);
-    assert.match(f, new RegExp(`src: url\\('fonts/${file}-latin-wght-normal\\.woff2'\\)`));
-  }
-});
-
-test("the README opens with the page's sentence and meta", () => {
-  const top = text(readme.split(/^## /m)[0]);
-  assert.ok(top.includes("Your GitHub Copilot and Claude Code usage, always in view on your taskbar."));
-  assert.ok(top.includes("Free, for Windows 11. Needs GitHub Copilot with AI credits, or Claude Code on Pro, Max or Ultra."));
+test("the stylesheet's themes come from tokens: light-dark(), and a switch for each theme", () => {
+  const css = read("site/styles.css");
+  assert.match(css, /color-scheme:\s*light dark/);
+  assert.match(css, /:root\[data-theme="light"\]/);
+  assert.match(css, /:root\[data-theme="dark"\]/);
+  assert.match(css, /--g-close:\s*light-dark\(/);
 });

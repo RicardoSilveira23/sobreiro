@@ -1,0 +1,767 @@
+/* Two themes, one set of tokens. Each colour token is light-dark(light, dark): the light theme is
+   paper and mist with heartwood lines, the dark theme is heartwood at night. The page follows the
+   system; theme.js sets html[data-theme] when the visitor picks one, before the first paint. */
+:root {
+  color-scheme: light dark;
+
+  /* Fixed: the brand, the product's own colours */
+  --heart: #5434da;
+  --brand: #6f4df6;
+  --inkwood: #1d1043;
+  --paint: #fbf7ef;
+  --paint-dim: #e4ddff;
+  --taskbar: #1c1c1c;
+  --taskbar-edge: rgba(255, 255, 255, 0.06); /* the inner edge of a dark-taskbar chip */
+
+  /* The hero's Windows 11 taskbar: Windows' light taskbar by day, its dark one at night */
+  --tb-bg:   light-dark(#eef0f4, #1c1c1c);
+  --tb-edge: light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.09));
+  --tb-ink:  light-dark(#1b1b1b, #ffffff);
+  --tb-hi:   light-dark(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.07));
+  --tb-hi-edge: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.05));
+  --tb-dash: light-dark(#8a8a8a, #9d9d9d);
+  --tb-a:    light-dark(#5d6168, #c9ccd2);  /* generic app shapes: body */
+  --tb-b:    light-dark(#eef0f4, #2a2a2a);  /* generic app shapes: detail */
+  --tb-start-1: #4cc2ff;                    /* the Start button's blue, both themes */
+  --tb-start-2: #0067c0;
+
+  /* The app's own palette (taskbar_colours.rs, night_palette.rs), used only inside the drawn pills:
+     on the light taskbar, on the dark one. Not page colours: they follow the taskbar, not the page. */
+  --app-l-ink: #1a1a1a;             --app-d-ink: #ffffff;
+  --app-l-track: rgba(26, 26, 26, 0.149); --app-d-track: rgba(255, 255, 255, 0.149);
+  --app-l-soft: rgba(26, 26, 26, 0.64);   --app-d-soft: rgba(255, 255, 255, 0.6); /* 0.64: the 11px date over 4.5:1 on the light taskbar */
+  --app-l-base: #5a3dd1;            --app-d-base: #a594ff;
+  --app-l-warn: #a35f00;            --app-d-warn: #ffb020;
+  --app-l-hot:  #c4262e;            --app-d-hot:  #ff6b6b;
+  --app-l-stale: rgba(26, 26, 26, 0.5);  --app-d-stale: rgba(255, 255, 255, 0.5); /* the ink at 0x80 (STALE_ALPHA) */
+
+  /* Grounds */
+  --g-hero:  light-dark(#fcfbff, #0e081d);  /* paper / night */
+  --g-a:     light-dark(#f4f2fb, #140b2a);  /* mist / night-2: states, performance */
+  --g-b:     light-dark(#fcfbff, #0e081d);  /* paper / night: details, sends */
+  --g-stage: light-dark(#f4f2fb, #140b2a);  /* the details stage */
+  --g-card:  light-dark(#ece8f8, #1c1239);  /* the caveat */
+  --g-close: light-dark(#5434da, #24135f);  /* heartwood / deep heartwood */
+
+  /* Ink */
+  --fg-strong: light-dark(#1d1043, #fbf7ef); /* headings */
+  --fg:        light-dark(#241a3d, #d9d1f2); /* body */
+  --fg-soft:   light-dark(#5a5070, #b9b0d9); /* secondary */
+  --accent:    light-dark(#5434da, #b9a3ff); /* key letters, state words, endpoints */
+  --line:      light-dark(#dcd6ee, rgba(185, 163, 255, 0.18));
+  --stage-edge: light-dark(#e2ddf1, rgba(185, 163, 255, 0.1));
+  --amber-ink: light-dark(#9a5a00, #f2b65c);
+  --red-ink:   light-dark(#b42318, #ff8f80);
+  --grey-ink:  light-dark(#6b6258, #bab2a8);
+  --focus:     light-dark(#5434da, #b9a3ff);
+  --select-bg: light-dark(#ddd4ff, #b9a3ff);
+  --select-fg: light-dark(#1d1043, #0e081d);
+  --scroll:    light-dark(#c9bff0, #5434da);
+  --hover-tint: light-dark(rgba(84, 52, 218, 0.08), rgba(185, 163, 255, 0.1)); /* nav link and theme switch hover */
+  --stage-img-edge: light-dark(rgba(36, 18, 96, 0.08), rgba(255, 255, 255, 0.06)); /* the details render's outline */
+
+  /* The one filled button: heartwood on paper, paint at night */
+  --btn-bg:    light-dark(#5434da, #fbf7ef);
+  --btn-bg-hi: light-dark(#4527c4, #ffffff);
+  --btn-fg:    light-dark(#ffffff, #0e081d);
+  --btn-shade: light-dark(rgba(84, 52, 218, 0.75), rgba(0, 0, 0, 0.9));
+  /* The same button on heartwood (the ending), in both themes: paint */
+  --foot-btn-bg:    #fbf7ef;
+  --foot-btn-bg-hi: #ffffff;
+  --foot-btn-fg:    #1d1043;
+  --foot-btn-shade: rgba(10, 4, 40, 0.7);
+  --foot-rule:      rgba(251, 247, 239, 0.2);
+
+  /* The trunk: fine heartwood lines on paper, faint glowing rings at night */
+  --ring:       light-dark(rgba(84, 52, 218, 0.26), rgba(157, 134, 255, 0.85));
+  --ring-dark:  light-dark(rgba(84, 52, 218, 0.4), #c7b8ff);
+  --ring-bark:  light-dark(rgba(84, 52, 218, 0.3), rgba(122, 98, 232, 0.35));
+  --ring-wood:  light-dark(rgba(84, 52, 218, 0), rgba(84, 52, 218, 0.14));
+  --ring-glow:  light-dark(rgba(150, 120, 255, 0), rgba(150, 120, 255, 0.45));
+  --pool-1:     light-dark(rgba(84, 52, 218, 0), rgba(84, 52, 218, 0.42));
+  --pool-2:     light-dark(rgba(84, 52, 218, 0), rgba(84, 52, 218, 0.16));
+  --cap-bg:     light-dark(rgba(252, 251, 255, 0.85), rgba(14, 8, 29, 0.78));
+  --cap-fg:     light-dark(#5434da, #d9d1f2);
+
+  /* Performance bars: 1.1 in a mid lilac, 2.0
+     in heartwood / paint. Every bar has its version written beside it, so colour never names it alone. */
+  --unit-old: light-dark(#9c8cdc, #6a58a8);
+  --unit-new: light-dark(#5434da, #fbf7ef);
+
+  /* Chips */
+  --chip-edge:   light-dark(#d3cbec, rgba(185, 163, 255, 0.4));
+
+  /* Lifted objects: a close contact shadow under a long soft one */
+  --lift: 0 2px 4px -2px light-dark(rgba(36, 18, 96, 0.2), rgba(0, 0, 0, 0.6)),
+          0 28px 48px -24px light-dark(rgba(36, 18, 96, 0.45), rgba(0, 0, 0, 0.95));
+  --stage-ring: inset 0 0 0 1px var(--stage-edge);
+
+  --display: "Bricolage Grotesque", "Segoe UI", sans-serif;
+  --body: "Atkinson Hyperlegible Next", "Segoe UI", sans-serif;
+  --mono: Consolas, ui-monospace, "Cascadia Mono", Menlo, monospace;
+  /* The app's own faces, used only inside the drawn pills */
+  --pill-label: Inter, "Segoe UI", sans-serif;
+  --pill-figure: Unbounded, "Segoe UI", sans-serif;
+  --gutter: clamp(16px, 5vw, 64px);  /* docs/design.md: the gutter */
+  --section: clamp(72px, 8vw, 120px);
+  /* Type ramp: display and headline are fluid (h1, h2); the rest are fixed steps. */
+  --t-title: 1.25rem;
+  --t-lead: 1.1875rem;
+  --t-label: 0.9375rem;
+  --t-caption: 0.875rem;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* Self-hosted faces (assets/fonts, each with its OFL text, none with a Reserved Font Name), cut
+   to what the page sets. Text faces: basic latin and the page's punctuation (no-break space, middle
+   dot, times, dashes, curly quotes, ellipsis), variable on the axes in use only
+   (Bricolage: optical size, weight 400-800; Atkinson: weight 400-700). Pill faces: static at their one
+   weight, only the characters a pill draws (digits, %, *, the dash, "5h 7d AI", the months Jan-Dec). */
+@font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage-grotesque-text-opsz-wght.woff2") format("woff2"); font-weight: 400 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("assets/fonts/atkinson-hyperlegible-next-text-wght.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: Inter; src: url("assets/fonts/inter-pill-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: Unbounded; src: url("assets/fonts/unbounded-pill-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--scroll) var(--g-hero); background: var(--g-hero); }
+body { margin: 0; font-family: var(--body); font-size: 1.0625rem; line-height: 1.6; color: var(--fg); background: var(--g-hero); caret-color: var(--accent); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--select-bg); color: var(--select-fg); }
+img, svg { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1px; transition: text-decoration-thickness 0.2s; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+.foot :focus-visible { outline-color: var(--paint); }
+h1, h2 { font-family: var(--display); font-weight: 800; line-height: 1.02; letter-spacing: -0.03em; margin: 0; text-wrap: balance; color: var(--fg-strong); }
+h2 { font-size: clamp(2rem, 3.6vw, 3rem); font-variation-settings: "opsz" 72; }
+p { margin: 0; text-wrap: pretty; }
+code { font-family: var(--mono); font-size: 0.88em; }
+figure { margin: 0; }
+.wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 var(--gutter); }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--btn-bg); color: var(--btn-fg); padding: 8px 14px; z-index: 10; font-weight: 700; }
+.skip:focus { left: 8px; }
+.nw { white-space: nowrap; }  /* "5-hour" kept on one line (no face here has a non-breaking hyphen) */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Figures in running text: Atkinson's digits carry a slashed zero, busy in versions and decimals, so
+   numbers are set in the display face at text weight (plain zero, proportional lining figures).
+   The face is taller than Atkinson, so its inline box takes no height: lines with a figure keep the
+   paragraph's pitch. */
+.n { font-family: var(--display); font-weight: 400; font-size: 1.04em; line-height: 0; letter-spacing: 0; white-space: nowrap; }
+
+/* The filled button */
+.paint-btn {
+  display: inline-flex; align-items: center; gap: 0.55em;
+  font-family: var(--display); font-weight: 800; font-size: var(--t-lead); letter-spacing: -0.01em; line-height: 1;
+  color: var(--btn-fg); background: var(--btn-bg); text-decoration: none;
+  padding: 1em 1.35em 0.98em 1.2em; border-radius: 6px 10px 7px 12px / 10px 6px 12px 7px;
+  box-shadow: 0 12px 24px -14px var(--btn-shade);
+  transition: transform 0.4s var(--ease), box-shadow 0.4s var(--ease), background-color 0.25s;
+}
+.paint-btn:hover { background: var(--btn-bg-hi); transform: translateY(-2px); box-shadow: 0 18px 30px -14px var(--btn-shade); }
+.paint-btn:active { transform: translateY(1px); transition-duration: 0.1s; }
+.paint-btn:focus-visible { outline-offset: 4px; border-radius: 12px; }
+.paint-btn svg { width: 1.05em; height: 1.05em; margin-top: -0.06em; }
+/* Under 360px the label keeps one line: a little less padding and tracking (it still wraps under a
+   larger text size rather than overflow). */
+/* Larger text (zoom, a bigger default size) may wrap the label under the icon, a word at a time. */
+.paint-btn { flex-wrap: wrap; }
+.paint-btn > span { overflow-wrap: break-word; }
+@media (max-width: 359.98px) { .paint-btn { gap: 0.45em; padding: 1em min(1.05em, 18px) 0.98em min(0.95em, 16px); letter-spacing: -0.02em; } }
+/* On heartwood, in both themes, the button is paint. */
+.foot { --btn-bg: var(--foot-btn-bg); --btn-bg-hi: var(--foot-btn-bg-hi); --btn-fg: var(--foot-btn-fg); --btn-shade: var(--foot-btn-shade); }
+
+/* A taskbar-coloured ground for the state pills, in the page's theme like the hero chip: Windows'
+   light taskbar and the app's light-taskbar colours by day, the dark ones at night. */
+.bar-chip { display: inline-grid; place-items: center; background: var(--tb-bg); border-radius: 12px; padding: 14px 20px; box-shadow: inset 0 0 0 1px var(--tb-edge); }
+.bar-chip img { max-width: none; }
+
+/* ---------- Hero ---------- */
+.hero { color: var(--fg); background: var(--g-hero); display: flex; flex-direction: column; min-height: min(100svh, 1080px); overflow-x: clip; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 8px; padding-top: 22px; padding-bottom: 22px; position: relative; z-index: 1; }
+.brand { display: inline-flex; align-items: center; gap: 11px; margin-right: auto; text-decoration: none; color: var(--fg-strong); font-family: var(--display); font-weight: 800; font-size: var(--t-title); letter-spacing: -0.02em; line-height: 1; }
+.brand img { border-radius: 8px; }
+.brand { min-height: 44px; } /* the home link: a 44px target, as the links and the switch beside it */
+.top ul { display: flex; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; font-weight: 700; font-size: var(--t-label); }
+.top ul a { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; border-radius: 8px; text-decoration: none; color: var(--fg-soft); transition: color 0.2s, background-color 0.2s; }
+.top ul a:hover { color: var(--fg-strong); background: var(--hover-tint); }
+
+/* Theme switch: a light/dark toggle showing a moon in the light theme and a sun in the dark one.
+   The icon follows the effective theme in CSS, so it is right on the first paint; theme.js names
+   it ("Switch to dark theme") and stores a click. Shown only when theme.js runs. */
+.theme { display: none; place-items: center; width: 44px; height: 44px; margin: 0 0 0 8px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--fg-soft); cursor: pointer; transition: color 0.2s, background-color 0.2s, box-shadow 0.2s; }
+.js .theme { display: grid; }
+/* No ring at rest, like the Manual link beside it; a hairline only on hover. */
+.theme:hover { color: var(--fg-strong); background: var(--hover-tint); box-shadow: inset 0 0 0 1px var(--line); }
+.theme:focus-visible { outline-offset: 2px; border-radius: 999px; }
+.theme svg { grid-area: 1 / 1; width: 20px; height: 20px; }
+.theme .t-sun { display: none; }
+:root[data-theme="dark"] .theme .t-moon { display: none; }
+:root[data-theme="dark"] .theme .t-sun { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme .t-moon { display: none; }
+  :root:not([data-theme="light"]) .theme .t-sun { display: block; }
+}
+
+/* The GitHub link: the mark alone, a 44px target, named "Sobreiro on GitHub". No star chip: a count
+   written at build time goes stale and nothing may be fetched, and a chip with no count says nothing. */
+.top ul a.gh { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 999px; }
+.gh-mark { width: 22px; height: 22px; fill: currentColor; }
+
+/* ---------- The hero: open on the page, a taskbar on the content width at its foot ---------- */
+.hero-grid { flex: 1; align-content: center; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; gap: clamp(24px, 4vw, 56px); padding-top: clamp(24px, 4vw, 48px); padding-bottom: clamp(32px, 3.5vw, 48px); }
+.hero-copy { justify-items: start; display: grid; position: relative; z-index: 1; }
+/* The middle term is mostly rem, so the heading grows with the reader's text size, not only the window. */
+.hero h1 { font-size: clamp(2.5rem, 2.25rem + 1.5vw, 3.75rem); letter-spacing: -0.025em; font-variation-settings: "opsz" 96; }
+.lede { margin-top: 26px; font-size: var(--t-lead); line-height: 1.55; max-width: 36ch; color: var(--fg-soft); }
+.hero .paint-btn { margin-top: 36px; }
+.req { margin-top: 16px; font-size: var(--t-label); line-height: 1.6; max-width: 50ch; color: var(--fg-soft); }
+/* Before the run: the warning an unsigned app gets, and where the manual says more. */
+.req.warn { margin-top: 6px; text-wrap: pretty; }
+.req.warn a { font-weight: 700; color: var(--accent); }
+
+.trunk { position: relative; display: grid; place-items: center; isolation: isolate; }
+/* At night, heartwood light pools at the trunk's centre, under the pill. Transparent by day. */
+.trunk::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 50%;
+  width: min(130%, 760px); aspect-ratio: 1; transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, var(--pool-1), var(--pool-2) 45%, transparent 100%);
+  pointer-events: none;
+}
+#trunk { width: min(100%, 540px); overflow: visible; }
+/* Side by side, the trunk takes the height the screen leaves (up to 150% of its column, 700px), and
+   the copy is centred against it, so neither the band under the nav nor the one above the taskbar
+   grows large on tall or wide screens. It may spread past its column into the gutter on each side
+   (the hero is the container: 100cqi is the viewport without its scrollbar), less 8px, so the
+   viewport never cuts it. */
+.hero { container-type: inline-size; }
+@media (min-width: 901px) {
+  #trunk { max-width: none; width: clamp(min(100%, 380px), calc(100svh - 330px), min(150%, 700px, 100% + 2 * (var(--gutter) + max(0px, (100cqi - 1200px) / 2) - 8px))); }
+}
+#growth { filter: drop-shadow(0 0 3px var(--ring-glow)); }
+#growth :is(path, circle) { fill: none; stroke: var(--ring); stroke-width: 1.1; }
+#growth :is(path, circle).dark { stroke: var(--ring-dark); stroke-width: 1.7; }
+#growth :is(path, circle).bark { stroke: var(--ring-bark); stroke-width: 6; stroke-linecap: round; }
+#growth :is(path, circle).wood { fill: var(--ring-wood); stroke: none; }
+/* The chip over the caption, centred; the pause control sits at the caption's right, and the two
+   are centred as one group (the outer tracks take what is left, down to nothing on phones). */
+.heart { position: absolute; inset: 0; display: grid; align-content: center; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); grid-template-areas: "chip chip chip chip" ". cap play ."; align-items: center; gap: 16px 0; }
+.heart .chip { grid-area: chip; justify-self: center; }
+.cap-short { display: none; }
+.heart figcaption { grid-area: cap; text-align: center; }
+/* The hero chip holds the taskbar's drawn pill zoomed to 2x (1.5x on phones) on a taskbar chip in
+   the page's theme: Windows' light taskbar and the app's light-taskbar colours by day, the dark ones
+   at night, so it is the same pill as the taskbar's under it, enlarged, never a second palette. Its slot is the pill's widest during the session (175 DIPs), with the pill at
+   the right as on the taskbar, so the rings stay still while the figures change. Line heights are
+   the app's at that scale: 29 device px at 2x, 22 at 1.5x (dates 27 and 20). */
+.chip { background: var(--tb-bg); border-radius: 16px; padding: 20px 26px 20px 18px; box-shadow: inset 0 0 0 1px var(--tb-edge), var(--lift); }
+/* At least that slot; wider only when the reader spaces text out (WCAG 1.4.12), so the pill never leaves its chip. */
+.chip-slot { display: flex; justify-content: flex-end; width: max-content; min-width: calc(175px * var(--z)); --z: 2; }
+.pill.pill-hero { zoom: var(--z); --pl-line: 14.5px; --pl-date: 13.5px; }
+/* Pause / play for the sample session (WCAG 2.2.2): at rest it weighs as the theme switch, on the
+   caption's ground so the rings do not run through its icon; the hover tint and a hairline on hover.
+   main.js shows it only while the pills can play (JS, no reduced motion) and swaps its name. */
+.play { grid-area: play; justify-self: start; margin-left: 6px; display: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background-color: var(--cap-bg); color: var(--fg-soft); cursor: pointer; transition: color 0.2s, background-image 0.2s, box-shadow 0.2s; }
+.js .play { display: grid; }
+.play:hover { color: var(--fg-strong); background-image: linear-gradient(var(--hover-tint), var(--hover-tint)); box-shadow: inset 0 0 0 1px var(--line); }
+.play:focus-visible { outline-offset: 2px; border-radius: 999px; }
+.play svg { grid-area: 1 / 1; width: 20px; height: 20px; }
+.play[data-state="playing"] .p-play, .play[data-state="paused"] .p-pause { display: none; }
+@media (prefers-reduced-motion: reduce) { .js .play { display: none; } }
+.heart figcaption { font-size: var(--t-caption); font-weight: 700; letter-spacing: 0.01em; color: var(--cap-fg); background: var(--cap-bg); padding: 4px 12px; border-radius: 999px; }
+/* The load moment: the chip settles while main.js grows the rings out from it. */
+@media (prefers-reduced-motion: no-preference) {
+  .chip { animation: settle 0.9s var(--ease) 0.05s both; }
+  .heart figcaption, .play { animation: fade 0.5s var(--ease) 0.25s both; }
+}
+@keyframes settle { from { opacity: 0; transform: translateY(10px) scale(0.97); filter: blur(4px); } }
+@keyframes fade { from { opacity: 0; } }
+
+/* The taskbar at real size: 48px on the content width (the nav's and the hero text's edges), centred
+   Start and apps, the pill left of the tray. Breakpoints are container queries on its own width. */
+.tb-wrap { padding-bottom: clamp(16px, 2.5vw, 28px); }
+.taskbar { container: tb / inline-size; }
+.tb { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; height: 48px; padding: 4px; border-radius: 6px; background: var(--tb-bg); box-shadow: inset 0 0 0 1px var(--tb-edge); color: var(--tb-ink); font-family: "Segoe UI", sans-serif; }
+.tb svg { display: block; }
+.tb-apps { grid-column: 2; grid-row: 1; display: flex; flex: none; align-items: center; gap: 4px; }
+.tb-btn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 4px; }
+.tb-apps svg { width: 24px; height: 24px; }
+.tb-start stop:first-child { stop-color: var(--tb-start-1); }
+.tb-start stop:last-child { stop-color: var(--tb-start-2); }
+.tb-app .a { fill: var(--tb-a); }
+.tb-app .b { stroke: var(--tb-b); }
+.tb-run::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 6px; height: 3px; margin-left: -3px; border-radius: 2px; background: var(--tb-dash); }
+.tb-on { background: var(--tb-hi); box-shadow: inset 0 0 0 1px var(--tb-hi-edge); }
+.tb-on::after { width: 16px; margin-left: -8px; background: var(--accent); }
+.tb-tray { grid-column: 3; grid-row: 1; justify-self: end; display: flex; flex: none; align-items: center; }
+/* The pill, drawn at real size to the app's own measurements (pill.slint, in DIPs) and colours
+   (taskbar_colours.rs, night_palette.rs): Inter 12 for the labels and the reset date at 11, Unbounded
+   Bold 11 for the figures; rings 26 across with a 3 stroke and a 2 gap; a 5 by 26 level bar. A line
+   is Inter's line height rounded to device pixels: 15 px at 1x, 29 px (14.5 CSS px) at 2x. */
+/* The pill's slot is as wide as the pill gets during its short session (175 px), so nothing moves
+   while it plays; the pill sits at the slot's right, against the chevron, at its real size. */
+.tb-pill { flex: none; display: flex; justify-content: flex-end; width: 175px; margin-right: 8px; }
+/* Above the taskbar, over the pill: its figures are a sample (the first viewport says so). */
+.tb-pill { position: relative; }
+.tb-cap { position: absolute; right: 8px; bottom: calc(100% + 12px); font: 700 0.8125rem/1.2 var(--body); letter-spacing: 0.01em; color: var(--fg-soft); white-space: nowrap; pointer-events: none; }
+.pill {
+  --pl-ink:   light-dark(var(--app-l-ink), var(--app-d-ink));
+  --pl-track: light-dark(var(--app-l-track), var(--app-d-track));
+  --pl-soft:  light-dark(var(--app-l-soft), var(--app-d-soft));
+  --pl-base:  light-dark(var(--app-l-base), var(--app-d-base));
+  --pl-warn:  light-dark(var(--app-l-warn), var(--app-d-warn));
+  --pl-hot:   light-dark(var(--app-l-hot), var(--app-d-hot));
+  --pl-stale: light-dark(var(--app-l-stale), var(--app-d-stale));
+  --pl-line: 15px;
+  --pl-date: 13px;
+  display: flex; align-items: center; height: calc(var(--pl-line) * 2 + 8px); padding: 4px 8px; border-radius: 4px;
+  color: var(--pl-ink); font: 400 12px/var(--pl-line) var(--pill-label);
+  font-variant-numeric: normal; white-space: nowrap;
+}
+/* Its own layer only while it plays (main.js sets .playing): a cheap opacity change. */
+.pill.playing { will-change: opacity; }
+@media (min-resolution: 2dppx) { .pill:not(.pill-hero) { --pl-line: 14.5px; --pl-date: 13.5px; } }
+.pl-block { display: flex; flex: none; align-items: center; gap: 8px; }
+/* Nothing in a pill shrinks: with wider text spacing it grows as a picture, never overlapping. */
+.pl-block > * { flex: none; }
+.pl-copilot { margin-left: 12px; }
+.pl-text { display: grid; justify-items: end; }
+.pl-line { display: block; height: var(--pl-line); }
+.pl-line b { font: 700 11px/var(--pl-line) var(--pill-figure); }
+/* A last reading's "*" after the figure: Inter at the label size, in the label ink (pill.slint, star-m). */
+.pl-star { font: 400 12px/var(--pl-line) var(--pill-label); }
+/* The date sits at the top of its rounded line, as the app sets it. */
+.pl-date { display: block; height: var(--pl-date); font-size: 11px; line-height: normal; color: var(--pl-soft); }
+.pl-rings { width: 26px; height: 26px; overflow: visible; }
+.pl-rings circle { fill: none; stroke-width: 3; }
+.pl-track { stroke: var(--pl-track); }
+.pl-arc { stroke: var(--pl-base); stroke-linecap: round; }
+.pl-bar { position: relative; width: 5px; height: 26px; border-radius: 2.5px; background: var(--pl-track); }
+.pl-bar i { position: absolute; inset: 0; border-radius: 2.5px; background: var(--pl-base); clip-path: inset(calc((1 - var(--f, 0)) * 100%) 0 0 0); }
+/* The fills the markup starts from (no style attributes, for a style-src 'self' policy); main.js
+   then sets --f through the CSSOM as the pills play. */
+.pl-bar i[data-fill="17"] { --f: 0.17; }
+.pl-bar i[data-fill="78"] { --f: 0.78; }
+.pl-bar i[data-fill="94"] { --f: 0.94; }
+.pill [data-level="warn"] { stroke: var(--pl-warn); }
+.pill [data-level="hot"] { stroke: var(--pl-hot); }
+.pl-bar i[data-level="warn"] { background: var(--pl-warn); }
+.pl-bar i[data-level="hot"] { background: var(--pl-hot); }
+.pill [data-level="stale"] { stroke: var(--pl-stale); }
+.pl-bar i[data-level="stale"] { background: var(--pl-stale); }
+.tb-tray > * { flex: none; }
+.tb-chev { width: 24px; height: 40px; }
+.tb-chev svg, .tb-sys svg { width: 16px; height: 16px; }
+.tb-sys { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; margin-left: 4px; border-radius: 4px; }
+/* The clock: a sample time and date in the markup (no JS), which main.js replaces with the visitor's. */
+.tb-clock { display: grid; justify-items: end; height: 40px; align-content: center; padding: 0 8px; font-size: 12px; line-height: 16px; white-space: nowrap; }
+.tb-clock .short { display: none; }
+
+/* Taskbar breakpoints, on the taskbar's own width: the tray (pill slot, chevron, glyphs, clock) is
+   376 px, the apps 40 px a button with 4 px gaps, and at least 12 px stay between the pill and the
+   nearest app. Centred while that holds; then Start goes left (a Windows option); then the apps drop
+   one by one, then search, then the system glyphs; last the chevron goes and the clock takes Windows'
+   abbreviated time and date. Start, the pill and the clock always stay whole. */
+@container tb (max-width: 1047.98px) {
+  .tb { grid-template-columns: auto minmax(0, 1fr); }
+  .tb-apps { grid-column: 1; }
+  .tb-tray { grid-column: 2; }
+}
+@container tb (max-width: 659.98px) { .tb-app4 { display: none; } }
+@container tb (max-width: 615.98px) { .tb-app1 { display: none; } }
+@container tb (max-width: 571.98px) { .tb-app2 { display: none; } }
+@container tb (max-width: 527.98px) { .tb-app3 { display: none; } }
+@container tb (max-width: 483.98px) { .tb-search { display: none; } }
+@container tb (max-width: 439.98px) { .tb-sys { display: none; } }
+@container tb (max-width: 347.98px) {
+  .tb-chev { display: none; }
+  .tb-pill { margin-right: 4px; }
+  .tb-clock { padding: 0 8px 0 4px; }
+  .tb-clock .long { display: none; }
+  .tb-clock .short { display: block; }
+}
+
+/* Product names: one-colour marks in the text's own ink. Claude and Copilot are Simple Icons
+   (CC0) shapes in an inline sprite; Windows is a generic monitor, not its logo. */
+.ic { display: inline-block; flex: none; width: 1.05em; height: 1.05em; margin-right: 0.32em; vertical-align: -0.16em; }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+svg.ic:not([fill="none"]) { fill: currentColor; }
+.nm { white-space: nowrap; color: var(--fg); }
+
+/* ---------- Bands ---------- */
+.band { padding: var(--section) 0; }
+.band-a { background: var(--g-a); }
+.band-b { background: var(--g-b); }
+.head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px clamp(32px, 5vw, 72px); align-items: start; }
+.key { margin: 4px 0 0; display: grid; }
+.key div { display: grid; grid-template-columns: 3.2rem 1fr; gap: 16px; align-items: baseline; padding: 13px 0; border-top: 1px solid var(--line); }
+.key div:last-child { border-bottom: 1px solid var(--line); }
+.key dt { font-family: var(--display); font-weight: 800; font-size: var(--t-title); line-height: 1.3; color: var(--accent); }
+.key dd { margin: 0; color: var(--fg-soft); }
+.key dd .ic { color: var(--fg-strong); }
+
+.states { list-style: none; margin: clamp(48px, 6vw, 80px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 24px; }
+.states li { display: grid; gap: 4px; align-content: start; }
+.states .bar-chip { display: grid; width: 100%; min-height: 112px; margin-bottom: 16px; padding: 14px 8px; container: chip / inline-size; }
+/* Each level drawn as the hero's pill, both blocks, at one of three fixed scales: 2x (the hero's)
+   once its chip holds the widest (stale, about 180px at 1x) at 2x, 1.5x (the hero's on phones), and
+   1.35x in chips under 270px (phones under about 330px, and two-up just over 640px), so all four
+   stay on one row at every width from 320px.
+   Line heights rounded to device pixels, as the app's. */
+.pill.pill-state { zoom: 1.5; --pl-line: 14.667px; --pl-date: 13.333px; }
+/* Only when wider text spacing makes a state pill wider than its chip does the Copilot block go
+   under the rings, rather than past the chip's edge; at normal spacing it never wraps. */
+.pill.pill-state { flex-wrap: wrap; justify-content: center; row-gap: 6px; height: auto; min-height: calc(var(--pl-line) * 2 + 8px); }
+@container chip (min-width: 360px) { .pill.pill-state { zoom: 2; --pl-line: 14.5px; --pl-date: 13.5px; } }
+@container chip (max-width: 269.98px) { .pill.pill-state { zoom: 1.35; --pl-line: 14.815px; --pl-date: 13.333px; } }
+.states li > b { font-family: var(--display); font-weight: 800; font-size: var(--t-title); line-height: 1.25; letter-spacing: -0.01em; color: var(--accent); }
+.states li > span:not(.bar-chip) { color: var(--fg-soft); font-size: var(--t-label); }
+.states li > b.w-warn { color: var(--amber-ink); }
+.states li > b.w-hot { color: var(--red-ink); }
+.states li > b.w-stale { color: var(--grey-ink); }
+
+/* ---------- Click for the details ---------- */
+.details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+.g-stage { display: grid; place-items: center; gap: 20px; padding: 56px 24px 28px; background: var(--g-stage); border-radius: 20px; box-shadow: var(--stage-ring); }
+/* The render's own caption, under it on the stage, set as the hero chip's. */
+.g-stage figcaption { font-size: var(--t-caption); font-weight: 700; letter-spacing: 0.01em; line-height: 1.4; text-align: center; color: var(--fg-soft); }
+.g-stage img { border-radius: 10px; box-shadow: 0 0 0 1px var(--stage-img-edge), var(--lift); transition: opacity 0.2s var(--ease), transform 0.3s var(--ease); }
+.g-stage img.swap { opacity: 0; transform: translateY(4px); }
+.details-copy { display: grid; gap: 24px; justify-items: start; }
+.details-copy p { font-size: var(--t-lead); line-height: 1.55; max-width: 34ch; color: var(--fg-soft); }
+.details-copy p.pace { margin-top: -8px; font-size: var(--t-label); line-height: 1.55; max-width: 40ch; }
+.pace b { color: var(--fg); }
+/* A grid item, so a block: 8px above and below make it a 44px target, and the negative margins keep
+   it where the line alone would sit. */
+.manual-link { display: inline; padding-block: 8px; margin-block: -8px; font-weight: 700; font-size: var(--t-lead); color: var(--accent); }
+/* Inline, so the label wraps as text; the arrow is in a no-break span with the last word, never alone at the edge. */
+.manual-link svg { display: inline-block; vertical-align: -0.17em; margin-left: 0.45em; width: 1.05em; height: 1.05em; transition: transform 0.3s var(--ease); }
+.manual-link:hover svg { transform: translateX(3px); }
+
+/* ---------- Performance: the markup scripts/comparison.mjs writes (section.cmp: .tell, .charts of
+   figure.m, .note) ---------- */
+/* Two columns on desktop: the heading, intro and note on the left, the four measures on the right
+   at about half the width, so the bars stay a sensible length. One column under 1000px. */
+.cmp { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "tell charts" "note charts"; grid-template-rows: auto 1fr; column-gap: clamp(40px, 6vw, 96px); align-items: start; }
+.cmp .tell { grid-area: tell; }
+.cmp .lead { margin-top: 20px; color: var(--fg-soft); font-size: var(--t-lead); line-height: 1.55; max-width: 44ch; }
+/* Each measure a row under a hairline: the name over the multiplier on the left; on the right 1.1's
+   bar and 2.0's on one scale, each with its figure right after it. The pair is one grid (tag, track,
+   figure) that both rows share through subgrid, so the two tracks are the same width whatever the
+   figures' widths or the text size, and each bar is its data-w share of that track. The charts are
+   a container: where they are narrow, or the text is large (the thresholds are in rem), the name
+   goes over the bars, then each figure goes under its bar. */
+.charts { grid-area: charts; container: charts / inline-size; }
+.m { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); grid-template-areas: "cap pair" "big pair"; column-gap: clamp(20px, 2.5vw, 36px); align-items: center; padding: 22px 0; border-top: 1px solid var(--line); }
+.m:last-child { border-bottom: 1px solid var(--line); }
+.m figcaption { grid-area: cap; align-self: end; font: 700 var(--t-label)/1.35 var(--body); color: var(--fg-strong); }
+.m .big { grid-area: big; align-self: start; margin: 4px 0 0; white-space: nowrap; font: 400 1.0625rem/1.2 var(--display); color: var(--fg-soft); }
+.m .big b { margin-right: 0.12em; font: 800 clamp(1.6rem, 2.4vw, 2rem)/1.1 var(--display); letter-spacing: -0.02em; color: var(--fg-strong); }
+/* A gain under 2x (CPU, 1.2x) in the soft ink: the same size keeps the rows aligned, but it does not
+   shout as loud as 14x and 15x. scripts/comparison.mjs sets .slight from the ratio. */
+.m.slight .big b { color: var(--fg-soft); }
+/* The figure column at least the longest figure (168.9 MB), so every v1.1 bar is the same length. */
+.pair { grid-area: pair; display: grid; grid-template-columns: max-content minmax(0, 1fr) minmax(5.25rem, max-content); column-gap: 12px; row-gap: 10px; }
+.pair p { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; row-gap: 4px; margin: 0; white-space: nowrap; font: 400 0.975rem/1.2 var(--display); color: var(--fg-soft); }
+.pair span { font-weight: 600; }
+.pair i { display: block; justify-self: start; height: 10px; min-width: 6px; width: calc(100% * var(--w)); border-radius: 0 5px 5px 0; background: var(--unit-old); }
+/* Each bar's length on the shared scale (1.1's = 1), from the markup's data-w. */
+/* comparison: generated by scripts/comparison.mjs from docs/baseline.md */
+.pair i[data-w="1"] { --w: 1; }
+.pair i[data-w="0.073"] { --w: 0.073; }
+.pair i[data-w="0.85"] { --w: 0.85; }
+.pair i[data-w="0.106"] { --w: 0.106; }
+.pair i[data-w="0.069"] { --w: 0.069; }
+/* /comparison */
+.pair .new { color: var(--fg-strong); }
+.pair .new i { background: var(--unit-new); }
+.pair .new em { font-weight: 700; }
+/* The figures a column of their own, right-aligned as in a table; under the bar, at its start. */
+.pair em { font-style: normal; justify-self: end; }
+/* Scroll-in (main.js): 2.0's bar starts at 1.1's length (--from) and shrinks to its own. */
+.m-pre .pair .new i { width: calc(100% * var(--from, 1)); }
+.m-go .pair .new i { transition: width 1.3s var(--ease); }
+@media print { .charts .pair .new i { width: calc(100% * var(--w)); transition: none; } }
+.cmp .note { grid-area: note; margin-top: 28px; font-size: var(--t-caption); line-height: 1.6; color: var(--fg-soft); max-width: 52ch; }
+.cmp .note > span { margin-right: 0.4em; }
+/* An inline block 12px taller above and below than its line (a 44px target), the margins taking the
+   same back, so the note's lines keep their rhythm. */
+.cmp .note .how { display: inline-block; white-space: nowrap; padding-block: 12px; margin-block: -12px; }
+@media (max-width: 1000px) {
+  .cmp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tell" "charts" "note"; grid-template-rows: none; }
+  .charts { margin-top: clamp(32px, 4vw, 44px); }
+}
+/* Name over the bars when a row is under 36rem (phones, tablets' narrow columns, large text). */
+@container charts (max-width: 36rem) {
+  .m { grid-template-columns: minmax(0, 1fr); grid-template-areas: "cap" "big" "pair"; row-gap: 4px; }
+  .pair { margin-top: 12px; }
+}
+/* Each figure under its bar when the bars would get less than about 10rem beside it. */
+@container charts (max-width: 20rem) {
+  .pair { grid-template-columns: max-content minmax(0, 1fr); row-gap: 12px; }
+  .pair em { grid-column: 2; justify-self: start; }
+}
+
+/* ---------- What it sends ---------- */
+/* Unlike the bands before it (heading left, content right), the heading and its paragraph stack over
+   the full-width drawing. */
+.sends-head { display: grid; gap: 20px; max-width: 760px; }
+.sends .body { max-width: 52ch; color: var(--fg-soft); font-size: var(--t-lead); line-height: 1.55; }
+
+/* The requests as a drawing: Sobreiro on the left, one line out ("Every 5 minutes") that forks to
+   the two addresses and a dashed, crossed-out "Nothing else". Connectors are pseudo-elements, so the
+   boxes stay text; under 820px it restacks down one rail on the left. */
+.flow { margin-top: clamp(40px, 5vw, 64px); }
+.flow-map { --branch: 44px; --row: 14px; --edge: var(--accent); --head: 8px; --rail: 32px;
+  position: relative; display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(128px, 0.4fr) minmax(0, 1.15fr); align-items: center; }
+.node { position: relative; display: grid; gap: 4px; align-content: center; padding: 14px 16px; background: var(--g-b); border: 1px solid var(--line); border-radius: 12px; font-size: var(--t-label); line-height: 1.45; color: var(--fg-soft); }
+.node b { display: flex; align-items: center; font-family: var(--display); font-weight: 800; font-size: 1.0625rem; letter-spacing: -0.01em; line-height: 1.25; color: var(--fg-strong); }
+.node code { color: var(--accent); font-size: 0.875rem; line-height: 1.4; overflow-wrap: anywhere; }
+.node code span { display: block; color: var(--fg-soft); }
+.node-app { gap: 6px; padding: 20px 22px; background: var(--g-stage); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.node-app .where { display: inline-flex; align-items: center; font-size: var(--t-caption); font-weight: 700; letter-spacing: 0.01em; color: var(--fg-soft); }
+.node-app b { font-size: 1.5rem; letter-spacing: -0.02em; }
+.node-app b img { width: 24px; height: 24px; margin-right: 0.4em; border-radius: 6px; }
+.local-note { margin-top: 8px; padding-top: 12px; border-top: 1px dashed var(--chip-edge); font-size: var(--t-caption); line-height: 1.5; }
+.local-note code { color: var(--fg); }
+
+/* The line out of Sobreiro, its label above it */
+.stub { position: relative; align-self: stretch; }
+.stub::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--edge); }
+.stub span:not(.n) { position: absolute; left: 12px; right: 12px; bottom: calc(50% + 10px); text-align: center; font-size: var(--t-caption); font-weight: 700; line-height: 1.3; color: var(--fg-soft); }
+/* The figure in the figure face at the label's weight, not Atkinson's slashed digits. */
+.stub .n { font-weight: inherit; }
+/* The fork: a spine from the first branch to the last, a 2px branch and a head to each box */
+.out { position: relative; list-style: none; margin: 0; padding: 0 0 0 var(--branch); display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: var(--row); }
+.out::before, .out .node::after { content: ""; position: absolute; background: var(--edge); }
+.out::before { left: 0; width: 2px; top: calc((100% - 2 * var(--row)) / 6); bottom: calc((100% - 2 * var(--row)) / 6); margin-left: -1px; }
+.out .node::after { left: calc(-1 * var(--branch)); top: 50%; width: calc(var(--branch) - var(--head)); height: 2px; margin-top: -1px; }
+.out .node::before { content: ""; position: absolute; width: 0; height: 0; left: calc(-1 * var(--head) - 1px); top: 50%; margin-top: -5px; border: 5px solid transparent; border-left: var(--head) solid var(--edge); border-right: 0; }
+/* Nothing else: a dashed, crossed-out branch to a dashed box */
+.out .none { background: transparent; border-style: dashed; border-color: var(--chip-edge); }
+.out .none b { color: var(--fg-soft); }
+.out .none::after { background: none; height: 0; border-top: 2px dashed var(--fg-soft); opacity: 0.6; width: var(--branch); }
+.out .none::before { left: calc(-1 * var(--branch) / 2 - 8px); width: 16px; height: 16px; margin-top: -8px; border: 0;
+  background: linear-gradient(45deg, transparent calc(50% - 1.25px), var(--red-ink) calc(50% - 1.25px) calc(50% + 1.25px), transparent calc(50% + 1.25px)),
+              linear-gradient(-45deg, transparent calc(50% - 1.25px), var(--red-ink) calc(50% - 1.25px) calc(50% + 1.25px), transparent calc(50% + 1.25px)); }
+
+/* The one beat (main.js): each time the drawing comes into view, a dot leaves for each address and
+   comes back hollow, once (about 3 s), then stops. */
+.pk { position: absolute; left: 0; top: 0; z-index: 2; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--edge); opacity: 0; pointer-events: none; }
+.flow.beat .pk { will-change: transform, opacity; }
+.pk.back { background: var(--g-b); box-shadow: inset 0 0 0 2px var(--edge); }
+.flow:not(.live) .pk { display: none; }
+
+/* The caveat: the terms first, then what Windows may say. Stacked under 821px at the drawing's width;
+   from there it spans the drawing's full width in two columns, each at most 65ch, so the section ends
+   level instead of on a half-width card with an empty right. */
+.caveat { display: grid; gap: 12px; margin-top: clamp(28px, 3vw, 40px); color: var(--fg-soft); background: var(--g-card); border-radius: 12px; padding: 20px 22px; font-size: var(--t-label); line-height: 1.6; }
+.caveat p { max-width: 65ch; }
+@media (min-width: 821px) {
+  .caveat { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px clamp(32px, 5vw, 72px); padding: 24px 28px; }
+}
+.caveat b { color: var(--fg-strong); }
+
+/* One column under 820px: Sobreiro on top, the line down a rail on the left, the fork below; the
+   caveat keeps the drawing's width. */
+@media (max-width: 820px) {
+  .flow-map, .caveat { max-width: 560px; }
+  .flow-map { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  .stub { height: 60px; }
+  .stub::after { left: var(--rail); right: auto; top: 0; bottom: 0; width: 2px; height: auto; margin: 0 0 0 -1px; }
+  .stub span:not(.n) { left: calc(var(--rail) + 14px); right: auto; bottom: auto; top: 50%; transform: translateY(-50%); text-align: left; }
+  .out { padding-left: calc(var(--rail) + var(--branch)); }
+  .out::before { left: var(--rail); top: 0; }
+}
+
+/* ---------- The ending: download and footer in one heartwood block, in both themes ---------- */
+.foot { background: var(--g-close); color: var(--paint-dim); padding: clamp(56px, 6vw, 88px) 0; font-size: var(--t-label); }
+.foot-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; padding-bottom: clamp(36px, 4vw, 56px); border-bottom: 1px solid var(--foot-rule); }
+.foot h2 { font-size: clamp(1.625rem, 2.6vw, 2.25rem); line-height: 1.08; letter-spacing: -0.025em; font-variation-settings: "opsz" 48; color: var(--paint); max-width: 24ch; }
+.foot .note { margin-top: 12px; color: var(--paint-dim); }
+.foot-grid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px 20px; align-items: center; padding-top: clamp(36px, 4vw, 56px); }
+/* The mark on heartwood: its purple tile is close to the ground, so a paint ring sets it off. */
+.foot img { border-radius: 8px; box-shadow: 0 0 0 2px var(--paint); }
+.foot b { color: var(--paint); }
+.foot a:not(.paint-btn) { color: var(--paint); }
+.fine { text-align: right; max-width: 44ch; }
+
+/* ---------- Narrow: restack, don't shrink ---------- */
+/* Two by two at every width over 640px (four across would hold the pill only at 1.25x, small next to
+   the hero chip); one column under it. */
+@media (max-width: 640px) {
+  .states { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .hero-grid, .head { grid-template-columns: minmax(0, 1fr); }
+  .trunk { margin-top: 8px; }
+  /* The trunk is capped so the taskbar stays in the first viewport on tablets and close on phones. */
+  #trunk { width: min(100%, 380px); }
+  .foot-grid { grid-template-columns: auto minmax(0, 1fr); }
+  .fine { grid-column: 1 / -1; text-align: left; }
+}
+@media (max-width: 760px) {
+  .details { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .details-copy { order: -1; }
+  .details .g-stage { height: auto; min-height: 0; padding: 32px 16px 20px; gap: 16px; }
+}
+@media (max-width: 640px) {
+  .top { gap: 12px 0; padding-top: 14px; padding-bottom: 14px; }
+  .top ul a { padding: 8px 8px; }
+  .theme { margin-left: 4px; }
+  /* Phones: tighter hero spacing and the trunk as a band, a slice through its middle faded at the top
+     and bottom, so the rings stay round and full width while the taskbar reaches the first screen. */
+  .hero-grid { gap: 12px; padding-top: 8px; padding-bottom: 30px; }
+  .lede { margin-top: 12px; }
+  .hero .paint-btn { margin-top: 20px; }
+  .req { margin-top: 10px; }
+  .req.warn { margin-top: 4px; }
+  .trunk { margin-top: 0; height: 160px; }
+  /* The band puts the hero chip right above the taskbar, and its caption already says "sample
+     figures": the taskbar's caption goes (the taskbar's own name still says it). */
+  .tb-cap { display: none; }
+  .trunk::before { width: 100%; height: 100%; aspect-ratio: auto; }
+  #trunk { position: absolute; left: 50%; top: 50%; width: min(100%, 340px); transform: translate(-50%, -50%);
+    -webkit-mask-image: linear-gradient(transparent 22%, var(--inkwood) 33%, var(--inkwood) 67%, transparent 78%);
+            mask-image: linear-gradient(transparent 22%, var(--inkwood) 33%, var(--inkwood) 67%, transparent 78%); }
+  .heart { row-gap: 10px; }
+  .heart figcaption { padding: 4px 10px; }
+  .chip { padding: 14px 16px 14px 10px; border-radius: 14px; }
+  .chip-slot { --z: 1.5; }
+  .pill.pill-hero { --pl-line: 14.667px; --pl-date: 13.333px; }
+  .states { gap: 28px 14px; }
+  .states .bar-chip { min-height: 80px; padding: 10px 12px; }
+  .foot-cta { flex-direction: column; align-items: flex-start; }
+}
+
+/* Under 380px the hero caption is just "Sample figures", on one line beside the button (the pill's
+   own name says it is enlarged). */
+@media (max-width: 379px) {
+  .cap-long { display: none; }
+  .cap-short { display: inline; }
+}
+
+/* The narrowest phones: the name stays beside the mark and the gaps close up, so the GitHub link and
+   the switch keep their 44px. */
+@media (max-width: 420px) {
+  .brand { gap: 8px; }
+  .top ul { gap: 0; }
+  .top ul a { padding: 10px 6px; }
+  .theme { margin-left: 2px; }
+}
+
+/* Reduced motion: what moves stays still. The rings, the pills, the bars and the request dots are
+   still in main.js; here the hovers that shift, the render swap and link underlines. */
+@media (prefers-reduced-motion: reduce) {
+  a, .paint-btn, .manual-link svg, .g-stage img, .top ul a, .theme { transition: none; }
+  .paint-btn:hover, .paint-btn:active, .manual-link:hover svg, .g-stage img.swap { transform: none; }
+}
+
+/* ---------- Print: the light page whatever the theme, on as few sheets as it reads well on ---------- */
+@media print {
+  @page { margin: 14mm 14mm 16mm; }
+  :root, :root[data-theme] { color-scheme: light; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html, body { background: none; }
+  body { font-size: 11pt; }
+  /* Screen-only chrome: the skip link, the nav's links and switch, the trunk, the request dots. */
+  .skip, .top ul, .theme, .play, #trunk, .trunk::before, .pk { display: none !important; }
+  .wrap { max-width: none; padding: 0; }
+  .top { padding: 0 0 12px; }
+  .hero { min-height: 0; overflow: visible; background: none; }
+  /* The copy and the hero chip side by side, the chip at its phone scale (1.5x), so the page fits
+     4 sheets of A4 or Letter. */
+  .hero-grid { grid-template-columns: minmax(0, 1fr) auto; gap: 24px; padding: 8px 0 20px; }
+  .hero h1 { font-size: 24pt; }
+  .lede { margin-top: 14px; font-size: 12pt; }
+  .req { font-size: 10pt; }
+  .chip { padding: 14px 16px 14px 10px; border-radius: 14px; }
+  .chip-slot { --z: 1.5; }
+  .pill.pill-hero { --pl-line: 14.667px; --pl-date: 13.333px; }
+  .heart { row-gap: 10px; }
+  .m { padding: 12px 0; }
+  .trunk { height: auto; margin: 0; padding: 4px 0; }
+  .heart { position: static; }
+  .chip { filter: none; box-shadow: none; }
+  .tb-wrap { padding-bottom: 0; }
+  .band { padding: 26px 0 0; background: none; }
+  h2 { font-size: 21pt; break-after: avoid; }
+  .states { margin-top: 24px; gap: 20px 16px; }
+  .flow { margin-top: 16px; }
+  /* The drawing and the caveat a little tighter, so the requests, the caveat and the ending share one sheet. */
+  .flow-map { --row: 8px; }
+  .flow-map .node { padding: 10px 14px; }
+  .stub { height: 44px; }
+  .caveat, .flow-map { max-width: none; }
+  .caveat { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; font-size: 10pt; }
+  .g-stage { padding: 20px; }
+  .cmp .note { margin-top: 16px; }
+  /* The dark chips, the taskbar and the bars are pictures: their fills print as on screen. */
+  .chip, .bar-chip, .tb, .pair i, .pl-bar, .flow-map { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* The four states at the hero chip's phone scale, and the details beside their render. */
+  .states .bar-chip { min-height: 0; margin-bottom: 10px; padding: 12px 8px; }
+  .pill.pill-state { zoom: 1.5; --pl-line: 14.667px; --pl-date: 13.333px; }
+  .details { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+  .details-copy { order: 0; gap: 16px; }
+  .details-copy p { font-size: 11pt; }
+  .details-copy p.pace { margin-top: 0; font-size: 10pt; }
+  .g-stage { gap: 10px; }
+  /* The details render is the light one on the light printed page (main.js also swaps it on beforeprint). */
+  .g-stage img { content: url("assets/img/flyout-both-light-purple-2x.png"); box-shadow: 0 0 0 1px var(--stage-img-edge); }
+  /* Filled buttons and the heartwood ending in ink, so nothing depends on a printed background. */
+  .paint-btn, .foot .paint-btn { color: var(--fg-strong); background: none; box-shadow: none; border: 1.5px solid currentColor; transform: none; }
+  .hero .paint-btn { margin-top: 20px; }
+  /* The ending's button repeats the release link just above it: on paper, the link is enough. */
+  .foot .paint-btn { display: none; }
+  .foot { padding: 20px 0 0; margin-top: 20px; border-top: 1px solid var(--line); background: none; color: var(--fg-soft); }
+  .foot h2, .foot b, .foot a:not(.paint-btn) { color: var(--fg-strong); }
+  .foot .note { color: var(--fg-soft); }
+  .foot-cta { gap: 14px 32px; padding-bottom: 16px; border-bottom-color: var(--line); }
+  .foot-grid { gap: 8px 16px; padding-top: 14px; }
+  /* The footer lines: the mark and the name's line, then the fine print on a row of its own, so
+     its link addresses never squeeze it into a column. */
+  .foot-grid { grid-template-columns: auto minmax(0, 1fr); }
+  .fine { grid-column: 1 / -1; text-align: left; max-width: none; }
+  /* The caveat without its tint on paper: a hairline above and room under it, so no text meets an edge. */
+  .caveat { margin-top: 20px; padding: 14px 0 0; background: none; border-radius: 0; border-top: 1px solid var(--line); }
+  .foot img { box-shadow: none; }
+  /* Where each link goes, after it. */
+  .paint-btn::after, .manual-link::after, .cmp .how::after, .foot .note a::after, .fine a::after {
+    content: " (" attr(href) ")"; font: 400 9pt/1.3 var(--body); letter-spacing: 0; color: var(--fg-soft); white-space: normal; overflow-wrap: anywhere; }
+  /* The button's address on its own line under the label, inside the outline. */
+  .paint-btn { flex-wrap: wrap; row-gap: 4px; }
+  .paint-btn::after { flex-basis: 100%; }
+  .cmp .how::after { display: block; }
+  .cmp .note .how { padding-block: 0; margin-block: 0; }
+  .req.warn a::after { content: " (https://sobreiro.ricardosilveira.dev/manual/#warns)"; font-weight: 400; color: var(--fg-soft); overflow-wrap: anywhere; }
+  .node-app { box-shadow: none; border-width: 2px; }
+  .manual-link svg { display: none; }
+  .manual-link { display: block; }
+  .manual-link::after { display: block; }
+  .foot h2 { font-size: 17pt; }
+  /* The manual's link is relative on screen; on paper, its full address. */
+  .manual-link::after, .fine a[href="manual/"]::after { content: " (https://sobreiro.ricardosilveira.dev/manual/)"; }
+  /* Keep each heading with what it introduces, and each picture or row whole. */
+  .flow, .head, .sends-head, .cmp .tell, .cmp .note, .states li, .m, .details, .flow-map, .node, .caveat, .foot-cta, .foot-grid, .heart, .taskbar { break-inside: avoid; }
+}
+/* Landscape sheets are short and wide: the states four across at 1.25x and the key rows tighter, so
+   the hero and the whole states band share the first sheet; the details render a little smaller. */
+@media print and (orientation: landscape) {
+  .hero-grid { padding-bottom: 12px; }
+  .hero h1 { font-size: 21pt; }
+  .lede, .req { max-width: 60ch; }
+  .band-a:first-child { padding-top: 16px; }
+  .key div { padding: 6px 0; }
+  .states { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 16px; gap: 16px 12px; }
+  .states .bar-chip { padding: 10px 6px; margin-bottom: 8px; }
+  .pill.pill-state { zoom: 1.25; --pl-line: 15.2px; --pl-date: 13.6px; flex-wrap: nowrap; }
+  /* Letter's sheet is narrower: there the not-updating pill (the widest) would pass its chip at 1.25x. */
+  @container chip (max-width: 224.98px) { .pill.pill-state { zoom: 1.15; --pl-line: 14.783px; --pl-date: 13.043px; } }
+  .g-stage { padding: 14px; }
+  .g-stage img { width: 196px; }
+  .perf { padding-top: 14px; }
+  /* Two columns here, on Letter's narrower sheet too (under the screen's 1000px switch): kept whole,
+     so the note never splits from the measures beside it. */
+  .cmp { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "tell charts" "note charts"; grid-template-rows: auto 1fr; break-inside: avoid; }
+  .charts { margin-top: 0; }
+}
