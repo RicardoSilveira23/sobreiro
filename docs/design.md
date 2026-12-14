@@ -1,302 +1,315 @@
-# Sobreiro's page (design)
+# Sobreiro's site (design)
 
-The design of Sobreiro's site: the landing page, `site/index.html`, and the manual beside it.
+The standing rules of the look of `site/`: the landing page (`site/index.html`) and the manual
+(`site/manual/index.html`). Each rule can be checked against the files. A colour, size or motion
+that is not written here is not used.
 
-Every colour and motion the page uses is written here, and every size that shapes it. A colour
-that is not here is not used.
+Files: `site/styles.css` (every token, face and shared component), `site/manual.css` (what the
+manual adds), `site/main.js` (the page's motion), `site/manual.js` (the manual's contents bar),
+`site/theme.js` (the theme switch, loaded in the head), `site/assets/fonts`, `site/assets/img`.
 
-## Why
+## Purpose
 
-The page is for someone who heard of Sobreiro and wants to know three things before installing
-a small tool from a stranger:
+A reader who heard of Sobreiro asks three things before installing it: what it is, what it does
+with their sign-in, how to get it. The first screen shows the pill on a taskbar and offers the
+download. The requests drawing shows the two addresses asked. The look comes from the tool: it
+asks two addresses for numbers and draws them as rings, like a cork oak trunk in section.
 
-| They ask | The page answers with |
-|---|---|
-| What is it? | One sentence, and the pill as it looks on a taskbar |
-| What does it do with my sign-in? | A diagram of the two requests, and "What it sends" |
-| How do I get it? | Download, and three steps |
+- The product leads. If the app can draw it, the page shows the app's own picture. The one
+  reproduction is the drawn pill (below), because it moves.
+- No neon accents, no cream grounds, no hard offset shadows, no floating screenshots without a
+  taskbar or stage ground.
 
-Readers are developers on Windows 11 who use Claude Code or GitHub Copilot.
+## Themes and tokens
 
-The look comes from what the tool does: it asks two addresses for numbers and draws them as
-rings.
+- Two themes from one stylesheet. Every colour that changes with the theme is one token in
+  `:root` written `light-dark(light, dark)`. No component picks a theme colour by other means.
+- `color-scheme` is `light dark`; `html[data-theme="light"]` or `"dark"` sets one. Form controls
+  and scrollbars follow it.
+- With nothing stored the page follows the system, live. `theme.js` sets `data-theme` before the
+  first paint and keeps `theme-color` in step.
+- Light: paper and mist grounds, rings as fine heartwood lines. Dark: heartwood at night, rings as
+  faint glowing lilac lines over a pool of heartwood light.
+- A colour that carries a state always has a word (or `*`) beside it.
 
-## Goals
+### Grounds (light / dark)
 
-- The first screen says what it is, shows it, and offers the download, at phone and desktop
-  width.
-- The diagram shows the real path: which addresses are asked, how often, and where the answer
-  goes.
-- The rings are the thing people like, so they are seen working: growing, and changing colour
-  at the real thresholds.
-- Everything is readable with no script. Every control is at least 44 px tall.
-
-## It fails if
-
-- A reader cannot tell, without scrolling far, what leaves their PC.
-- The purple is so strong that the pill and the Download button stop standing out.
-- There are tall empty bands between parts, or the page stretches to fill the window.
-- The pill on the page shows a colour, threshold or figure style the app does not have.
-- Anything shifts while the figures change.
-- It needs script, or motion, to make sense.
-
-## The page
-
-One page, light only. Content is at most 1152 px wide with 16 px at each side.
-
-### Phone (393 px): one column, in this order
-
-| # | Part | Holds |
+| Token | Value | Used for |
 |---|---|---|
-| 1 | Header | The mark (32 px) and the name. Nothing else. |
-| 2 | Words | Headline, Download and Manual, the meta line, "Run it" with its three steps |
-| 3 | Diagram | The pill with its key and colour scale, Sobreiro.exe, the two addresses |
-| 4 | What it sends | Three lines, each with its dot |
-| 5 | Before you install | One short paragraph |
-| 6 | Why 2.0 moved to Rust | The mark and the heading, two sentences, a row per figure, a download per release |
-| 7 | Footer | Two links, the name line and the disclaimer |
+| `--g-hero`, `--g-b` | #fcfbff / #0e081d | Hero, details |
+| `--g-a`, `--g-stage` | #f4f2fb / #140b2a | States, sends, details stage |
+| `--g-card` | #ece8f8 / #1c1239 | Caveat, notes |
+| `--g-close` | #5434da / #24135f | The ending: download and footer |
 
-24 px between parts.
+The ending is one heartwood block in both themes. Its button is paint (`--foot-btn-*`), its
+hairline is `--foot-rule`, its text is `--paint` and `--paint-dim`.
 
-### Desktop (1000 px and wider): two columns
+### Ink and lines (light / dark)
 
-```
-Header ............................................
-Words                    |  Diagram
-Before you install       |  What it sends
-Why 2.0 moved to Rust, across both columns .........
-Footer ............................................
-```
-
-- The right column is 490 px. The left takes the rest. 56 px between columns, 32 px between
-  rows.
-- "Run it" sits at the foot of the words, so the last step ends level with the diagram's bottom.
-- Each note sits under the thing it explains, below a 2 px violet rule. The two rules are on
-  one line.
-- The page is as tall as its content. It never stretches to the window.
-
-### The diagram, top to bottom
-
-| Part | Holds |
-|---|---|
-| Pill | `5h 15%` over `7d 45%`, the two rings, `AI 17%` over `1 Dec`, the level bar |
-| Key | **5h** Session, the outer ring · **7d** Week, the inner ring · **AI** Copilot's monthly credits |
-| Colour scale | Purple to 70%, amber to 90%, red after, labelled 70% and 90%. A "5h" marker stands at the session figure. |
-| Wire | |
-| Sobreiro.exe | The mark, the file name, "asks every 5 minutes" |
-| Two wires, side by side | |
-| Two address boxes, side by side | **Claude Code usage** `api.anthropic.com` `/api/oauth/usage` and **Copilot AI credits** `api.github.com` `/copilot_internal/user` |
-
-The pill is drawn live on the page, not a capture; it is the one picture the app does not render.
-Every other picture is rendered by the app itself.
-
-The scale is hidden from screen readers. They get one line instead: "A ring is purple below
-70%, amber from 70% and red from 90%."
-
-### Why 2.0 moved to Rust
-
-Why the new release exists, and what it buys, so the download is chosen on numbers.
-`scripts/comparison.mjs` writes the section from the Releases table in `docs/baseline.md`, and a
-test fails when the page and the table differ: no figure is typed on the page.
-
-| Part | Holds |
-|---|---|
-| Heading | The section's one heading, led by the mark (32 px): "Why 2.0 moved to Rust", or "moves" until 2.0.0 has a row |
-| Words | Two sentences: what 1.1 cut (idle CPU, its figures from the table) and that most of its memory still went to WPF; then that of three other shells measured, the Rust one rested lowest and ships as one small file |
-| Rows | Private memory, CPU per idle hour, start to the pill, `Sobreiro.exe`. Each: the name and the multiple with its word on the left (128 px), 1.1's and 2.0's bars on the right with their figures at the tips. 1 px Line rules between rows. |
-| Caption | "Bars start at zero; shorter is better." and "How it is measured", under the rows |
-| Downloads | A Manual-shaped button per release with a GitHub Release, newest first, each at its own width, under the words |
-
-- The multiple is the headline and the bars are its proof: linear, from zero, each a share of
-  the larger figure, so a 14× gap shows as a sliver beside a full bar. 1.1's bar is Soft, 2.0's
-  Violet. The figures and multiples never move: they always say what is true.
-- From 1000 px the words and downloads take the left column and the rows the page's 490 px
-  right column, 56 px apart, under one rule. Narrower, one column: words, rows, caption,
-  downloads.
-- Until 2.0.0 has a row there are no rows or caption: the heading, the words, the link and the
-  1.1 button sit in the left column, as the notes do.
-- A row is measured from the file attached to the release, so a row means a download. 1.0 was
-  released before this repository was public and has no button.
-
-| Thing | Size |
-|---|---|
-| Multiple | Sora 600, 2.2% of the window's width from 22 px to 28 px, always under the headline; its word 14.5 px Soft |
-| Row name | Inter 600, 14.5 px |
-| Bars | 8 px tall, square at zero, 2 px corners at the tip; release label Sora 600 13 px |
-| Figures | 13 px, tabular, 8 px after the bar; 2.0's Inter 600 Ink, 1.1's Soft |
-| Caption | 13 px Soft |
-
-### The words
-
-| Where | Text |
-|---|---|
-| Headline | Your GitHub Copilot and Claude Code usage, always in view on your taskbar. |
-| Buttons | **Download** (the latest release on GitHub) and **Manual** (the manual page) |
-| Meta line | Free, for Windows 11. Needs GitHub Copilot with AI credits, or Claude Code on Pro, Max or Ultra. |
-| Run it | 1 Download Sobreiro.exe, one file. 2 Open it. Then, beside the mark: The pill appears beside the clock. |
-| What it sends | Two requests, with a sign-in already on this PC. The numbers come back and go to the taskbar. Nothing else leaves: no telemetry, no update checks, no token stored, logged or renewed. |
-| Why 2.0 moved to Rust | Generated from `docs/baseline.md`: what 1.1 cut and what it left, why Rust, then 2.0 against 1.1. Buttons: Download 2.0, Download 1.1. |
-| Before you install | Both addresses are undocumented and can change, and Anthropic's terms don't allow third-party apps to use Claude sign-ins. Windows may warn about an unknown publisher until the app is signed. |
-| Footer | Open an issue. By Ricardo Silveira. Sobreiro is the Portuguese name of the cork oak, whose trunk in section is the tray's two rings. Not affiliated with or endorsed by Anthropic or GitHub. |
-
-## The look
-
-### Colours: the whole list
-
-The page:
-
-| Name | Value | Used for |
+| Token | Value | Role |
 |---|---|---|
-| Ground | `#ebe6ff` | The page, a light lavender |
-| Ink | `#1d1447` | Text, the answer dot, the scale's marker |
-| Soft | `#4d457c` | Smaller text: meta line, notes, key, addresses, footer; 1.1's bars in the comparison |
-| Violet | `#6f4df6` | 2.0's bars in the comparison, Download's fill, Manual's border, the two rules, the step circles, the request dot, the pulse |
-| Violet text | `#5a3dd1` | Manual's label, step numbers, footer links |
-| On violet | `#ffffff` | Download's label and GitHub's mark |
-| Line | `#b9adf5` | Wires, box borders, the line joining the steps, the comparison's row rules |
-| Box | `#f6f3ff` | The fill of the diagram's boxes |
-| Rust | `#b7410e` | The fill that rises in the comparison's mark, and nothing else |
+| `--fg-strong` | #1d1043 / #fbf7ef | Headings |
+| `--fg` | #241a3d / #d9d1f2 | Body |
+| `--fg-soft` | #5a5070 / #b9b0d9 | Secondary text |
+| `--accent`, `--focus` | #5434da / #b9a3ff | Key words, endpoints, links, focus ring |
+| `--amber-ink` | #9a5a00 / #f2b65c | Warning words |
+| `--red-ink` | #b42318 / #ff8f80 | Error words |
+| `--grey-ink` | #6b6258 / #bab2a8 | Stale or unknown words |
+| `--line` | #dcd6ee / lilac at 18% | Hairline rules |
+| `--stage-edge` | #e2ddf1 / lilac at 10% | The details stage's inner ring |
+| `--chip-edge` | #d3cbec / lilac at 40% | Dashed and chip edges |
+| `--hover-tint` | heartwood / lilac at 8-10% | Hover on nav links and the switch |
 
-Violet is an accent. It never fills an area larger than the Download button.
+Selection, scrollbar and caret use `--select-bg`, `--select-fg`, `--scroll`, `--accent`.
 
-The pill, as the app draws it on a dark taskbar. Purple, amber and red are the dark values in
-`core/src/colours/night_palette.rs`:
+### The trunk
 
-| Name | Value | Used for |
+`--ring`, `--ring-dark`, `--ring-bark`, `--ring-wood`, `--ring-glow`, `--pool-1`, `--pool-2`: by
+day heartwood lines at 26-40% with no glow and no pool; at night lilac lines, a glow and a
+heartwood pool under the hero chip. `--cap-bg` and `--cap-fg` ground the caption over the rings.
+
+### Product colours
+
+These reproduce the app and Windows. They are not brand colours.
+
+- Hero taskbar, `--tb-*`: ground #eef0f4 / #1c1c1c, edge black / white at 9%, glyphs #1b1b1b /
+  #ffffff, generic app shapes `--tb-a` and `--tb-b`, running dashes `--tb-dash`. The Start glyph
+  keeps Windows' blue (`--tb-start-1`, `--tb-start-2`) inside the taskbar only.
+- The drawn pill's palette, `--app-l-*` on the light taskbar and `--app-d-*` on the dark one, from
+  the app's `taskbar_colours.rs` and `night_palette.rs`: ink #1a1a1a / #ffffff; track and soft
+  ink are the ink at 15% and 64% / 60%; stale is the ink at 50%; purple #5a3dd1 / #a594ff, amber
+  #a35f00 / #ffb020, red #c4262e / #ff6b6b. They follow the taskbar's theme, never a mix.
+- Thresholds: purple below 70%, amber from 70%, red from 90%, grey with `*` when stale, always
+  with a word.
+- Performance bars: `--unit-old` (#9c8cdc / #6a58a8) for 1.1, `--unit-new` (heartwood / paint)
+  for 2.0. Each bar's version is written beside it; figures are text.
+
+## Type
+
+- **Faces.** Bricolage Grotesque (display, 800; figures at 400-800) for headings, the button,
+  brand, multipliers and every number. Atkinson Hyperlegible Next (400-700) for text. Consolas
+  (system mono, no web mono) for endpoints and `rate_limits` on the landing page, and code in the
+  manual. Segoe UI only in the drawn taskbar's clock. Inter 400 and Unbounded 700 only inside the
+  drawn pill, as the app draws it.
+- **Numbers** are never set in Atkinson (its slashed zero). Use the display face: the `.n` span
+  (1.04em, line-height 0) in running text, and the figure styles in meters and bars. Product names
+  (Windows 11, 5-hour) stay in the text face.
+- **Loading.** Every face is self-hosted in `site/assets/fonts` with its OFL text
+  (`OFL-<Face>.txt` beside it), `font-display: swap`. The files are cut: Bricolage (optical size,
+  weight) and Atkinson (weight) to basic latin and the page's punctuation; Inter and Unbounded to
+  what a pill draws (digits, %, *, the dash, "5h 7d AI", Jan-Dec). A character added to the copy
+  outside those sets falls back, so cut the face again. Preload Bricolage and Atkinson only; the
+  pill faces are not preloaded (their slots are fixed, nothing shifts).
+- **Ramp**, tokens `--t-*` plus fluid headings:
+
+| Step | Size | Used for |
 |---|---|---|
-| Taskbar | `#1c1c1c` | The pill's ground |
-| Pill text | `#ffffff` | Labels and figures |
-| Dim | `#9a9a9a` | The reset date |
-| Track | white at 20% (rings), 22% (bar) | The empty part of a ring or the bar |
-| Purple | `#a594ff` | A ring or the bar below 70% |
-| Amber | `#ffb020` | From 70% |
-| Red | `#ff6b6b` | From 90% |
+| Display | clamp(2.5rem, 2.25rem + 1.5vw, 3.75rem), 800, -0.025em | Hero h1, manual h1 |
+| Headline | clamp(2rem, 3.6vw, 3rem), 800, -0.03em | Every landing h2 |
+| Manual section / topic | clamp(1.75rem, 2.8vw, 2.375rem) / 1.375rem, 800 | Manual h2 / h3 |
+| Closing | clamp(1.625rem, 2.6vw, 2.25rem), 800 | The ending's heading |
+| Figure | clamp(1.6rem, 2.4vw, 2rem), 800 | The four multipliers |
+| Title `--t-title` | 1.25rem, 800 | Brand, key terms, state names |
+| Lead `--t-lead` | 1.1875rem | Hero lede, button, section paragraphs |
+| Body | 1.0625rem, line 1.6 | Text |
+| Label `--t-label` | 0.9375rem | Nav, notes, footer |
+| Caption `--t-caption` | 0.875rem, 700 | Captions, source notes |
 
-The three status colours appear only in the pill and on the colour scale.
+- Body text lines hold to 65ch or less; manual prose to 52ch (`--measure`).
 
-### Type
+## Layout and spacing
 
-All four faces are openly licensed, served from the site, Latin range only.
+- Container `.wrap`: 1200px, gutter `--gutter` clamp(16px, 5vw, 64px). Sections pad `--section`
+  clamp(72px, 8vw, 120px). Bands alternate paper and mist; no tall empty bands.
+- Section order: hero, what you see (`.states`), the details, what it sends (`.sends`), the ending
+  (`.foot`). The measured figures live in the manual (How light it is); the hero says light and
+  Rust in its lede, once.
+- Hero: open on the page (no frame), copy beside the trunk (7/5 columns), ending on the drawn
+  taskbar at the content width. The taskbar is in the first viewport at 1440x900, 2000x1000,
+  1024x768, 768x1024 and 375x812. At 640px and under the trunk becomes a 160px band.
+- `.states`: two by two above 640px, one column below; each `.bar-chip` holds its pill at a fixed
+  zoom (2x, 1.5x or 1.35x by container width). Never four across.
+- Performance (the manual's How light it is): one column in the reading column. `.charts` is a size container with
+  breakpoints in rem, so they follow the reader's text size.
+- Radii: 4px drawn pill ground, 6px taskbar, 8px links and brand mark, 12px chips and cards, 16px
+  hero chip, 20px details stage, 999px round targets. The filled button alone has uneven corners.
+- Elevation: flat grounds; one `--lift` shadow (a contact shadow under a long soft one) for the
+  hero chip and the details picture; the button's shadow follows its colour.
+- Layouts restack at 900px (heads), 820px (requests drawing), 760px (details), 640px (states,
+  hero), 420px (brand word hidden, the mark keeps its label).
 
-| Face | Where |
-|---|---|
-| Sora | The name (700, 20 px), the headline (600), section headings (600, 16 px), key labels (600, 17 px), step numbers (600, 14 px), the scale's marker (600, 12 px), the comparison's multiples (600) and release labels (600, 13 px) |
-| Inter | Everything else: body text 16 px on a 1.45 line, button labels (600, 17 px), the pill's labels (400) |
-| Unbounded | The pill's figures only (700). It is the app's figure face. |
-| JetBrains Mono | `Sobreiro.exe` (600, 15 px) and the addresses (400, 11 px) |
+## Components
 
-### Sizes that matter
+- **Filled button** `.paint-btn`: "Download Sobreiro.exe" links the release file; heartwood with
+  white text by day, paint with night text at night, paint on the ending. Hover lifts 2px. The
+  hero holds only the headline, one line (lightweight, Windows 11, Rust), the button and its small line
+  ("Free and open source, about 12 MB"): the pill is the focus. The plans sit in the key (each row names its own)
+  and in the ending's note beside the second button; the caveat covers the Windows warning.
+- **Nav**: brand, Manual link, GitHub mark (`.gh`, named "Sobreiro on GitHub"), theme switch. No
+  star count (nothing is fetched).
+- **Theme switch** `.theme`: one 44px round button, no ring at rest, hairline on hover; moon in
+  light, sun in dark, picked by CSS from the effective theme. Name and title: "Switch to dark
+  theme" / "Switch to light theme". A click stores `sobreiro-theme` in localStorage, unless it
+  lands on the system's theme, which clears the store. Hidden without JavaScript.
+- **Bar chip** `.bar-chip`: taskbar ground in the page's theme holding a drawn pill, static.
+- **Hero chip** `.heart .chip`: the same taskbar ground, 16px corners, `--lift`; holds the drawn
+  pill at 2x (1.5x under 640px) in a slot as wide as the pill gets during its session, so the
+  rings stay still while the figures change. It matches the app's own renders at that scale within
+  a pixel.
+- **Pause / play** `.play`: one 44px round button beside the hero caption, its hairline shown at rest; swaps "Pause the
+  sample" / "Play the sample". A pause lasts the visit (sessionStorage). Hidden without
+  JavaScript, under reduced motion and in print.
+- **Hero taskbar** `.tb`: a drawn Windows 11 taskbar, 48px, 6px corners, on the content width.
+  Centred Start, search and generic app shapes (no real app logos); at the right the live pill at
+  real size, then system glyphs and a two-line clock in the visitor's local time, set by JS and
+  hidden without it. Parts drop by container query on the taskbar's own width; Start, the pill and
+  the clock always stay whole, and at least 12px stays between the pill and the nearest app.
+- **Details stage** `.g-stage`: frames the app's details picture, never text. A `<picture>` with a
+  dark `<source data-theme-source>` and the light `<img>`, 330 by 512, `loading="lazy"`.
+  `theme.js` points the source at a stored theme so only the shown theme downloads. In the
+  markup the words come first; CSS draws the picture first beside them, and under 760px after them.
+- **Performance** `div.cmp`, in the manual's `#light` part: generated (see below). Bars are 10px with 5px rounded right ends
+  on one scale; each pair shares a subgrid so bars stay comparable at any width. A multiplier
+  under 2x gets `.slight` and the soft ink.
+- **Requests drawing** `.flow-map`: Sobreiro's box (`.node`), one line labelled "Every 5 minutes",
+  and a fork to the two addresses and a dashed "Nothing else" box. `aria-hidden`; a figcaption
+  gives its text. Arrows are pseudo-elements. Restacks under 820px.
+- **Sends** `.sends-head`: the heading, one paragraph (one request each, tokens never kept) and a
+  `.manual-link` to the manual's `#data`; sign-ins, files and retries live there, not here.
+- **Caveat** `.caveat`: the card ending the sends section, on `--g-card`, 12px corners; two paragraphs, "Before you install" (which ends on how to take it off, linking the manual's `#uninstall`) and "If Windows warns".
+- **Product marks**: Claude and GitHub Copilot as one-colour shapes in an inline SVG sprite,
+  filled with `currentColor`. Never brand colours. Windows is a generic monitor outline.
+- **Mono** outside code stays on endpoints and `rate_limits`.
 
-| Thing | Size |
-|---|---|
-| Headline | 26 px on a phone, 36 px on a desktop (2.9% of the window's width between the two). Line height 1.12, at most 20 characters to a line, letter spacing -0.025 em. |
-| Buttons | 54 px tall, 12 px corners. GitHub's mark is 24 px. |
-| Other links | Name in the header and footer links: at least 44 px tall |
-| Pill text | 5% of the window's width, from 18 px to 28 px (about 20 px at 393 px) |
-| Rings | 16% of the window's width, from 56 px to 88 px (63 px at 393 px). Stroke is 5 in a 52-unit square; radii 21 and 12.5. |
-| Level bar | 0.45 em wide, 2.4 em tall, 5 px corners |
-| Pill | 8 px corners. 24 px above and below on a phone, 20 px on a desktop. Each figure keeps a width of 2.9 em, so nothing shifts as it changes. |
-| Colour scale | 8 px tall, three parts in the ratio 70 : 20 : 10 with 2 px between |
-| Diagram boxes | 1.5 px border, 8 px corners |
-| Wires | 2 px wide; 36 px long on a phone, 28 px on a desktop. The dot is 10 px. |
-| Steps | 30 px circles with a 1.5 px violet border, joined by a 2 px line. The third is the mark at 30 px. |
-| Notes | 14.5 px text, at most 62 characters to a line, under a 2 px rule with 14 px between |
-| Meta line | 14 px, at most 44 characters to a line |
-| Keyboard focus | A 2 px outline in the text's colour, 3 px away. On the Download button it is Ink, since white would not show on the ground. |
+## The drawn pill
+
+HTML and an inline SVG at the app's DIPs (`pill.slint`), selected by `[data-pill]`, classes
+`.pill`, `.pill-hero`, `.pill-state`.
+
+- Padding 4 by 8; Claude's text column right-aligned; 8 to the rings (26 across, stroke 3, gap 2,
+  arcs from 12 o'clock with round caps); 12 to Copilot's column (AI line, reset date under it); 8
+  to the 5 by 26 level bar. Inter 12px labels (11px date), Unbounded 700 11px figures, 15px lines
+  (14.5px at 2x and above, as the app rounds them).
+- The reset date is the 1st of next month as the app writes it (`%-d %b`, English short month:
+  "1 Jan", never "Sept"). Without JS the pill shows the app's dash for an unknown reset and the
+  labels name no date.
+- A last reading's `*` is its own span after the figure, in Inter at the label size.
+- Each pill has a static `aria-label` with its fresh figures.
+- It is checked side by side against the app's render at 1x, 1.5x and 2x.
+- Session: session and week count up from 15% and 45%, crossing 70% (amber) and 90% (red); AI
+  goes from 17% to 31%; a hold, then a calm dip of opacity back to the fresh figures.
+- Hero, taskbar and states pills play from one clock, twice (1.2s after load, then 20s after the
+  first ends), only while the hero is on screen and the tab is visible, then rest on the fresh
+  figures.
 
 ## Motion
 
-The diagram plays one loop of 5 seconds. It stands for the app's real 5 minutes. Nothing else
-on the page moves on its own: no entrances, nothing on hover. The comparison's 2.0 bars and
-mark play once, the first time its charts come into view, and then stand still; its figures
-never move.
+- On load the hero chip settles while the rings appear from the heart outward.
+- The pills' session (above), paused by the pause button. The requests drawing plays one beat of
+  about 3 s each time it enters view: a dot goes to each address and returns hollow, once.. Nothing else moves except hover states and the details swap.
+- No animation that starts on its own lasts over 5 s without a way to stop it.
+- Reduced motion: each of these stops on its own element (`main.js` reads
+  `prefers-reduced-motion`, plus targeted rules). Pills and rings are still on the fresh figures,
+  bars on their final lengths, no dots, no pause button. No global kill.
+- The bars' final length is the page's own state; the start state is set from JS just before they
+  come in, never in print or without IntersectionObserver.
+- Pills are their own layer (`will-change`) only while they play.
 
-| Motion | Trigger | Length | Tells the reader |
-|---|---|---|---|
-| Request dots | The loop starts | 1 s, from 0.2 s | Sobreiro asks both addresses, at the same moment. Violet dots go down the two wires. |
-| Answer dots | A request dot arrives | 0.3 s to turn ink, then 1.1 s back up | What comes back is a different thing from what went out, on the same path |
-| Answer dot to the pill | The answers reach Sobreiro.exe (2.7 s) | 1 s, landing at 3.9 s | The numbers go to the taskbar and nowhere else |
-| Rings and bar step | The answer dot lands | 0.9 s, slowing to a stop | Usage is what the rings draw. A change of colour takes 0.35 s, starting 0.25 s in. |
-| Figures count | The answer dot lands | 0.8 s | The same reading, as a number |
-| Marker on the scale | The answer dot lands | 0.9 s | Where the session stands against 70% and 90%, so the colour change has a reason |
-| 2.0's bars | Half the charts come into view, once | Fade in 0.4 s at 1.1's length, then shrink 0.9 s to their own | How much lighter 2.0 is than 1.1, figure by figure |
-| 2.0's mark | With the bars' shrink | Rust rises from the tile's foot in 0.9 s, and stays | This release is the Rust one; no colour between Violet and Rust is ever drawn |
-| Pulse | The answer dot lands | 0.6 s | A new reading has just arrived. A violet outline grows 12 px from the pill and fades from 55% to nothing. |
+## The details picture
 
-The rings, bar and marker share one easing, `cubic-bezier(.3, .7, .2, 1)`. Dots move at a
-steady speed.
-
-### The readings
-
-Six example readings, one per loop, 30 seconds in all. Then the session resets and it starts
-again.
-
-| Loop | 5h | 7d | AI | Outer ring |
-|---|---|---|---|---|
-| 1 | 15% | 45% | 17% | Purple |
-| 2 | 38% | 46% | 17% | Purple |
-| 3 | 61% | 48% | 18% | Purple |
-| 4 | 74% | 49% | 18% | Amber |
-| 5 | 86% | 51% | 19% | Amber |
-| 6 | 93% | 52% | 19% | Red |
-
-The inner ring and the bar stay purple throughout.
-
-### Without script, and with reduced motion
-
-| Reader | Sees |
-|---|---|
-| No script | The pill at 15%, 45% and 17%, purple, the marker at 15%. The dots still travel; the pill does not change. |
-| Reduced motion | The same pill. No dots, no pulse, nothing moving. |
-
-The page says everything in both cases: the wires, the boxes, the key and "What it sends" carry
-it without the motion.
+- The app draws it: `Sobreiro.exe --flyout-pictures <folder>` writes
+  `flyout-both-<theme>-<colour>-<scale>x.png` (theme `light` or `dark`; colour `purple` or
+  `accent`; scale `1` or `2`) into `site/assets/img`. Never hand-made, never captured from screen.
+- The flyout has one style, Bars. The site shows no other style and has no style switch.
+- The light render shows on the light page and the dark render on the dark page.
+- State shown: Session 15%, Weekly 45%, AI credits 17%, 2,550 of 15,000 credits. Every alt text
+  names the figures drawn.
+- The taskbar pictures (`taskbar-tray-and-pill.png`, `taskbar-tray-only.png`) are the app's too.
 
 ## The manual
 
-`site/manual/index.html` wears the same look: the same ground, colours, faces, header and
-footer. Its words stay as they are; they are the app's facts. Nothing on it moves.
+A second surface of the same system: the landing nav (Manual marked `aria-current="page"`),
+grounds, faces, tokens, theme switch and footer, from `styles.css` and `theme.js`, plus
+`manual.css` and `manual.js`. One centred reading column of 50rem (nav and footer keep the
+container); no bands; parts are separated by a hairline.
 
-| Part | How it looks |
-|---|---|
-| Header | The mark and the name, linking home. Nothing else. |
-| Title | "Manual", in Sora 600 at the headline's size, with its one-line lead in Soft |
-| Contents | The eight section links in a wrapping row, Violet text, each at least 44 px tall |
-| Section | Starts under a 2 px Violet rule. Heading in Sora 600, 20 px. 40 px above the rule. |
-| Row | Label, name, then text. From 1000 px: three columns of 96 px, 240 px and the rest. Narrower: label and name on one line, text under them. 1 px Line rule between rows. |
-| Label | Sora 600, 13 px, Violet text |
-| Name | Inter 600, 16 px, Ink |
-| Text | Inter 16 px on a 1.6 line, Ink, at most 62 characters wide. Lists under it: 15 px, Soft. |
-| Code | JetBrains Mono 13 px in a Box with a 1.5 px Line border and 8 px corners. It scrolls sideways inside itself. |
-| Captures | The app's own pictures, unchanged, with 8 px corners. Captions 14 px, Soft. |
-| Home link | At the foot, shaped like the Manual button |
+- **First screen**: h1, one lede, and `.toc`, an ordered grid of the parts (48px rows, number in
+  the display face in the accent; two columns, one under 520px). Each part ends with a
+  "Back to contents" link (`.to-toc`, a 44px row). The list takes focus when it is the target.
+- **Where you are** `.m-where`: a sticky bar once the contents scroll off, showing the current
+  part's h2. Off without script, on screens under 25em tall, and in print. In-page jumps clear it
+  with `scroll-padding-top`.
+- **Steps** `.steps`: a 2.25rem disc in the button's colours with the number in the display face,
+  a bold lead-size title, then its line. `.steps-sm`: a 1.75rem ringed disc in the accent.
+- **Menu names** `.ui`: bold in the heading ink, never a colour; paths join names with a right
+  angle quote (›, in the Atkinson cut).
+- **Code**: paths, files, variables, commands and JSON in the system mono on `--code-bg`, 4px
+  corners; blocks scroll sideways and take focus.
+- **Note** `.callout`: the caveat's card with a bold label word. Never a coloured side bar, never
+  a colour per kind.
+- **Topic with a picture**: text left, picture right inside the column over 900px, below it under.
+  Pictures sit on `.g-stage`, with the details' files (see above).
+- **Definition rows** `dl`: name and meaning in two columns under hairlines; stacked under 560px.
+- **Badges** follow the app's details. `.b-ok` "On track": soft-grey words (`--badge-soft`) after
+  a 6px green dot (`--badge-ok`), no fill. Beside it a forecast line `.fc`, "~28% by then" (the
+  Session row of the details picture), at regular weight, in the warning colour (`.fc-near`, and
+  the dot turns amber, `.b-ok.near`) when the forecast is 90% or more. `.b-warn` ("Runs out
+  <time>", "Likely used up"): outlined in `--badge-warn`, no fill. `.b-hot` ("Used up"): solid
+  `--badge-hot` with `--badge-fg` text. The other states: solid on the app's track colour
+  (`--badge-track`) in its ink (`--badge-ink`). The badge colours are the app's own (`night_palette.rs`), not the page's warning and error inks. Example times use one clock format. Always the word. A
+  time in a badge keeps the display face.
+- **Error codes** `.codes`: a line of letters (`.code-index`, 44px tall) linking one row group per
+  letter, each headed by the letter and what it stands for; one table, code in the display face with its level as a word under it
+  (amber Warning, red Error), what happened, what to do; rows have the code as id and highlight
+  when targeted. Under 700px on screen each row is a block. In print always the table.
+- **Anchors**: every h3 has an id from its words, so any topic can be linked. Sections and linked
+  h3s take `tabindex="-1"` so an in-page link moves focus.
+- **Parts**: Install, Connect, What it shows, Menu and options (the menu, Bar colour, Pace, Show; Bar colour shows the Session row cropped from both renders, purple beside the accent),
+  Live usage, What it reads and sends, How light it is (generated), Uninstall, Known limits, Error codes. A topic with a picture
+  holds only what describes the picture; a list that runs long beside it is a topic of its own.
 
-The captures the landing page no longer holds sit in "What it shows", each beside the row it
-explains:
+## Generated parts
 
-| Row | Capture |
-|---|---|
-| Details | Copilot's details (already there) |
-| Style | The details panel with its two switches, Shows and Style |
-| Bar colour | "Light, with Windows" and "Your Windows accent" |
-| Show | The two taskbars: the pill and the tray icon, and just the tray icon |
+Never hand-edit these; change the source and regenerate.
 
-The switches are buttons at least 44 px tall: pressed is a Violet fill with white text, not
-pressed a 1.5 px Violet border with Violet text. The panel's box is 504 px tall, the tallest
-picture, so nothing shifts when a switch is pressed. With no script the first picture shows and
-the switches stay hidden.
+- The comparison section, between `<!-- comparison: … -->` and `<!-- /comparison -->` in
+  `site/manual/index.html`, and the bar lengths between `/* comparison: … */` and `/* /comparison */` in
+  `site/styles.css`: written by `node scripts/comparison.mjs` from `docs/baseline.md`.
+- The manual's error-code table: written by `cargo test -p sobreiro-core manual_codes` from the
+  catalogue (`core/tests/all/manual_codes.rs`).
 
-## The page must not
+## The share picture
 
-- Show another company's logo. The one exception is GitHub's mark on the Download button:
-  unmodified, white, 24 px. "Claude Code" and "GitHub Copilot" are plain text.
-- Use Rust anywhere but the 2.0 mark on its line in the comparison. Violet stays the brand: the
-  mark, favicon, share picture and app icon stay violet.
-- Use violet as a ground, for the page or for a section.
-- Stretch to the window's height, or leave tall empty bands between parts.
-- Put anything in the header besides the name.
-- Set the headline above 36 px.
-- Show the pill with a colour, threshold or figure face the app does not have.
-- Use a colour outside the two lists above, or load a font from another server.
-- Move anything outside the motion table.
-- Hide content behind script or a tap.
+- Source: `scripts/og.html`, captured at 1200 by 630 CSS pixels and 100% zoom to
+  `site/assets/img/og-3.png`.
+- When the picture changes, raise the number in its name and in the `og:image` tags of both
+  pages, so apps that keep a copy fetch the new one.
+- The `og:image:alt` and `twitter:image:alt` text matches the headline and figures the picture
+  shows, and is the same on both pages.
+
+## Print
+
+The light page in either theme, no grounds, links to other hosts followed by their address.
+Landing page: 4 sheets of A4 or Letter, portrait or landscape; the hero copy beside its chip, the
+requests drawing, the caveat and the ending on the last sheet. Manual: steps as ringed discs,
+notes and code as outlines, renders at 200px, the table's head repeated. The pause button, the
+where-you-are bar and the back links are hidden.
+
+## Accessibility and delivery
+
+- **No script**: everything reads without JavaScript. Without it the theme switch and the pause button
+  are hidden, the pills and the taskbar clock show the sample date and time in the markup, and
+  the trunk shows plain rings from the markup.
+- **Targets and focus**: every control is at least 44px tall and wide (nav links, brand, switch,
+  GitHub mark, pause, back links, links inside running text padded to 44px). The focus ring is
+  3px `--focus` with 3px offset (`--paint` on the ending), on every interactive element.
+- **Contrast**: every text and state pair passes WCAG AA in both themes; the lowest is amber on
+  mist, 4.9:1. Check a new pair in both themes before it ships.
+- **Text size**: the page works at 200% text and wide text spacing with no clipped or overlapping
+  text; breakpoints that hold text use rem or container queries. Under 360px the button label
+  keeps one line or wraps without overflow.
+- **Strict CSP**: each page carries the same `Content-Security-Policy` meta tag (`default-src 'none'`, scripts, styles, images and fonts from `'self'` only; `scripts/check-site.mjs` holds the exact policy). No inline `style` attribute, no inline script, no inline event handler, nothing
+  loaded from another host (fonts, images, scripts and styles are all same-origin). Lengths that
+  look dynamic are set from `data-*` attributes in the stylesheet or from classes.
+- **Structure**: a skip link (`.skip`), one h1 per page, sections labelled by their headings,
+  `theme-color` per scheme, decorative drawings `aria-hidden` with a text equivalent.

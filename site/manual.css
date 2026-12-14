@@ -1,0 +1,269 @@
+/* The manual: a second surface of the landing page's system (styles.css loads first and holds every
+   token, face, the nav, the buttons and the footer). Only what a reference adds lives here: the
+   contents list, numbered steps, topics with a picture beside them, menu names, code, one note
+   component, the badge words and the error-code table. Paper in light, night in dark, as the hero. */
+:root {
+  /* The details' badges, as the app draws them: On track as soft words after a green dot, a
+     forecast outlined in amber, Used up solid red, the other states on the bar's track colour in
+     ink; never colour alone. */
+  --badge-ok:   #1a7f37; /* the app's colours (night_palette.rs) */
+  --badge-warn: light-dark(#a35f00, #ffb020);
+  --badge-hot:  light-dark(#c4262e, #ff6b6b);
+  --badge-track: light-dark(#e4e4e4, #262626);
+  --badge-ink:   light-dark(#0d0d0d, #f4f4f4);
+  --badge-soft: var(--fg-soft);
+  --badge-fg:   light-dark(#ffffff, #0e081d);
+  --code-bg:    light-dark(#f4f2fb, #1c1239);
+  --measure: 52ch; /* under 80 characters of Atkinson a line, most of the reading column */
+}
+
+/* One reading column, centred: 800px (in rem, so it widens with the reader's text) holds the title,
+   the contents and every section; text runs most of its width, and where a topic has a picture
+   the picture sits beside the text inside it, so no section leaves half the screen empty. The nav
+   and the footer keep the landing page's width. */
+.manual .wrap { max-width: calc(50rem + 2 * var(--gutter)); }
+
+.m-head { background: var(--g-hero); }
+.top ul a[aria-current="page"] { color: var(--fg-strong); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.35em; }
+.manual { background: var(--g-hero); color: var(--fg); padding-bottom: clamp(56px, 7vw, 104px); }
+.manual :target, .manual [tabindex="-1"] { scroll-margin-top: 16px; } /* manual.js counts it for Where you are */
+.manual [tabindex="-1"]:focus { outline: none; }
+/* Links in running text: a 44px target without moving the line. */
+.manual p a, .manual li a, .manual dd a, .manual td a { padding-block: 12px; margin-block: -12px; }
+/* Back to contents: the list shows it has focus with a ring that fades, so the eye finds where it landed. */
+.manual #contents:focus { outline: 2px solid var(--accent); outline-offset: 10px; border-radius: 6px; animation: toc-found 1.8s var(--ease) forwards; }
+@keyframes toc-found { 0%, 55% { outline-color: var(--accent); } 100% { outline-color: transparent; } }
+
+/* ---------- Where you are: a slim bar that sticks once the contents scroll away ---------- */
+/* The contents link and the current part's name, one line. manual.js shows it (no script: no bar, the
+   "Back to contents" links stay). It takes no room in the flow; hidden until the contents leave the
+   screen and after the last part, on short screens (landscape phones, large text) and on paper. */
+:root { --where-h: 0px; }
+.js:has(.m-where:not([hidden])) { --where-h: max(44px, 2.75rem); }
+/* Jumps and Tab land below the bar, never under it. */
+html { scroll-padding-top: var(--where-h); }
+.m-where { position: sticky; top: 0; z-index: 5; height: var(--where-h); margin-bottom: calc(-1 * var(--where-h)); background: var(--g-hero); box-shadow: 0 1px 0 var(--line), 0 6px 16px -12px rgb(14 8 29 / 0.35); visibility: hidden; opacity: 0; transform: translateY(-6px); transition: opacity 0.2s var(--ease), transform 0.25s var(--ease), visibility 0s 0.25s; }
+.m-where.on { visibility: visible; opacity: 1; transform: none; transition: opacity 0.2s var(--ease), transform 0.25s var(--ease), visibility 0s; }
+.m-where .wrap { display: flex; align-items: center; gap: 0.6em; height: 100%; font-size: var(--t-label); line-height: 1.2; white-space: nowrap; }
+.manual .m-where a { display: inline-flex; align-items: center; min-height: 44px; flex: none; font-weight: 700; color: var(--accent); text-decoration: none; }
+.manual .m-where a:hover { text-decoration: underline; text-underline-offset: 0.3em; }
+.m-where-sep { flex: none; color: var(--fg-soft); }
+.m-where-now { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; color: var(--fg-strong); }
+@media (max-height: 25em) { .js:has(.m-where:not([hidden])) { --where-h: 0px; } .manual .m-where { display: none; } }
+
+/* ---------- The first screen: the title, one line, the contents ---------- */
+.m-intro { padding-top: clamp(20px, 4vw, 56px); padding-bottom: clamp(8px, 2vw, 24px); }
+.m-intro h1 { font-size: clamp(2.5rem, 2.25rem + 1.5vw, 3.75rem); letter-spacing: -0.025em; font-variation-settings: "opsz" 96; color: var(--fg-strong); text-wrap: balance; }
+.m-lede { margin-top: 18px; font-size: var(--t-lead); line-height: 1.55; max-width: 52ch; color: var(--fg-soft); }
+.toc { margin-top: clamp(28px, 3.5vw, 44px); }
+.toc-h { font-size: var(--t-label); font-weight: 700; line-height: 1.4; color: var(--fg-soft); margin: 0 0 8px; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-flow: column; column-gap: clamp(24px, 4vw, 56px); counter-reset: toc; } /* ten parts: two columns of five */
+.toc li { counter-increment: toc; border-top: 1px solid var(--line); }
+.toc a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; font-weight: 700; color: var(--fg-strong); text-decoration: none; line-height: 1.3; }
+.toc a::before { content: counter(toc); flex: none; width: 1.4em; font-family: var(--display); font-weight: 800; color: var(--accent); }
+.toc a:hover { text-decoration: underline; text-decoration-color: var(--accent); }
+/* Two across on phones, one when large text leaves no room for two. */
+@media (max-width: 520px) { .toc ol { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; } }
+
+/* ---------- Sections and topics ---------- */
+.m-sec > .wrap { padding-top: clamp(40px, 5vw, 72px); }
+.m-sec > .wrap::before { content: ""; display: block; height: 1px; background: var(--line); margin-bottom: clamp(40px, 5vw, 72px); margin-top: calc(-1 * clamp(40px, 5vw, 72px)); }
+.manual h2 { font-size: clamp(1.75rem, 2.8vw, 2.375rem); line-height: 1.08; letter-spacing: -0.025em; font-variation-settings: "opsz" 48; color: var(--fg-strong); margin: 0 0 20px; }
+.manual h3 { font-family: var(--display); font-weight: 800; font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.012em; color: var(--fg-strong); margin: 0 0 10px; text-wrap: balance; }
+.manual h3.sub { margin-top: 28px; }
+.sec-lede { font-size: var(--t-lead); line-height: 1.55; color: var(--fg-soft); max-width: var(--measure); margin-bottom: 32px; }
+.topic { margin-top: clamp(32px, 4vw, 48px); }
+.topic p, .topic ul, .m-sec .steps, .callout, .topic dl { max-width: var(--measure); }
+.topic p + p, .topic p + ul, .topic ul + p, .topic dl + p, .topic p + dl, .topic .steps + p, .topic p + .steps { margin-top: 12px; }
+.topic ul { margin-bottom: 0; padding-left: 1.25em; }
+.topic ul li { margin-top: 6px; padding-left: 0.2em; text-wrap: pretty; }
+.topic ul li::marker { color: var(--accent); }
+.manual a:not(.paint-btn) { color: var(--accent); }
+.manual .toc a { color: var(--fg-strong); }
+
+/* Menu names, window labels and what the app writes: bold ink, never a colour of their own. */
+.ui { font-weight: 700; color: var(--fg-strong); }
+.ui .n, .step-t .n { font-weight: inherit; }
+/* Paths, files, variables and commands: the system mono on a mist chip, breaking anywhere. The
+   chip edge is a shadow, not padding, so a broken path never pushes past the column. */
+.manual code { font-size: 0.86em; color: var(--fg-strong); background: var(--code-bg); border-radius: 4px; padding: 0.06em 0; box-shadow: 0 0 0 0.18em var(--code-bg); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.manual pre { margin: 12px 0 0; max-width: var(--measure); padding: 14px 18px; background: var(--code-bg); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--stage-edge); overflow-x: auto; font-family: var(--mono); font-size: 0.9rem; line-height: 1.55; color: var(--fg-strong); }
+.manual pre code { background: none; box-shadow: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+.manual pre:focus-visible { outline-offset: 2px; border-radius: 12px; }
+
+/* ---------- Steps: numbered discs in the button's colours ---------- */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; counter-reset: step; }
+.steps > li { counter-increment: step; display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); column-gap: 16px; align-items: start; }
+.steps > li::before { content: counter(step); grid-row: 1 / span 9; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; background: var(--btn-bg); color: var(--btn-fg); font-family: var(--display); font-weight: 800; font-size: 1.0625rem; line-height: 1; }
+.steps > li > * { grid-column: 2; }
+.step-t { font-weight: 700; font-size: var(--t-lead); line-height: 1.35; color: var(--fg-strong); padding-top: 5px; }
+.step-t + p { margin-top: 4px; color: var(--fg); }
+.steps-sm { gap: 12px; margin-top: 12px; }
+.steps-sm > li { grid-template-columns: 1.75rem minmax(0, 1fr); column-gap: 14px; }
+.steps-sm > li::before { width: 1.75rem; height: 1.75rem; font-size: 0.9375rem; background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1.5px currentColor; }
+.steps-sm > li > p:first-child { padding-top: 1px; }
+
+/* ---------- Back to the contents: the last line of every section ---------- */
+/* Contents' list takes focus (tabindex -1), so the next Tab goes on from the list. A 44px target. */
+.to-toc { margin-top: clamp(28px, 3.5vw, 40px); }
+.manual .to-toc a { display: inline-flex; align-items: center; gap: 0.4em; min-height: 44px; font-weight: 700; font-size: var(--t-label); }
+.to-toc svg { flex: none; width: 1.1em; height: 1.1em; transition: transform 0.3s var(--ease); }
+.to-toc a:hover svg { transform: translateY(-2px); }
+
+/* ---------- The one note component ---------- */
+.callout { margin-top: 28px; padding: 16px 20px 17px; background: var(--g-card); border: 1px solid var(--line); border-radius: 12px; color: var(--fg); }
+.callout-t { display: block; margin-bottom: 4px; color: var(--fg-strong); }
+
+/* ---------- A topic with its picture beside it ---------- */
+.with-fig { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 378px); gap: 28px clamp(28px, 3.5vw, 48px); align-items: start; }
+.with-fig .topic-fig { justify-self: end; width: 100%; }
+.manual .g-stage { padding: 24px 20px 18px; gap: 14px; }
+.manual .g-stage img { width: 330px; }
+.manual figcaption { font-size: var(--t-caption); font-weight: 700; letter-spacing: 0.01em; line-height: 1.4; color: var(--fg-soft); text-align: center; }
+@media (max-width: 900px) {
+  .with-fig { grid-template-columns: minmax(0, 1fr); }
+  .with-fig .topic-fig { justify-self: start; max-width: 420px; }
+}
+
+/* The drawn pills, fresh and not updating, at 1.5x on the taskbar's ground. */
+.pills-fig { display: grid; gap: 12px; }
+.pill-pair { display: grid; gap: 6px; justify-items: center; }
+.pills-fig .bar-chip { display: grid; width: 100%; min-height: 92px; padding: 14px 8px; container: chip / inline-size; }
+.pills-fig .bar-chip + .pill-name { margin-bottom: 14px; }
+.pill-name { font-weight: 700; font-size: var(--t-label); color: var(--fg-strong); }
+.pills-fig .pill.pill-state { zoom: 1.5; --pl-line: 14.667px; --pl-date: 13.333px; }
+
+/* Show: the app's taskbar renders, on their own dark ground. */
+.strips { display: flex; flex-wrap: wrap; gap: 20px 32px; margin-top: 18px; }
+.strips figure { display: grid; gap: 10px; justify-items: start; }
+.strips img { border-radius: 6px; box-shadow: 0 0 0 1px var(--stage-img-edge); }
+.strips figcaption { text-align: left; }
+
+/* ---------- Definition rows: the badges, the menu, the data folder ---------- */
+.manual dl { margin: 16px 0 0; }
+.manual dl > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 4px 20px; padding: 11px 0; border-top: 1px solid var(--line); align-items: baseline; }
+.manual dl > div:last-child { border-bottom: 1px solid var(--line); }
+.manual dt { font-weight: 700; color: var(--fg-strong); }
+.manual dd { margin: 0; text-wrap: pretty; }
+.manual .step-t + p, .callout p, .sec-lede, .m-lede { text-wrap: pretty; }
+.menu-list > div { grid-template-columns: minmax(0, 1fr); }
+.files > div { grid-template-columns: 12.5rem minmax(0, 1fr); }
+@media (max-width: 560px) { .manual dl > div, .files > div { grid-template-columns: minmax(0, 1fr); } }
+.badge { display: inline-block; padding: 0.22em 0.7em 0.24em; border-radius: 999px; font: 700 0.875rem/1.45 var(--body); white-space: nowrap; color: var(--badge-ink); background: var(--badge-track); }
+/* Times in a badge keep the figure face (Bricolage), at the badge's weight: never Atkinson's slashed zero. */
+.badge .n { font-weight: inherit; font-size: inherit; letter-spacing: 0; }
+.b-ok { display: inline-flex; align-items: center; gap: 0.45em; padding-inline: 0; color: var(--badge-soft); background: none; }
+.b-ok::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--badge-ok); }
+.b-warn { color: var(--badge-warn); background: none; box-shadow: inset 0 0 0 1px var(--badge-warn); }
+.b-hot { color: var(--badge-fg); background: var(--badge-hot); }
+/* The forecast under On track: soft words at regular weight, amber near the end (a forecast of 90%
+   or more), with the dot. */
+.fc { font-weight: 400; color: var(--badge-soft); white-space: nowrap; }
+.fc-near { color: var(--badge-warn); }
+.b-ok.near::before { background: var(--badge-warn); }
+
+/* The performance part: the landing page's comparison, stacked in the reading column. */
+.manual .cmp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tell" "charts" "note"; grid-template-rows: none; row-gap: 28px; }
+.manual .cmp .lead { max-width: none; }
+
+/* ---------- Error codes: one table, the level as a word ---------- */
+.codes { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: var(--t-label); line-height: 1.55; }
+.codes th, .codes td { text-align: left; vertical-align: top; padding: 14px 20px 14px 0; border-top: 1px solid var(--line); }
+.codes thead th { font-size: var(--t-label); color: var(--fg-soft); padding-top: 0; border-top: 0; }
+.codes tbody:last-child tr:last-child > * { border-bottom: 1px solid var(--line); }
+/* One row group per letter, headed by the letter and what it stands for; a line of letters above
+   the table jumps to each. */
+.code-index { display: flex; flex-wrap: wrap; align-items: center; margin-top: 16px; color: var(--fg-soft); font-size: var(--t-label); }
+.code-index a { display: inline-grid; place-items: center; min-width: 40px; min-height: 44px; font-family: var(--display); font-weight: 700; color: var(--accent); }
+.codes tr.grp > th { width: auto; padding: 32px 0 10px; color: var(--fg-strong); font-weight: 700; border-top: 0; }
+.codes tbody:first-of-type tr.grp > th { padding-top: 12px; }
+.grp-l { font-family: var(--display); color: var(--accent); margin-right: 8px; }
+.codes tbody th { width: 9rem; font-weight: 400; }
+.codes td { max-width: 46ch; }
+.codes td:last-child { padding-right: 0; }
+.code-id { display: block; font-family: var(--display); font-weight: 800; font-size: var(--t-title); line-height: 1.3; color: var(--fg-strong); }
+.lvl { display: block; font-size: var(--t-caption); font-weight: 700; }
+.lvl-warn { color: var(--amber-ink); }
+.lvl-err { color: var(--red-ink); }
+.codes tr:target > * { background: var(--hover-tint); }
+.codes tr:target > :first-child { box-shadow: -12px 0 0 var(--hover-tint); }
+/* Narrow screens: each code a block of its own. Paper keeps the table. */
+@media screen and (max-width: 700px) {
+  .codes, .codes tbody { display: block; }
+  .codes thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .codes tr { display: grid; grid-template-columns: minmax(0, 1fr); padding: 14px 0; border-top: 1px solid var(--line); }
+  .codes tbody:last-child tr:last-child { border-bottom: 1px solid var(--line); }
+  .codes tr.grp { border-top: 0; padding: 28px 0 6px; }
+  .codes tr.grp > th { padding: 0; }
+  .codes th, .codes td, .codes tbody tr:last-child > * { display: block; width: auto; max-width: none; padding: 0; border: 0; }
+  .codes tbody th { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .code-id, .lvl { display: inline; }
+  .codes td + td { margin-top: 6px; }
+  .codes td:last-child::before { content: "What to do: "; font-weight: 700; color: var(--fg-strong); }
+  .codes tr:target > :first-child { box-shadow: none; }
+  .codes tr:target { background: var(--hover-tint); }
+}
+
+@media (max-width: 640px) {
+  .m-intro h1 { font-size: 2.25rem; }
+  /* Under 360px the title, the line and the contents' first row share the first screen. */
+  @media (max-width: 359.98px) {
+    .m-intro { padding-top: 12px; }
+    .m-intro h1 { font-size: 2rem; }
+    .m-lede { margin-top: 10px; font-size: 1.0625rem; line-height: 1.5; }
+    .toc { margin-top: 18px; }
+  }
+  .step-t { font-size: 1.0625rem; padding-top: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .to-toc svg, .m-where, .m-where.on { transition: none; } .to-toc a:hover svg, .m-where { transform: none; } .manual #contents:focus { animation: none; } }
+
+/* ---------- Print: a reference on paper, the light page in either theme ---------- */
+@media print {
+  .m-head .top { padding-bottom: 6px; }
+  .manual { padding-bottom: 0; }
+  .m-intro { padding: 4px 0 8px; }
+  .m-intro h1 { font-size: 24pt; }
+  .m-lede { font-size: 12pt; margin-top: 8px; }
+  .toc { margin-top: 14px; }
+  .toc a { min-height: 0; padding: 4px 0; }
+  .m-sec > .wrap { padding-top: 18px; }
+  .m-sec > .wrap::before { margin-top: -18px; margin-bottom: 18px; }
+  .manual h2 { font-size: 18pt; margin-bottom: 10px; break-after: avoid; }
+  .manual h3 { break-after: avoid; }
+  .manual h3 { font-size: 13pt; }
+  .topic { margin-top: 16px; }
+  .sec-lede { font-size: 11pt; margin-bottom: 14px; }
+  .step-t { font-size: 11pt; padding-top: 3px; }
+  .steps { gap: 10px; }
+  .steps > li::before { background: none; color: var(--fg-strong); box-shadow: inset 0 0 0 1.5px currentColor; width: 26px; height: 26px; }
+  .steps > li { grid-template-columns: 26px minmax(0, 1fr); }
+  .callout { background: none; padding: 10px 14px; }
+  .manual pre { white-space: pre-wrap; background: none; box-shadow: inset 0 0 0 1px var(--line); }
+  .manual code { background: none; box-shadow: none; padding: 0; }
+  .to-toc, .m-where { display: none !important; }
+  :root, .js:has(.m-where:not([hidden])) { --where-h: 0px; }
+  .with-fig { grid-template-columns: minmax(0, 1fr) 200px; gap: 16px 24px; }
+  .with-fig .topic-fig { justify-self: end; max-width: none; }
+  .manual .g-stage { background: none; box-shadow: none; padding: 0; }
+  /* Each render prints as itself (the landing page swaps its one render for the light one). */
+  .manual .g-stage img { content: normal; width: 200px; box-shadow: 0 0 0 1px var(--stage-img-edge); }
+  .pills-fig .bar-chip { min-height: 0; padding: 8px; }
+  .pills-fig .pill.pill-state { zoom: 1.25; --pl-line: 15.2px; --pl-date: 13.6px; }
+  .bar-chip, .badge, .strips img { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .codes th, .codes td { padding: 6px 12px 6px 0; font-size: 9.5pt; }
+  .codes thead { display: table-header-group; }
+  .codes tr:target > * { background: none; }
+  .manual a[href^="http"]:not(.paint-btn)::after { content: " (" attr(href) ")"; font-size: 9pt; color: var(--fg-soft); overflow-wrap: anywhere; }
+  .fine a[href="./"]::after { content: " (https://sobreiro.ricardosilveira.dev/manual/)"; }
+  .steps > li, .callout, figure, .codes tr, .manual dl > div, .manual pre { break-inside: avoid; }
+}
+
+/* Bar colour: the same render cropped to its Session row, purple beside the accent, so only what
+   the option changes is shown. The crop keeps the render's own pixels (x 0-330, y 60-164). */
+.crops { display: grid; grid-template-columns: repeat(2, minmax(0, 330px)); gap: 16px 24px; margin-top: 16px; }
+.crop { margin: 0; }
+.crop picture { display: block; aspect-ratio: 330 / 104; overflow: hidden; border-radius: 12px; box-shadow: var(--stage-ring); }
+.crop img { display: block; width: 100%; height: auto; margin-top: -18.18%; }
+.crop figcaption { margin-top: 8px; font-size: var(--t-label); color: var(--fg-soft); }
+@media (max-width: 520px) { .crops { grid-template-columns: minmax(0, 1fr); } }

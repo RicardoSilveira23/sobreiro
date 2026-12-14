@@ -18,7 +18,7 @@ against the newest row.
 | Start to the pill | 0.47 s | 0.05 s, 9.4× faster |
 | Sobreiro.exe | 168.9 MB | 11.6 MB, 15× smaller |
 
-From the rows under [Releases](#releases). "Start to the pill" is the later starts' median. The landing page shows the same. Both are written by `node scripts/comparison.mjs` and checked against the table by `npm run check`.
+From the rows under [Releases](#releases). "Start to the pill" is the later starts' median. The manual shows the same, under How light it is. Both are written by `node scripts/comparison.mjs` and checked against the table by `npm run check`.
 <!-- /comparison -->
 
 ## Run it

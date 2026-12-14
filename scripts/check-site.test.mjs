@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { checkSite, siteAddress } from "./check-site.mjs";
+import { CSP, checkSite, siteAddress } from "./check-site.mjs";
 
+const CSP_META = `<meta http-equiv="Content-Security-Policy" content="${CSP}">`;
 const HEAD =
   '<title>T</title><meta name="viewport" content="width=device-width">' +
-  '<meta name="description" content="d">';
+  `<meta name="description" content="d">${CSP_META}`;
 
 function page(head, body) {
   return `<!doctype html><html lang="en"><head>${HEAD}${head}</head><body>${body}</body></html>`;
@@ -29,6 +30,10 @@ function withSite(files, fn) {
 }
 
 const check = (files) => withSite(files, checkSite);
+// The inline-code rules have their own tests; a test about requests may use a <style> or style=
+// to reach the request checks, and drops what those rules say about it.
+const INLINE = /<style> element|style attribute/;
+const requestsOnly = (problems) => problems.filter((p) => !INLINE.test(p));
 const IMG = '<img src="img/a.png" alt="a" width="10" height="10">';
 
 test("clean site has no problems", () => {
@@ -135,6 +140,7 @@ test("page basics", () => {
     "index.html: missing <title>",
     'index.html: missing <meta name="viewport">',
     'index.html: missing <meta name="description">',
+    `index.html: missing <meta http-equiv="Content-Security-Policy" content="${CSP}">`,
   ]);
 });
 
@@ -181,7 +187,7 @@ test("a link must match the file's case exactly", () => {
 });
 
 test("other elements that make requests are checked too", () => {
-  const problems = check({
+  const problems = requestsOnly(check({
     "index.html": page(
       "<style>@import 'https://a.example/x.css'; @import 'local.css'; b { background: url(https://b.example/i.png); }</style>",
       '<img src="a.png" srcset="https://c.example/a.png 2x, nope.png 1x" alt="" width="1" height="1">' +
@@ -195,7 +201,7 @@ test("other elements that make requests are checked too", () => {
     "v.mp4": "x",
     "local.css": "a {}",
     "s.css": "@import 'https://j.example/x.css'; @import \"gone.css\";",
-  });
+  }));
   assert.deepEqual(problems, [
     "index.html: other host https://a.example/x.css",
     "index.html: other host https://b.example/i.png",
@@ -223,7 +229,8 @@ const share = (path = "", image = "og.png") =>
   '<meta property="og:title" content="T"><meta property="og:description" content="d">' +
   `<meta property="og:url" content="https://example.test/${path}">` +
   `<meta property="og:image" content="https://example.test/${image}">` +
-  '<meta name="twitter:card" content="summary_large_image">';
+  '<meta name="twitter:card" content="summary_large_image">' +
+  '<meta property="og:image:alt" content="A"><meta name="twitter:image:alt" content="A">';
 
 test("each page names its own address as canonical", () => {
   const problems = checkAt({
@@ -284,4 +291,81 @@ test("the address is the Worker's custom domain in wrangler.jsonc", () => {
   withSite({ "wrangler.jsonc": config("[]") }, (dir) => {
     assert.throws(() => siteAddress(join(dir, "wrangler.jsonc")), /custom domain/);
   });
+});
+
+const bad = (head, body) => check({ "index.html": page(head, body) });
+const WANT_CSP = `index.html: missing <meta http-equiv="Content-Security-Policy" content="${CSP}">`;
+
+test("the policy is the strict one, and every page carries it", () => {
+  assert.equal(
+    CSP,
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'",
+  );
+  const noCsp = "<!doctype html><html lang=\"en\"><head>" + HEAD.replace(CSP_META, "") + "</head><body></body></html>";
+  assert.deepEqual(check({ "index.html": noCsp }), [WANT_CSP]);
+  assert.deepEqual(check({ "index.html": page("", ""), "manual/index.html": noCsp }), [
+    WANT_CSP.replace("index.html", "manual/index.html"),
+  ]);
+});
+
+test("a policy that differs from the strict one is a problem", () => {
+  const loose = CSP.replace("default-src 'none'", "default-src 'self'");
+  const html = "<!doctype html><html lang=\"en\"><head>" + HEAD.replace(CSP, loose) + "</head><body></body></html>";
+  assert.deepEqual(check({ "index.html": html }), [
+    `index.html: Content-Security-Policy is "${loose}", wanted "${CSP}"`,
+  ]);
+});
+
+test("no style attribute, <style> element, inline script or inline handler", () => {
+  assert.deepEqual(bad("", '<p style="color: red">x</p>'), [
+    "index.html: style attribute: the policy allows no inline style",
+  ]);
+  assert.deepEqual(bad("<style>b { color: red }</style>", ""), [
+    "index.html: <style> element: the policy allows only stylesheets from this site",
+  ]);
+  assert.deepEqual(bad("<script>var a = 1</script>", ""), [
+    "index.html: inline <script>: the policy allows only scripts from this site",
+  ]);
+  assert.deepEqual(bad("", '<button onclick="go()">x</button><a href="#" ONMOUSEOVER = "x">y</a>'), [
+    "index.html: inline handler onclick=",
+    "index.html: inline handler onmouseover=",
+  ]);
+});
+
+test("scripts and styles from this site, and words that only look like handlers, are fine", () => {
+  const files = { "a.js": "x", "a.css": "x" };
+  assert.deepEqual(
+    check({
+      ...files,
+      "index.html": page(
+        '<script src="a.js" defer></script><link rel="stylesheet" href="a.css">',
+        '<a href="#" title="click on=this" data-on="x">on</a><p class="one">style="x"</p>',
+      ),
+    }),
+    [],
+  );
+});
+
+test("a card picture needs its description on the Open Graph and the Twitter tag", () => {
+  const files = (alts) => ({
+    "index.html": page(
+      '<link rel="canonical" href="https://example.test/">' + share().replace(/<meta (property="og:image:alt"|name="twitter:image:alt")[^>]*>/g, "") + alts,
+      "",
+    ),
+    "og.png": "x",
+  });
+  const og = '<meta property="og:image:alt" content="A">';
+  const tw = '<meta name="twitter:image:alt" content="A">';
+  assert.deepEqual(checkAt(files(og + tw)), []);
+  assert.deepEqual(checkAt(files(tw)), [
+    'index.html: missing <meta property="og:image:alt"> (the card\'s picture needs a description)',
+  ]);
+  assert.deepEqual(checkAt(files(og)), [
+    'index.html: missing <meta name="twitter:image:alt"> (the card\'s picture needs a description)',
+  ]);
+  assert.equal(checkAt(files(og + '<meta name="twitter:image:alt" content=" ">')).length, 1, "a blank alt is none");
+});
+
+test("without a card picture no description is wanted", () => {
+  assert.deepEqual(check({ "index.html": page("", "") }), []);
 });

@@ -1,36 +1,52 @@
 <!doctype html>
-<!-- The source of site/assets/img/og-2.png, the 1200x630 picture a shared link shows: the page's
-     header, its headline and the pill at its first reading, in the page's own colours and fonts
-     (site.css, docs/design.md).
+<!-- The source of site/assets/img/og-3.png, the 1200x630 picture a shared link shows: the page's
+     name, its headline and the pill at its first reading on a taskbar chip, in the page's own
+     colours and fonts (site/styles.css, docs/design.md).
      After a change, capture this file at 1200 by 630 CSS pixels and 100% zoom (Chrome or Edge:
-     headless, window size 1200,630, file access allowed so the fonts load) and save it over
-     og-2.png. When the picture changes, raise the number in its name and in the og:image tags of
-     site/index.html and site/manual/index.html, so apps that keep a copy fetch the new one. -->
+     headless, window size 1200,630, file access allowed so the fonts load) and save it as the next
+     og-<n>.png. Raise the number in its name and in the og:image tags of site/index.html and
+     site/manual/index.html, so apps that keep a copy fetch the new one, and keep the og:image:alt
+     and twitter:image:alt text true to what it shows. -->
+<html lang="en" data-theme="dark">
 <meta charset="utf-8">
 <title>Sobreiro's share picture</title>
-<link rel="stylesheet" href="../site/assets/site.css">
+<link rel="stylesheet" href="../site/styles.css">
 <style>
-  html, body { width: 1200px; height: 630px; overflow: hidden; }
-  body { display: flex; flex-direction: column; padding: 56px 72px 64px; }
-  .brand { gap: 14px; font-size: 32px; }
-  .brand img { width: 48px; height: 48px; }
-  .row { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 40px; }
-  .line { font-size: 50px; max-width: 15ch; }
-  .pill { flex: none; gap: 18px; padding: 30px 24px; border-radius: 12px; font-size: 28px; }
-  .rings { width: 96px; height: 96px; }
-  .pr { transition: none; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; margin: 0; }
+  body { display: flex; flex-direction: column; padding: 60px 72px 64px; box-sizing: border-box; background: var(--g-hero); }
+  .brand { gap: 16px; font-size: 34px; margin: 0; }
+  .brand img { width: 52px; height: 52px; }
+  .row { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 56px; }
+  h1 { font-size: 64px; max-width: 12ch; }
+  .chip { flex: none; }
+  .chip-slot { --z: 2.4; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 </style>
 <div class="brand"><img src="../site/assets/img/sobreiro-mark.svg" alt="">Sobreiro</div>
 <div class="row">
-  <p class="line">Your GitHub Copilot and Claude Code usage, always in view on your taskbar.</p>
-  <div class="pill">
-    <div class="nums"><span>5h <b>15%</b></span><span>7d <b>45%</b></span></div>
-    <svg class="rings" viewBox="0 0 52 52" aria-hidden="true">
-      <circle class="tr" cx="26" cy="26" r="21"/><circle class="tr" cx="26" cy="26" r="12.5"/>
-      <circle class="pr" cx="26" cy="26" r="21" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="85"/>
-      <circle class="pr" cx="26" cy="26" r="12.5" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="55"/>
-    </svg>
-    <div class="nums"><span>AI <b>17%</b></span><span class="dim">1 Dec</span></div>
-    <i class="bar" aria-hidden="true"><b style="height:17%"></b></i>
-  </div>
+  <h1>Your Claude Code and Copilot limits, beside the clock.</h1>
+  <div class="chip"><div class="chip-slot">
+    <div class="pill pill-hero">
+      <span class="pl-block">
+        <span class="pl-text">
+          <span class="pl-line">5h <b>15%</b></span>
+          <span class="pl-line">7d <b>45%</b></span>
+        </span>
+        <svg class="pl-rings" viewBox="0 0 26 26" width="26" height="26" aria-hidden="true">
+          <circle class="pl-track" cx="13" cy="13" r="11.5"/>
+          <circle class="pl-track" cx="13" cy="13" r="6.5"/>
+          <circle class="pl-arc" cx="13" cy="13" r="11.5" transform="rotate(-90 13 13)" stroke-dasharray="7.84 80"/>
+          <circle class="pl-arc" cx="13" cy="13" r="6.5" transform="rotate(-90 13 13)" stroke-dasharray="15.38 80"/>
+        </svg>
+      </span>
+      <span class="pl-block pl-copilot">
+        <span class="pl-text">
+          <span class="pl-line">AI <b>17%</b></span>
+          <span class="pl-date">1 Jan</span>
+        </span>
+        <span class="pl-bar" aria-hidden="true"><i data-fill="17"></i></span>
+      </span>
+    </div>
+  </div></div>
 </div>
+</html>

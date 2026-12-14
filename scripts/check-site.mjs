@@ -1,11 +1,15 @@
 // Guards the static site: local links and files exist, fragments exist, nothing loads from
-// another host, images carry alt/width/height, pages have the basics, and each page's canonical
+// another host, every page carries the strict CSP and no inline script, style or handler, images carry alt/width/height, pages have the basics, and each page's canonical
 // link is its own address on the Worker's custom domain (wrangler.jsonc), with the tags a shared
 // link's card is made from.
 // Usage: node scripts/check-site.mjs [dir]   (default: site)
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, posix, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+
+// The policy every page carries: nothing loads from another host, no inline script or style.
+export const CSP =
+  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'";
 
 const OTHER_HOST = /^(https?:)?\/\//i;
 const OTHER_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
@@ -110,6 +114,37 @@ function checkShare(root, html, name, address) {
   return problems;
 }
 
+// The card's picture needs a description, on the Open Graph tag and the Twitter one.
+function checkImageAlt(html, name) {
+  const metas = [...html.matchAll(/<meta\b([^>]*)>/gi)].map(([, rest]) => ({
+    key: attr(rest, "property") ?? attr(rest, "name"),
+    content: attr(rest, "content"),
+  }));
+  if (!metas.some((m) => m.key === "og:image" && m.content)) return [];
+  return ["og:image:alt", "twitter:image:alt"]
+    .filter((key) => !metas.some((m) => m.key === key && m.content?.trim()))
+    .map((key) => `${name}: missing <meta ${key.startsWith("og:") ? "property" : "name"}="${key}"> (the card's picture needs a description)`);
+}
+
+// The strict policy's other half: the page itself holds no inline code or style.
+function checkCsp(html, name) {
+  const policies = [...html.matchAll(/<meta\b([^>]*)>/gi)]
+    .filter(([, rest]) => /^content-security-policy$/i.test(attr(rest, "http-equiv") ?? ""))
+    .map(([, rest]) => attr(rest, "content"));
+  const problems = [];
+  if (!policies.length) problems.push(`${name}: missing <meta http-equiv="Content-Security-Policy" content="${CSP}">`);
+  for (const p of policies.filter((p) => p !== CSP)) problems.push(`${name}: Content-Security-Policy is "${p}", wanted "${CSP}"`);
+  for (const [, tagName, rest] of html.matchAll(/<([a-z][a-z0-9]*)\b([^>]*)>/gi)) {
+    const tag = tagName.toLowerCase();
+    if (tag === "style") problems.push(`${name}: <style> element: the policy allows only stylesheets from this site`);
+    if (tag === "script" && attr(rest, "src") === null) problems.push(`${name}: inline <script>: the policy allows only scripts from this site`);
+    const bare = rest.replace(/"[^"]*"|'[^']*'/g, '""');
+    for (const [, handler] of bare.matchAll(/\s(on[a-z]+)\s*=/gi)) problems.push(`${name}: inline handler ${handler.toLowerCase()}=`);
+    if (attr(rest, "style") !== null) problems.push(`${name}: style attribute: the policy allows no inline style`);
+  }
+  return problems;
+}
+
 // The page without its comments, each cut where a browser ends it: at "-->" or "--!>", at once
 // for "<!-->" and "<!--->", and at the end of the file for one that is never closed. One walk
 // from the start: what is kept is never searched again, so the text either side of a comment
@@ -145,6 +180,7 @@ function checkPage(root, file, name, address) {
       problems.push(`${name}: missing <meta name="${meta}">`);
     }
   }
+  problems.push(...checkCsp(html, name), ...checkImageAlt(html, name));
   for (const [, css] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
     problems.push(...checkCssText(root, file, name, css));
   }
