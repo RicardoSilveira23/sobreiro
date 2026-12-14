@@ -454,7 +454,7 @@ fn the_tooltip_is_core_s_text_for_each_service_shown() {
             "Session 15% · resets 2:00 PM",
             "Weekly 45% · resets 2:00 PM",
             "as of 11:59 AM",
-            "AI credits 17% · resets Tue 1 Dec 12:00 PM",
+            "AI credits 17% · resets 1 Dec 12:00 PM",
             "as of 11:59 AM",
         ]
     );
@@ -468,7 +468,7 @@ fn the_tooltip_is_core_s_text_for_each_service_shown() {
         .tooltip;
     assert_eq!(
         alone,
-        "AI credits 17% · resets Tue 1 Dec 12:00 PM\nas of 11:59 AM"
+        "AI credits 17% · resets 1 Dec 12:00 PM\nas of 11:59 AM"
     );
 }
 

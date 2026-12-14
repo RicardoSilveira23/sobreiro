@@ -105,7 +105,7 @@ fn full_limits() -> RateLimits {
 fn spend_line_comes_before_as_of() {
     assert_eq!(
         render(Some(full_limits())),
-        "Session 8% · resets 2:20 PM\nWeekly 44% · resets Sat 12:00 AM\nSpend 62% · resets Mon 16 Nov 12:00 AM\nas of 11:58 AM"
+        "Session 8% · resets 2:20 PM\nWeekly 44% · resets Sat 12:00 AM\nSpend 62% · resets 16 Nov 12:00 AM\nas of 11:58 AM"
     );
 }
 
@@ -174,7 +174,7 @@ fn copilot_tooltip_has_three_lines() {
     );
     assert_eq!(
         text,
-        "AI credits 17% · resets Tue 1 Dec 12:00 AM\n2,644 of 15,000 credits\nas of 11:58 AM"
+        "AI credits 17% · resets 1 Dec 12:00 AM\n2,644 of 15,000 credits\nas of 11:58 AM"
     );
     assert!(text.encode_utf16().count() <= MAX_LENGTH);
 }
@@ -761,7 +761,7 @@ const RENDER: &[RenderRow] = &[
         864000000000,
         "-05:00",
         "astral2",
-        "Session 70% · resets x🌅🌅🌅🌅🌅 8:02\nWeekly –\nSpend 70% · resets Thu 26 Nov x🌅🌅🌅🌅🌅 4:00\nas of x🌅🌅🌅🌅🌅 12:34",
+        "Session 70% · resets x🌅🌅🌅🌅🌅 8:02\nWeekly –\nSpend 70% · resets 26 Nov x🌅🌅🌅🌅🌅 4:00\nas of x🌅🌅🌅🌅🌅 12:34",
     ),
     (
         &[(
@@ -827,7 +827,7 @@ const RENDER: &[RenderRow] = &[
         5580000000000,
         "-05:00",
         "en-GB",
-        "Session 90% · resets 19:38\nWeekly 90% · resets Mon 17:00\nSpend 0% · resets Tue 1 Dec 15:00\nas of 01:17",
+        "Session 90% · resets 19:38\nWeekly 90% · resets Mon 17:00\nSpend 0% · resets 1 Dec 15:00\nas of 01:17",
     ),
     (
         &[
@@ -1053,7 +1053,7 @@ const RENDER: &[RenderRow] = &[
         -792000000000,
         "Europe/Lisbon",
         "en-US",
-        "Session –\nWeekly 74% · resets Sun 15 Nov 9:00 AM\nSpend 50% · resets Sat 4:00 AM\nas of Fri 2:15 PM",
+        "Session –\nWeekly 74% · resets 15 Nov 9:00 AM\nSpend 50% · resets Sat 4:00 AM\nas of Fri 2:15 PM",
     ),
     (
         &[
@@ -1087,7 +1087,7 @@ const RENDER: &[RenderRow] = &[
         -72000000000,
         "America/Santiago",
         "en-GB",
-        "Session 74% · resets 11:10\nWeekly 89% · resets Mon 16 Nov 03:00\nas of Sat 20:52",
+        "Session 74% · resets 11:10\nWeekly 89% · resets 16 Nov 03:00\nas of Sat 20:52",
     ),
     (
         &[
@@ -1200,7 +1200,7 @@ const RENDER: &[RenderRow] = &[
         4716000000000,
         "America/Havana",
         "wide",
-        "Session 99% · resets 5:42 post meridiem do dia 🌇\nWeekly 100% · resets Sat 21 Nov 11:00 post meridiem do dia 🌇\nSpend 0% · rese",
+        "Session 99% · resets 5:42 post meridiem do dia 🌇\nWeekly 100% · resets 21 Nov 11:00 post meridiem do dia 🌇\nSpend 0% · reset 5:",
     ),
     (
         &[(
@@ -1219,7 +1219,7 @@ const RENDER: &[RenderRow] = &[
         3060000000000,
         "America/Havana",
         "astral",
-        "Session –\nWeekly 100% · resets Thu 19 Nov 🌅🌅🌅🌅🌅🌅 8:00\nas of 🌇🌇🌇🌇🌇🌇 7:13",
+        "Session –\nWeekly 100% · resets 19 Nov 🌅🌅🌅🌅🌅🌅 8:00\nas of 🌇🌇🌇🌇🌇🌇 7:13",
     ),
     (
         &[
@@ -1347,7 +1347,7 @@ const RENDER: &[RenderRow] = &[
         -864000000000,
         "Australia/Lord_Howe",
         "en-GB",
-        "Session 0% · resets Mon 02:22\nWeekly –\nSpend 100% · resets Mon 23 Nov 07:00\nas of Sat 19:54",
+        "Session 0% · resets Mon 02:22\nWeekly –\nSpend 100% · resets 23 Nov 07:00\nas of Sat 19:54",
     ),
     (
         &[
@@ -1528,7 +1528,7 @@ const RENDER: &[RenderRow] = &[
         540000000000,
         "+09:00",
         "astral2",
-        "Session –\nWeekly 99% · resets Fri y🌇🌇🌇🌇🌇 8:00\nSpend 74% · resets Sun 29 Nov x🌅🌅🌅🌅🌅 4:00\nas of Sun y🌇🌇🌇🌇🌇 9:02",
+        "Session –\nWeekly 99% · resets Fri y🌇🌇🌇🌇🌇 8:00\nSpend 74% · resets 29 Nov x🌅🌅🌅🌅🌅 4:00\nas of Sun y🌇🌇🌇🌇🌇 9:02",
     ),
     (
         &[
@@ -1575,7 +1575,7 @@ const RENDER: &[RenderRow] = &[
         -252000000000,
         "+09:00",
         "en-US",
-        "Session 69% · resets 1:20 PM\nWeekly 2% · resets Wed 5:00 AM\nSpend 74% · resets Sat 21 Nov 8:00 PM\nas of 6:56 AM",
+        "Session 69% · resets 1:20 PM\nWeekly 2% · resets Wed 5:00 AM\nSpend 74% · resets 21 Nov 8:00 PM\nas of 6:56 AM",
     ),
     (
         &[
@@ -1622,7 +1622,7 @@ const RENDER: &[RenderRow] = &[
         972000000000,
         "+09:00",
         "en-GB",
-        "Session 0% · resets 02:46\nWeekly 0% · resets Wed 18 Nov 16:00\nSpend 69%\nas of Mon 17:57",
+        "Session 0% · resets 02:46\nWeekly 0% · resets 18 Nov 16:00\nSpend 69%\nas of Mon 17:57",
     ),
     (
         &[
@@ -1716,7 +1716,7 @@ const RENDER: &[RenderRow] = &[
         5724000000000,
         "-05:00",
         "long",
-        "Session 100% · resets 21:44:00 oclock and then some more words to make it long\nWeekly 69% · resets Sun 22 Nov 03:00:00 oclock a",
+        "Session 100% · resets 21:44:00 oclock and then some more words to make it long\nWeekly 69% · resets 22 Nov 03:00:00 oclock and t",
     ),
     (
         &[(
@@ -1782,7 +1782,7 @@ const RENDER: &[RenderRow] = &[
         6084000000000,
         "+05:45",
         "astral",
-        "Session 99% · resets 🌇🌇🌇🌇🌇🌇 10:05\nWeekly –\nSpend 2% · resets Tue 24 Nov 🌅🌅🌅🌅🌅🌅 5:45\nas of Sun 🌅🌅🌅🌅🌅🌅 5:54",
+        "Session 99% · resets 🌇🌇🌇🌇🌇🌇 10:05\nWeekly –\nSpend 2% · resets 24 Nov 🌅🌅🌅🌅🌅🌅 5:45\nas of Sun 🌅🌅🌅🌅🌅🌅 5:54",
     ),
     (
         &[
@@ -1816,7 +1816,7 @@ const RENDER: &[RenderRow] = &[
         36000000000,
         "+05:45",
         "astral2",
-        "Session 69% · resets y🌇🌇🌇🌇🌇 7:52\nWeekly –\nSpend 0% · resets Tue 24 Nov y🌇🌇🌇🌇🌇 4:45\nas of Sun y🌇🌇🌇🌇🌇 4:37",
+        "Session 69% · resets y🌇🌇🌇🌇🌇 7:52\nWeekly –\nSpend 0% · resets 24 Nov y🌇🌇🌇🌇🌇 4:45\nas of Sun y🌇🌇🌇🌇🌇 4:37",
     ),
     (
         &[(
@@ -2048,7 +2048,7 @@ const RENDER: &[RenderRow] = &[
         6120000000000,
         "America/Havana",
         "en-US",
-        "Session 1% · resets 1:47 PM\nWeekly 0% · resets Tue 24 Nov 7:00 AM\nSpend 0%\nas of Sun 4:07 AM",
+        "Session 1% · resets 1:47 PM\nWeekly 0% · resets 24 Nov 7:00 AM\nSpend 0%\nas of Sun 4:07 AM",
     ),
     (
         &[
@@ -2250,7 +2250,7 @@ const RENDER: &[RenderRow] = &[
         -360000000000,
         "UTC",
         "astral2",
-        "Session 89% · resets x🌅🌅🌅🌅🌅 3:58\nWeekly 74% · resets Tue 17 Nov x🌅🌅🌅🌅🌅 7:00\nas of Sat y🌇🌇🌇🌇🌇 7:57",
+        "Session 89% · resets x🌅🌅🌅🌅🌅 3:58\nWeekly 74% · resets 17 Nov x🌅🌅🌅🌅🌅 7:00\nas of Sat y🌇🌇🌇🌇🌇 7:57",
     ),
     (
         &[
@@ -2391,7 +2391,7 @@ const RENDER: &[RenderRow] = &[
         1908000000000,
         "+09:00",
         "pt-PT",
-        "Session 69% · resets 00:35\nWeekly 0% · resets Fri 20 Nov 07:00\nSpend 89% · resets Sat 12:00\nas of Wed 06:59",
+        "Session 69% · resets 00:35\nWeekly 0% · resets 20 Nov 07:00\nSpend 89% · resets Sat 12:00\nas of Wed 06:59",
     ),
     (
         &[
@@ -2574,7 +2574,7 @@ const RENDER: &[RenderRow] = &[
         -72000000000,
         "-05:00",
         "en-US",
-        "Session –\nWeekly 0% · resets Tue 17 Nov 7:00 AM\nSpend 69% · resets Sun 1:00 AM\nas of 2:33 AM",
+        "Session –\nWeekly 0% · resets 17 Nov 7:00 AM\nSpend 69% · resets Sun 1:00 AM\nas of 2:33 AM",
     ),
     (
         &[
@@ -2898,7 +2898,7 @@ const RENDER: &[RenderRow] = &[
         2592000000000,
         "America/Santiago",
         "en-GB",
-        "Session 74% · resets 09:08\nWeekly 74% · resets Thu 19 Nov 17:00\nas of Wed 23:17",
+        "Session 74% · resets 09:08\nWeekly 74% · resets 19 Nov 17:00\nas of Wed 23:17",
     ),
     (
         &[(
@@ -2964,7 +2964,7 @@ const RENDER: &[RenderRow] = &[
         -504000000000,
         "America/Havana",
         "long",
-        "Session 100% · resets 20:14:00 oclock and then some more words to make it long\nWeekly 100% · resets Mon 16 Nov 12:00:00 oclock ",
+        "Session 100% · resets 20:14:00 oclock and then some more words to make it long\nWeekly 100% · resets 16 Nov 12:00:00 oclock and ",
     ),
     (
         &[
@@ -3079,7 +3079,7 @@ const RENDER: &[RenderRow] = &[
         3708000000000,
         "Australia/Lord_Howe",
         "astral2",
-        "Session 50% · resets x🌅🌅🌅🌅🌅 6:52\nWeekly 90% · resets Sat 21 Nov x🌅🌅🌅🌅🌅 2:00\nSpend 89% · resets Sat 28 Nov x🌅🌅🌅🌅🌅",
+        "Session 50% · resets x🌅🌅🌅🌅🌅 6:52\nWeekly 90% · resets 21 Nov x🌅🌅🌅🌅🌅 2:00\nSpend 89% · resets 28 Nov x🌅🌅🌅🌅🌅 12:00\na",
     ),
     (
         &[
@@ -3139,7 +3139,7 @@ const RENDER: &[RenderRow] = &[
         864000000000,
         "Australia/Lord_Howe",
         "en-US",
-        "Session 99% · resets 9:45 PM\nWeekly 69% · resets Wed 18 Nov 1:00 PM\nSpend 0% · reset 9:00 PM\nas of 4:08 AM",
+        "Session 99% · resets 9:45 PM\nWeekly 69% · resets 18 Nov 1:00 PM\nSpend 0% · reset 9:00 PM\nas of 4:08 AM",
     ),
     (
         &[
@@ -3199,7 +3199,7 @@ const RENDER: &[RenderRow] = &[
         -1008000000000,
         "Australia/Lord_Howe",
         "en-GB",
-        "Session 89% · resets 21:05\nWeekly 74% · resets Sun 15 Nov 00:00\nSpend 0% · reset 17:00\nas of 05:09",
+        "Session 89% · resets 21:05\nWeekly 74% · resets 15 Nov 00:00\nSpend 0% · reset 17:00\nas of 05:09",
     ),
     (
         &[
@@ -3580,7 +3580,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         18288000000000,
         "UTC",
         "en-US",
-        "AI credits 52% · resets Sat 19 Dec 6:00 PM\n7,926 of 15,000 credits\nas of Fri 8:05 PM",
+        "AI credits 52% · resets 19 Dec 6:00 PM\n7,926 of 15,000 credits\nas of Fri 8:05 PM",
     ),
     (
         (
@@ -3713,7 +3713,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         5076000000000,
         "-05:00",
         "en-US",
-        "AI credits 52% · resets Thu 10 Dec 10:00 PM\nas of Thu 10:43 PM",
+        "AI credits 52% · resets 10 Dec 10:00 PM\nas of Thu 10:43 PM",
     ),
     (
         (
@@ -3732,7 +3732,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         1764000000000,
         "-05:00",
         "en-GB",
-        "AI credits 63% · resets Sun 22 Nov 15:00\n9,577 of 15,000 credits\nas of Mon 12:56",
+        "AI credits 63% · resets 22 Nov 15:00\n9,577 of 15,000 credits\nas of Mon 12:56",
     ),
     (
         (
@@ -3751,7 +3751,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         26604000000000,
         "+05:45",
         "pt-PT",
-        "AI credits 1% · resets Thu 7 Jan 05:45\n227 of 15,000 credits\nas of Sat 05:27",
+        "AI credits 1% · resets 7 Jan 05:45\n227 of 15,000 credits\nas of Sat 05:27",
     ),
     (
         (
@@ -3770,7 +3770,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         15912000000000,
         "+05:45",
         "long",
-        "AI credits 3% · resets Sun 20 Dec 22:45:00 oclock and then some more words to make it long\n532 of 15,000 credits\nas of Mon 19:4",
+        "AI credits 3% · resets 20 Dec 22:45:00 oclock and then some more words to make it long\n532 of 15,000 credits\nas of Mon 19:43:00",
     ),
     (
         (
@@ -3789,7 +3789,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         18792000000000,
         "+05:45",
         "wide",
-        "AI credits 95% · resets Sun 3 Jan 4:45 ÀÉÎÕÜ ante meridiem do dia\nas of Sat 7:15 post meridiem do dia 🌇",
+        "AI credits 95% · resets 3 Jan 4:45 ÀÉÎÕÜ ante meridiem do dia\nas of Sat 7:15 post meridiem do dia 🌇",
     ),
     (
         (
@@ -3808,7 +3808,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         11556000000000,
         "Europe/Lisbon",
         "astral",
-        "AI credits 44% · resets Fri 25 Dec 🌇🌇🌇🌇🌇🌇 12:00\n6,631 of 15,000 credits\nas of Wed 🌇🌇🌇🌇🌇🌇 8:17",
+        "AI credits 44% · resets 25 Dec 🌇🌇🌇🌇🌇🌇 12:00\n6,631 of 15,000 credits\nas of Wed 🌇🌇🌇🌇🌇🌇 8:17",
     ),
     (
         (
@@ -3827,7 +3827,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         1908000000000,
         "Europe/Lisbon",
         "astral2",
-        "AI credits 88% · resets Sat 12 Dec x🌅🌅🌅🌅🌅 5:00\n13,280 of 15,000 credits\nas of Sun x🌅🌅🌅🌅🌅 4:13",
+        "AI credits 88% · resets 12 Dec x🌅🌅🌅🌅🌅 5:00\n13,280 of 15,000 credits\nas of Sun x🌅🌅🌅🌅🌅 4:13",
     ),
     (
         (
@@ -3865,7 +3865,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         18324000000000,
         "America/Santiago",
         "en-GB",
-        "AI credits 0% · resets Sat 26 Dec 18:00\nas of Fri 08:16",
+        "AI credits 0% · resets 26 Dec 18:00\nas of Fri 08:16",
     ),
     (
         (
@@ -3884,7 +3884,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         4932000000000,
         "America/Santiago",
         "pt-PT",
-        "AI credits 29% · resets Thu 26 Nov 14:00\n4,466 of 15,000 credits\nas of Tue 18:08",
+        "AI credits 29% · resets 26 Nov 14:00\n4,466 of 15,000 credits\nas of Tue 18:08",
     ),
     (
         (
@@ -3903,7 +3903,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         1872000000000,
         "America/Santiago",
         "long",
-        "AI credits 64% · resets Mon 14 Dec 19:00:00 oclock and then some more words to make it long\n9,602 of 15,000 credits\nas of Fri 1",
+        "AI credits 64% · resets 14 Dec 19:00:00 oclock and then some more words to make it long\n9,602 of 15,000 credits\nas of Fri 14:34",
     ),
     (
         (
@@ -3941,7 +3941,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         26928000000000,
         "America/Havana",
         "astral",
-        "AI credits 0% · resets Thu 7 Jan 🌇🌇🌇🌇🌇🌇 10:00\nas of Wed 🌅🌅🌅🌅🌅🌅 9:28",
+        "AI credits 0% · resets 7 Jan 🌇🌇🌇🌇🌇🌇 10:00\nas of Wed 🌅🌅🌅🌅🌅🌅 9:28",
     ),
     (
         (
@@ -3960,7 +3960,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         25992000000000,
         "America/Havana",
         "astral2",
-        "AI credits 86% · resets Sat 26 Dec x🌅🌅🌅🌅🌅 12:00\n13,011 of 15,000 credits\nas of Sat x🌅🌅🌅🌅🌅 11:51",
+        "AI credits 86% · resets 26 Dec x🌅🌅🌅🌅🌅 12:00\n13,011 of 15,000 credits\nas of Sat x🌅🌅🌅🌅🌅 11:51",
     ),
     (
         (
@@ -4017,7 +4017,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         4356000000000,
         "Australia/Lord_Howe",
         "pt-PT",
-        "AI credits 100% · resets Tue 1 Dec 08:00\n15,983 of 15,000 credits\nas of Fri 21:08",
+        "AI credits 100% · resets 1 Dec 08:00\n15,983 of 15,000 credits\nas of Fri 21:08",
     ),
     (
         (
@@ -4055,7 +4055,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         22428000000000,
         "UTC",
         "wide",
-        "AI credits 80% · resets Mon 21 Dec 1:00 ÀÉÎÕÜ ante meridiem do dia\nas of Thu 11:29 post meridiem do dia 🌇",
+        "AI credits 80% · resets 21 Dec 1:00 ÀÉÎÕÜ ante meridiem do dia\nas of Thu 11:29 post meridiem do dia 🌇",
     ),
     (
         (
@@ -4074,7 +4074,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         1800000000000,
         "UTC",
         "astral",
-        "AI credits 91% · resets Thu 26 Nov 🌇🌇🌇🌇🌇🌇 8:00\n13,742 of 15,000 credits\nas of Tue 🌅🌅🌅🌅🌅🌅 11:12",
+        "AI credits 91% · resets 26 Nov 🌇🌇🌇🌇🌇🌇 8:00\n13,742 of 15,000 credits\nas of Tue 🌅🌅🌅🌅🌅🌅 11:12",
     ),
     (
         (
@@ -4093,7 +4093,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         24372000000000,
         "+09:00",
         "astral2",
-        "AI credits 16% · resets Thu 24 Dec y🌇🌇🌇🌇🌇 4:00\n2,472 of 15,000 credits\nas of Sat x🌅🌅🌅🌅🌅 4:45",
+        "AI credits 16% · resets 24 Dec y🌇🌇🌇🌇🌇 4:00\n2,472 of 15,000 credits\nas of Sat x🌅🌅🌅🌅🌅 4:45",
     ),
     (
         (
@@ -4131,7 +4131,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         7632000000000,
         "+09:00",
         "en-GB",
-        "AI credits 45% · resets Fri 11 Dec 02:00\n6,752 of 15,000 credits\nas of Sat 08:31",
+        "AI credits 45% · resets 11 Dec 02:00\n6,752 of 15,000 credits\nas of Sat 08:31",
     ),
     (
         (
@@ -4264,7 +4264,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         21168000000000,
         "Europe/Lisbon",
         "en-GB",
-        "AI credits 33% · resets Mon 21 Dec 05:00\n4,962 of 15,000 credits\nas of Sat 03:13",
+        "AI credits 33% · resets 21 Dec 05:00\n4,962 of 15,000 credits\nas of Sat 03:13",
     ),
     (
         (
@@ -4283,7 +4283,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         4788000000000,
         "Europe/Lisbon",
         "pt-PT",
-        "AI credits 1% · resets Sun 22 Nov 20:00\n219 of 15,000 credits\nas of Fri 13:39",
+        "AI credits 1% · resets 22 Nov 20:00\n219 of 15,000 credits\nas of Fri 13:39",
     ),
     (
         (
@@ -4302,7 +4302,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         28116000000000,
         "Europe/Lisbon",
         "long",
-        "AI credits 45% · resets Sun 27 Dec 04:00:00 oclock and then some more words to make it long\n6,774 of 15,000 credits\nas of Sun 2",
+        "AI credits 45% · resets 27 Dec 04:00:00 oclock and then some more words to make it long\n6,774 of 15,000 credits\nas of Sun 20:20",
     ),
     (
         (
@@ -4397,7 +4397,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         14292000000000,
         "America/Havana",
         "en-GB",
-        "AI credits 96% · resets Fri 4 Dec 23:00\nas of Sat 18:49",
+        "AI credits 96% · resets 4 Dec 23:00\nas of Sat 18:49",
     ),
     (
         (
@@ -4435,7 +4435,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         24552000000000,
         "Australia/Lord_Howe",
         "long",
-        "AI credits 59% · resets Tue 22 Dec 20:00:00 oclock and then some more words to make it long\n8,981 of 15,000 credits\nas of 04:35",
+        "AI credits 59% · resets 22 Dec 20:00:00 oclock and then some more words to make it long\n8,981 of 15,000 credits\nas of 04:35:00 ",
     ),
     (
         (
@@ -4454,7 +4454,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         24012000000000,
         "Australia/Lord_Howe",
         "wide",
-        "AI credits 0% · resets Sat 9 Jan 9:00 post meridiem do dia 🌇\nas of Thu 7:49 ÀÉÎÕÜ ante meridiem do dia",
+        "AI credits 0% · resets 9 Jan 9:00 post meridiem do dia 🌇\nas of Thu 7:49 ÀÉÎÕÜ ante meridiem do dia",
     ),
     (
         (
@@ -4511,7 +4511,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         18612000000000,
         "UTC",
         "en-US",
-        "AI credits 12% · resets Tue 8 Dec 6:00 AM\n1,945 of 15,000 credits\nas of Thu 3:46 AM",
+        "AI credits 12% · resets 8 Dec 6:00 AM\n1,945 of 15,000 credits\nas of Thu 3:46 AM",
     ),
     (
         (
@@ -4549,7 +4549,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         21276000000000,
         "+09:00",
         "pt-PT",
-        "AI credits 74% · resets Tue 5 Jan 14:00\n11,152 of 15,000 credits\nas of Tue 14:12",
+        "AI credits 74% · resets 5 Jan 14:00\n11,152 of 15,000 credits\nas of Tue 14:12",
     ),
     (
         (
@@ -4739,7 +4739,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         3384000000000,
         "Europe/Lisbon",
         "astral",
-        "AI credits 99% · resets Wed 9 Dec 🌇🌇🌇🌇🌇🌇 9:00\n14,960 of 15,000 credits\nas of Wed 🌇🌇🌇🌇🌇🌇 4:58",
+        "AI credits 99% · resets 9 Dec 🌇🌇🌇🌇🌇🌇 9:00\n14,960 of 15,000 credits\nas of Wed 🌇🌇🌇🌇🌇🌇 4:58",
     ),
     (
         (
@@ -4777,7 +4777,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         21060000000000,
         "America/Santiago",
         "en-US",
-        "AI credits 28% · resets Fri 11 Dec 9:00 AM\n4,276 of 15,000 credits\nas of Sat 2:28 PM",
+        "AI credits 28% · resets 11 Dec 9:00 AM\n4,276 of 15,000 credits\nas of Sat 2:28 PM",
     ),
     (
         (
@@ -4796,7 +4796,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         25956000000000,
         "America/Santiago",
         "en-GB",
-        "AI credits 13% · resets Fri 1 Jan 11:00\n1,968 of 15,000 credits\nas of Sat 05:41",
+        "AI credits 13% · resets 1 Jan 11:00\n1,968 of 15,000 credits\nas of Sat 05:41",
     ),
     (
         (
@@ -4815,7 +4815,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         18324000000000,
         "America/Santiago",
         "pt-PT",
-        "AI credits 84% · resets Wed 16 Dec 20:00\n12,718 of 15,000 credits\nas of Sun 11:05",
+        "AI credits 84% · resets 16 Dec 20:00\n12,718 of 15,000 credits\nas of Sun 11:05",
     ),
     (
         (
@@ -4834,7 +4834,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         20340000000000,
         "America/Havana",
         "long",
-        "AI credits 91% · resets Sun 13 Dec 23:00:00 oclock and then some more words to make it long\n13,674 of 15,000 credits\nas of Thu ",
+        "AI credits 91% · resets 13 Dec 23:00:00 oclock and then some more words to make it long\n13,674 of 15,000 credits\nas of Thu 21:0",
     ),
     (
         (
@@ -4853,7 +4853,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         1080000000000,
         "America/Havana",
         "wide",
-        "AI credits 46% · resets Sat 5 Dec 7:00 post meridiem do dia 🌇\n6,986 of 15,000 credits\nas of Fri 10:22 ÀÉÎÕÜ ante meridiem do d",
+        "AI credits 46% · resets 5 Dec 7:00 post meridiem do dia 🌇\n6,986 of 15,000 credits\nas of Fri 10:22 ÀÉÎÕÜ ante meridiem do dia",
     ),
     (
         (
@@ -4872,7 +4872,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         12528000000000,
         "America/Havana",
         "astral",
-        "AI credits 76% · resets Mon 30 Nov 🌇🌇🌇🌇🌇🌇 9:00\n11,486 of 15,000 credits\nas of 🌅🌅🌅🌅🌅🌅 3:35",
+        "AI credits 76% · resets 30 Nov 🌇🌇🌇🌇🌇🌇 9:00\n11,486 of 15,000 credits\nas of 🌅🌅🌅🌅🌅🌅 3:35",
     ),
     (
         (
@@ -4910,7 +4910,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         6624000000000,
         "Australia/Lord_Howe",
         "en-US",
-        "AI credits 0% · resets Thu 26 Nov 5:00 PM\nas of Wed 11:58 PM",
+        "AI credits 0% · resets 26 Nov 5:00 PM\nas of Wed 11:58 PM",
     ),
     (
         (
@@ -4929,7 +4929,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         14760000000000,
         "Australia/Lord_Howe",
         "en-GB",
-        "AI credits 0% · resets Mon 21 Dec 19:00\nas of Mon 22:50",
+        "AI credits 0% · resets 21 Dec 19:00\nas of Mon 22:50",
     ),
     (
         (
@@ -4948,7 +4948,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         8856000000000,
         "UTC",
         "pt-PT",
-        "AI credits 100% · resets Fri 27 Nov 20:00\n15,890 of 15,000 credits\nas of Mon 12:24",
+        "AI credits 100% · resets 27 Nov 20:00\n15,890 of 15,000 credits\nas of Mon 12:24",
     ),
     (
         (
@@ -4986,7 +4986,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         7956000000000,
         "UTC",
         "wide",
-        "AI credits 62% · resets Sun 13 Dec 5:00 post meridiem do dia 🌇\n9,335 of 15,000 credits\nas of 1:46 post meridiem do dia 🌇",
+        "AI credits 62% · resets 13 Dec 5:00 post meridiem do dia 🌇\n9,335 of 15,000 credits\nas of 1:46 post meridiem do dia 🌇",
     ),
     (
         (
@@ -5005,7 +5005,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         27036000000000,
         "+09:00",
         "astral",
-        "AI credits 100% · resets Sat 9 Jan 🌅🌅🌅🌅🌅🌅 5:00\n15,224 of 15,000 credits\nas of Sun 🌅🌅🌅🌅🌅🌅 3:33",
+        "AI credits 100% · resets 9 Jan 🌅🌅🌅🌅🌅🌅 5:00\n15,224 of 15,000 credits\nas of Sun 🌅🌅🌅🌅🌅🌅 3:33",
     ),
     (
         (
@@ -5043,7 +5043,7 @@ const RENDER_COPILOT: &[RenderCopilotRow] = &[
         2592000000000,
         "+09:00",
         "en-US",
-        "AI credits 12% · resets Sat 28 Nov 2:00 AM\n1,825 of 15,000 credits\nas of Fri 5:01 PM",
+        "AI credits 12% · resets 28 Nov 2:00 AM\n1,825 of 15,000 credits\nas of Fri 5:01 PM",
     ),
     (
         (

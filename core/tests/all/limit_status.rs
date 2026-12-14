@@ -265,7 +265,7 @@ fn a_stale_reading_past_its_weekday_run_out_is_likely_used_up() {
 
 #[test]
 fn weekdays_read_too_early_after_a_weekend_reset_until_monday() {
-    // Reset Sat 14 Nov 10:00, so the next is Sat 21 Nov 10:00; 10% used.
+    // Reset 14 Nov 10:00, so the next is 21 Nov 10:00; 10% used.
     let sunday = weekly(10.0, "2026-11-21T10:00:00Z", "2026-11-15T12:00:00Z");
     let now = "2026-11-15T12:00:00Z";
     assert_eq!(
@@ -985,7 +985,7 @@ const ROWS: &[Row] = &[
         27914666311895,
         4313461078274,
         false,
-        Some(("Ends", "Runs out Tue 1 Dec 10:44")),
+        Some(("Ends", "Runs out 1 Dec 10:44")),
     ),
     (
         "UTC",
@@ -997,7 +997,7 @@ const ROWS: &[Row] = &[
         26377397530642,
         14995386587345,
         false,
-        Some(("Ends", "Runs out Fri 4 Dec 6:57 PM")),
+        Some(("Ends", "Runs out 4 Dec 6:57 PM")),
     ),
     (
         "UTC",
@@ -1429,7 +1429,7 @@ const ROWS: &[Row] = &[
         29017999419195,
         5729564336995,
         false,
-        Some(("Ends", "Runs out Thu 10 Dec 23:37")),
+        Some(("Ends", "Runs out 10 Dec 23:37")),
     ),
     (
         "UTC",
@@ -1441,7 +1441,7 @@ const ROWS: &[Row] = &[
         23650410510640,
         3259623238470,
         false,
-        Some(("Ends", "Runs out Sun 22 Nov 11:33")),
+        Some(("Ends", "Runs out 22 Nov 11:33")),
     ),
     (
         "UTC",
@@ -1621,7 +1621,7 @@ const ROWS: &[Row] = &[
         28136021025159,
         13462004408221,
         false,
-        Some(("Ends", "Runs out Fri 11 Dec 1:30 PM")),
+        Some(("Ends", "Runs out 11 Dec 1:30 PM")),
     ),
     (
         "Australia/Lord_Howe",
@@ -1837,7 +1837,7 @@ const ROWS: &[Row] = &[
         6120000000000,
         -11505600000000,
         false,
-        Some(("Ends", "Runs out Thu 5 Nov 22:53")),
+        Some(("Ends", "Runs out 5 Nov 22:53")),
     ),
     (
         "-05:00",
@@ -1957,7 +1957,7 @@ const ROWS: &[Row] = &[
         7920000000000,
         -4521600000000,
         false,
-        Some(("Ends", "Runs out Fri 13 Nov 14:46")),
+        Some(("Ends", "Runs out 13 Nov 14:46")),
     ),
     (
         "Europe/Lisbon",
@@ -2125,7 +2125,7 @@ const ROWS: &[Row] = &[
         10440000000000,
         -5112000000000,
         false,
-        Some(("Ends", "Runs out Fri 13 Nov 23:00")),
+        Some(("Ends", "Runs out 13 Nov 23:00")),
     ),
     (
         "-05:00",
@@ -2149,7 +2149,7 @@ const ROWS: &[Row] = &[
         10800000000000,
         -3715200000000,
         false,
-        Some(("Ends", "Runs out Thu 12 Nov 20:45")),
+        Some(("Ends", "Runs out 12 Nov 20:45")),
     ),
     (
         "Europe/Lisbon",

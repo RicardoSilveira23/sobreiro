@@ -324,7 +324,7 @@ mod tests {
         );
         assert_eq!(
             lines("far-ends", FlyoutStyle::Bars)[3],
-            "AI credits, 41% used, Runs out Thu 3 Dec 12:00 PM, resets in 18d 10h, 6,150 of 15,000 credits"
+            "AI credits, 41% used, Runs out 3 Dec 12:00 PM, resets in 18d 10h, 6,150 of 15,000 credits"
         );
     }
 
