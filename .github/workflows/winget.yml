@@ -1,0 +1,72 @@
+name: Winget
+
+# After a release is published, opens the pull request that adds its version to winget-pkgs.
+#
+# A release made by the Release workflow carries the repository token's identity, and GitHub does
+# not start a `release` workflow from such an event, so this one follows the Release workflow's
+# completion instead.
+#
+# It does nothing until the repository variable WINGET_ENABLED is `true`, which is set once the
+# first manifest (packaging/winget) has been accepted into winget-pkgs and the secret WINGET_TOKEN
+# is configured. Run by hand, it submits the tag given.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to submit, for example v2.1.1
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  winget:
+    if: >-
+      vars.WINGET_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      startsWith(github.event.workflow_run.head_branch, 'v')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {}
+    env:
+      TAG: ${{ github.event.inputs.tag || github.event.workflow_run.head_branch }}
+      KOMAC_VERSION: 2.17.2
+      KOMAC_SHA256: b03b020eec98acfb0b53e284a6e21815b884be33de6785b97e7a120f0e748966
+    steps:
+      # Only a 2.x or later release without a hyphen (a pre-release) goes to winget.
+      - name: Check the tag
+        id: tag
+        run: |
+          if [[ "$TAG" =~ ^v([2-9]|[1-9][0-9]+)\.[0-9]+\.[0-9]+$ ]]; then
+            echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "$TAG is not submitted to winget"
+          fi
+
+      # Komac, the winget manifest tool, from a pinned release whose hash is checked before it
+      # runs. Nothing else is downloaded or installed.
+      - name: Get Komac
+        if: steps.tag.outputs.version != ''
+        run: |
+          name="komac-${KOMAC_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          curl --fail --silent --show-error --location --proto '=https' --output "$RUNNER_TEMP/$name" \
+            "https://github.com/russellbanks/Komac/releases/download/v${KOMAC_VERSION}/$name"
+          echo "${KOMAC_SHA256}  $RUNNER_TEMP/$name" | sha256sum --check --strict
+          mkdir "$RUNNER_TEMP/komac"
+          tar -xzf "$RUNNER_TEMP/$name" -C "$RUNNER_TEMP/komac"
+
+      - name: Submit to winget
+        if: steps.tag.outputs.version != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          "$RUNNER_TEMP/komac/komac" update RicardoSilveira23.Sobreiro --version "$VERSION" \
+            --urls "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/Sobreiro.exe" \
+            --release-notes-url "https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}" \
+            --submit
