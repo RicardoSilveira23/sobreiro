@@ -7,9 +7,11 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, posix, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
-// The policy every page carries: nothing loads from another host, no inline script or style.
+// The policy every page carries: nothing loads from another host but Cloudflare Web Analytics'
+// beacon, which Cloudflare adds to each page as it serves it, and the address it reports to; no
+// inline script or style.
 export const CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'";
+  "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://cloudflareinsights.com; base-uri 'none'; form-action 'none'";
 
 const OTHER_HOST = /^(https?:)?\/\//i;
 const OTHER_SCHEME = /^[a-z][a-z0-9+.-]*:/i;

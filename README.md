@@ -206,7 +206,8 @@ every pull request and push to `main`, kept for 14 days as the artifact `Sobreir
 
 The site is plain HTML and CSS in `site/`, with no build step. Preview it with
 `python -m http.server` from `site/`, or with `npm ci` then `npm run dev` to serve it as
-Cloudflare does, and check it with `npm run check`. The site loads nothing from other hosts. A
+Cloudflare does, and check it with `npm run check`. The site loads nothing from other hosts but
+Cloudflare Web Analytics' beacon, which Cloudflare adds to each page and which sets no cookies. A
 Cloudflare Worker serves it: `main` at
 <https://sobreiro.ricardosilveira.dev>, with a staging copy and each pull request's preview
 kept private.
