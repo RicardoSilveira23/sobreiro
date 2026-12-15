@@ -59,7 +59,7 @@ test("the lead carries the table's figures, each in a .n span", () => {
 test("the note's machine sentence is what docs/baseline.md says", () => {
   assert.match(md, /measured on one desktop PC running Windows 11 at 100% display scale/);
   assert.match(page, /on one desktop PC with Windows&nbsp;11 at <span class="n">100%<\/span> scale/);
-  assert.match(page, /Measured on <span class="n">v2\.0\.0<\/span> against <span class="n">v1\.1<\/span>/);
+  assert.match(page, /Measured on <span class="n">v2\.0<\/span> against <span class="n">v1\.1<\/span>/);
 });
 
 test("without a 2.0 row it builds: the lead on 1.1, no charts, no picture", () => {
@@ -157,13 +157,13 @@ test("a cell that is not a figure stops the build", () => {
 
 
 test("the README says the same, and shows the picture and table once 2.0 has a row", () => {
-  assert.doesNotMatch(readmeBlock(comparison(without20)), /comparison\.svg|\| 2\.0\.0/);
+  assert.doesNotMatch(readmeBlock(comparison(without20)), /comparison\.svg|\| v2\.0/);
   const r = readmeBlock(comparison(with20));
-  assert.match(r, /<img src="docs\/images\/comparison\.svg" width="760" alt="Private memory: 1\.1 96 MB, 2\.0 7 MB\./);
+  assert.match(r, /<img src="docs\/images\/comparison\.svg" width="760" alt="Private memory: v1\.1 96 MB, v2\.0 7 MB\./);
   assert.match(r, /^\| Sobreiro\.exe \| 168\.9 MB \| 9\.3 MB, 18× smaller \|$/m);
   assert.match(r, /^## How light it is$/m);
   assert.match(r, /^The Rust rewrite, v2\.0, took private memory from 96 MB to 7 MB\.$/m);
-  assert.match(r, /^Measured on v2\.0\.0 against v1\.1, on one desktop PC/m);
+  assert.match(r, /^Measured on v2\.0 against v1\.1, on one desktop PC/m);
   assert.match(readmeBlock(comparison(without20)), /^Sobreiro v1\.1 had already cut idle CPU from /m);
 });
 

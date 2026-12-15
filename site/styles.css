@@ -214,6 +214,8 @@ figure { margin: 0; }
 /* The middle term is mostly rem, so the heading grows with the reader's text size, not only the window. */
 .hero h1 { font-size: clamp(2.5rem, 2.25rem + 1.5vw, 3.75rem); letter-spacing: -0.025em; font-variation-settings: "opsz" 96; }
 .lede { margin-top: 26px; font-size: var(--t-lead); line-height: 1.55; max-width: 36ch; color: var(--fg-soft); }
+/* The Rust logo, inline in the lede in the lede's own colour; smaller than the line box, so the line keeps its height. */
+.lede .rust { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.28em; margin: 0 0.15em; }
 .hero .paint-btn { margin-top: 36px; }
 .req { margin-top: 16px; font-size: var(--t-label); line-height: 1.6; max-width: 50ch; color: var(--fg-soft); }
 /* Before the run: the warning an unsigned app gets, and where the manual says more. */

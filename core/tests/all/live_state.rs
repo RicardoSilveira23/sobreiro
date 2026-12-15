@@ -27,7 +27,7 @@ fn each_problem_has_a_sentence() {
         ),
         (
             ProviderState::BadAnswer,
-            "Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)",
+            "Anthropic's usage address refused the request, or sent an answer this Sobreiro can't read. If it keeps happening, get a newer Sobreiro. (C106)",
         ),
     ];
     for (state, text) in rows {

@@ -84,7 +84,7 @@ fn each_problem_has_its_sentence() {
         ),
         (
             ProviderState::BadAnswer,
-            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (G106)",
+            "GitHub's usage address refused the request, or sent an answer this Sobreiro can't read. If it keeps happening, get a newer Sobreiro. (G106)",
         ),
     ] {
         let r = reading(now(), CopilotSource::Live);
@@ -1011,7 +1011,7 @@ const ROWS: &[Row] = &[
         "America/Santiago",
         "en-GB",
         Some(
-            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (G106)",
+            "GitHub's usage address refused the request, or sent an answer this Sobreiro can't read. If it keeps happening, get a newer Sobreiro. (G106)",
         ),
     ),
     (
@@ -1022,7 +1022,7 @@ const ROWS: &[Row] = &[
         "Australia/Lord_Howe",
         "wide",
         Some(
-            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (G106)",
+            "GitHub's usage address refused the request, or sent an answer this Sobreiro can't read. If it keeps happening, get a newer Sobreiro. (G106)",
         ),
     ),
     (
@@ -1033,7 +1033,7 @@ const ROWS: &[Row] = &[
         "+09:00",
         "en-US",
         Some(
-            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (G106) As of 6:46 PM.",
+            "GitHub's usage address refused the request, or sent an answer this Sobreiro can't read. If it keeps happening, get a newer Sobreiro. (G106) As of 6:46 PM.",
         ),
     ),
     (
@@ -1044,7 +1044,7 @@ const ROWS: &[Row] = &[
         "+05:45",
         "pt-PT",
         Some(
-            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (G106) As of 14:04.",
+            "GitHub's usage address refused the request, or sent an answer this Sobreiro can't read. If it keeps happening, get a newer Sobreiro. (G106) As of 14:04.",
         ),
     ),
     (
@@ -1055,7 +1055,7 @@ const ROWS: &[Row] = &[
         "America/Santiago",
         "astral",
         Some(
-            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (G106) As of 2 Nov 🌅🌅🌅🌅🌅🌅 7:19.",
+            "GitHub's usage address refused the request, or sent an answer this Sobreiro can't read. If it keeps happening, get a newer Sobreiro. (G106) As of 2 Nov 🌅🌅🌅🌅🌅🌅 7:19.",
         ),
     ),
     (
@@ -1066,7 +1066,7 @@ const ROWS: &[Row] = &[
         "UTC",
         "pt-PT",
         Some(
-            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (G106) From the Copilot CLI, as of 09:48.",
+            "GitHub's usage address refused the request, or sent an answer this Sobreiro can't read. If it keeps happening, get a newer Sobreiro. (G106) From the Copilot CLI, as of 09:48.",
         ),
     ),
     (
@@ -1077,7 +1077,7 @@ const ROWS: &[Row] = &[
         "-05:00",
         "astral",
         Some(
-            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (G106) From the Copilot CLI, as of 🌅🌅🌅🌅🌅🌅 4:30.",
+            "GitHub's usage address refused the request, or sent an answer this Sobreiro can't read. If it keeps happening, get a newer Sobreiro. (G106) From the Copilot CLI, as of 🌅🌅🌅🌅🌅🌅 4:30.",
         ),
     ),
     (
@@ -1088,7 +1088,7 @@ const ROWS: &[Row] = &[
         "Europe/Lisbon",
         "en-GB",
         Some(
-            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (G106) From the Copilot CLI, as of 09:46.",
+            "GitHub's usage address refused the request, or sent an answer this Sobreiro can't read. If it keeps happening, get a newer Sobreiro. (G106) From the Copilot CLI, as of 09:46.",
         ),
     ),
     (
@@ -1099,7 +1099,7 @@ const ROWS: &[Row] = &[
         "America/Havana",
         "wide",
         Some(
-            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (G106) From the Copilot CLI, as of Mon 12:19 ÀÉÎÕÜ ante meridiem do dia.",
+            "GitHub's usage address refused the request, or sent an answer this Sobreiro can't read. If it keeps happening, get a newer Sobreiro. (G106) From the Copilot CLI, as of Mon 12:19 ÀÉÎÕÜ ante meridiem do dia.",
         ),
     ),
     (
@@ -1110,7 +1110,7 @@ const ROWS: &[Row] = &[
         "UTC",
         "en-US",
         Some(
-            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (G106) From the Copilot CLI, as of 10:22 AM.",
+            "GitHub's usage address refused the request, or sent an answer this Sobreiro can't read. If it keeps happening, get a newer Sobreiro. (G106) From the Copilot CLI, as of 10:22 AM.",
         ),
     ),
 ];

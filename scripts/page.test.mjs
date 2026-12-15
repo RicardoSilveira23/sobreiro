@@ -275,7 +275,7 @@ test("the pill's states, each with a word, in the order of a limit coming closer
   const states = all(one(home, "ul.states"), "li");
   assert.equal(states.length, 4);
   const words = states.map((li) => li.kids.find((k) => k.tag === "b"));
-  assert.deepEqual(words.map(text), ["On track", "Getting close", "Nearly out", "Not updating"]);
+  assert.deepEqual(words.map(text), ["Plenty left", "Getting close", "Nearly out", "Not updating"]);
   assert.deepEqual(words.map(classes), [[], ["w-warn"], ["w-hot"], ["w-stale"]]);
   const levels = ["purple", "warn", "hot", "stale"];
   states.forEach((li, i) => {
@@ -379,7 +379,7 @@ test("the landing page and the README say GitHub is asked once for each sign-in,
   ];
   for (const t of said) {
     assert.doesNotMatch(t, /one request to each/i);
-    assert.match(t, /for each sign-in, up to five in turn, until GitHub accepts one with a credit budget/);
+    assert.match(t, /up to five (to GitHub|times), one sign-in at a time, until one has a credit budget/);
   }
 });
 
@@ -472,7 +472,7 @@ test("the stylesheet's themes come from tokens: light-dark(), and a switch for e
 });
 
 test("the ending names the plans, the Copilot ones as the key does", () => {
-  assert.match(text(one(one(home, "footer.foot"), "p.note")), /Needs Windows 11, and Claude Code on Pro, Max or Ultra, or GitHub Copilot Pro, Business or Enterprise\./);
+  assert.match(text(one(one(home, "footer.foot"), "p.note")), /Needs Windows 11 and either Claude Code on Pro, Max or Ultra, or GitHub Copilot Pro, Business or Enterprise\./);
   assert.match(text(one(home, "dl.key")), /Pro, Business or Enterprise/);
 });
 
@@ -493,7 +493,8 @@ test("the key names the plans for each row; the hero says lightweight", () => {
 
 test("the caveat says how to take it off, linking the manual", () => {
   const cav = one(home, "div.caveat");
-  assert.match(text(cav), /Disconnect puts your status line back/);
+  assert.match(text(cav), /Disconnect from Claude Code puts your status line back/);
+  assert.match(text(cav), /untick Start with Windows, quit, and delete the file and its data folder/);
   assert.ok(all(cav, "a").some((a) => a.attrs.href === "manual/#uninstall"));
 });
 
@@ -518,7 +519,10 @@ test("the README opens with the landing page's headline, lede and requirement li
   const lead = all(readmeDoc, "p").find((p) => all(p, "b").some((b) => text(b) === HEADLINE));
   assert.ok(lead, "the headline, in bold, under the name");
   const lines = lead.kids.filter((k) => k.tag !== "br").map(text).filter(Boolean);
-  assert.deepEqual(lines, [text(one(home, "h1")), text(one(home, "p.lede")), text(one(home, "p.req"))]);
+  // The lede's line break is a space in the README's one line; its Rust logo is the landing page's alone.
+  const lede = one(home, "p.lede");
+  const ledeLine = text({ ...lede, kids: lede.kids.map((k) => (k.tag === "br" ? { tag: "#text", text: " ", kids: [] } : k)) });
+  assert.deepEqual(lines, [text(one(home, "h1")), ledeLine, text(one(home, "p.req"))]);
   assert.ok(all(readmeDoc, "a").some((a) => a.attrs.href === DOWNLOAD && text(a) === "Download Sobreiro.exe"), "the same download");
 });
 

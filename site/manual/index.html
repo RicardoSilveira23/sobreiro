@@ -126,7 +126,7 @@
         <ul>
           <li>It changes only <code>statusLine</code>.</li>
           <li>It saves a backup next to the file first, named <code>settings.json.sobreiro-&lt;date&gt;-&lt;time&gt;.bak</code>. Disconnect saves one too.</li>
-          <li>If you already have a status line command, the bridge runs it and passes its output through. Otherwise it prints <code>5h 8% · 7d 44%</code>, with <code>· spend</code> and its % when you have a spend limit.</li>
+          <li>If you already have a status line command, the bridge runs it and passes its output through. Otherwise it prints <code>5h 8% · 7d 44%</code>, followed by <code>· spend</code> and its % when you have a spend limit.</li>
           <li>Moving Sobreiro.exe later doesn&rsquo;t break the status line, since it runs the copy. When Sobreiro starts and the status line runs that copy, it brings the copy up to date, or puts it back if you deleted it.</li>
           <li>A status line that still runs a bridge elsewhere, such as an unzipped <span class="n">0.7.0</span> folder, shows <span class="ui">Reconnect to Claude Code</span> and <span class="ui">Disconnect from Claude Code</span> in the menu. Until you reconnect, the old bridge keeps feeding the same <code>usage.json</code>.</li>
         </ul>
@@ -161,7 +161,7 @@
       <h2 id="shows-h">What it shows</h2>
       <div class="topic">
         <h3 id="github-copilot-claude-code-or-both">Claude Code, GitHub Copilot or both</h3>
-        <p>Sobreiro shows each service it finds on this PC. GitHub Copilot shows once there&rsquo;s a reading with a credit budget (Business, Enterprise or Pro), live or from the Copilot CLI&rsquo;s cache. Copilot Free has none, so it isn&rsquo;t shown. Claude Code shows once it&rsquo;s signed in here, has a reading, or is connected. With neither, it shows Claude Code&rsquo;s, with no data yet. A service that isn&rsquo;t shown has no pill block, tray icon or details section.</p>
+        <p>Sobreiro shows each service it finds on this PC. GitHub Copilot shows once there&rsquo;s a reading with a credit budget (Pro, Business or Enterprise), live or from the Copilot CLI&rsquo;s cache. Copilot Free has none, so it isn&rsquo;t shown. Claude Code shows once it&rsquo;s signed in here, has a reading, or is connected. If it finds neither, it shows Claude Code&rsquo;s block with no data yet. A service that isn&rsquo;t shown has no pill block, tray icon or details section.</p>
       </div>
 
       <div class="topic with-fig">
@@ -216,7 +216,7 @@
       <div class="topic with-fig">
         <div class="topic-text">
           <h3 id="the-details">The details</h3>
-          <p>Left-click a tray icon or the pill. The details panel is black or white, following Windows.</p>
+          <p>Left-click a tray icon or the pill. The details are black or white, following Windows.</p>
           <ul>
             <li>Under the Claude Code heading, <b class="ui">Session</b> and <b class="ui">Weekly</b> (and <b class="ui">Spend</b>, when your plan has a spend limit) each show the figure, a bar, a badge and a line like <b class="ui">resets in <span class="n">2</span>h <span class="n">21</span>m</b>.</li>
             <li>Under the GitHub Copilot heading, which comes second when both show, one <b class="ui">AI credits</b> row shows the figure, a badge, <b class="ui">resets in <span class="n">20</span>d <span class="n">10</span>h</b> and <b class="ui"><span class="n">2,550</span> of <span class="n">15,000</span> credits</b>.</li>
@@ -250,7 +250,7 @@
 
       <div class="topic">
         <h3 id="toasts-at-80-and-95">Toasts at 80% and 95%</h3>
-        <p>Once per reset period for each limit, a toast comes from that service&rsquo;s tray icon. Copilot&rsquo;s is titled <b class="ui">Copilot AI credits <span class="n">80%</span> used</b>. Claude Code&rsquo;s reads <b class="ui">Session <span class="n">82%</span> used</b>, over <b class="ui">Runs out <span class="n">4:40</span> PM · resets in <span class="n">2</span>h</b>.</p>
+        <p>Once per reset period for each limit, a toast comes from that service&rsquo;s tray icon. Copilot&rsquo;s is titled <b class="ui">Copilot AI credits <span class="n">80%</span> used</b>. Claude Code&rsquo;s is titled <b class="ui">Session <span class="n">82%</span> used</b>, with <b class="ui">Runs out <span class="n">4:40</span> PM · resets in <span class="n">2</span>h</b> under it.</p>
         <p>They need Windows notifications on: see <a href="#limits">Known limits</a>.</p>
       </div>
       <p class="to-toc"><a href="#contents">Back to contents<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></a></p>
@@ -266,15 +266,15 @@
         <dl class="menu-list">
           <div><dt><span class="ui">Sign in to Claude Code</span> or <span class="ui">Sign out of Claude Code</span></dt><dd>Only while Claude Code shows. Sign in when its sign-in has expired, was refused or is missing; Sign out while it is signed in, to change accounts. See <a href="#signin">Signing Claude Code in and out</a>.</dd></div>
           <div><dt><span class="ui">Connect to Claude Code</span></dt><dd>Or <span class="ui">Disconnect from Claude Code</span> once connected, or both <span class="ui">Reconnect</span> and <span class="ui">Disconnect</span> when the status line runs a bridge elsewhere. See <a href="#connect">Connect to Claude Code</a>.</dd></div>
-          <div><dt><span class="ui">Bar colour</span>, <span class="ui">Pace</span>, <span class="ui">Show</span></dt><dd>See <a href="#bar-colour">Bar colour</a>, <a href="#pace">Pace</a> and <a href="#show">Show</a> below.</dd></div>
-          <div><dt><span class="ui">Start with Windows</span></dt><dd>Starts Sobreiro when you sign in to Windows. Bar colour, Pace and Show are kept in <code>config.json</code>.</dd></div>
+          <div><dt><span class="ui">Bar colour</span>, <span class="ui">Pace</span>, <span class="ui">Show</span></dt><dd>See <a href="#bar-colour">Bar colour</a>, <a href="#pace">Pace</a> and <a href="#show">Show</a> below. All three are kept in <code>config.json</code>.</dd></div>
+          <div><dt><span class="ui">Start with Windows</span></dt><dd>Starts Sobreiro when you sign in to Windows.</dd></div>
           <div><dt><span class="ui">Open data folder</span>, <span class="ui">Copy diagnostics</span>, <span class="ui">About Sobreiro</span>, <span class="ui">Quit</span></dt><dd>Copy diagnostics copies a report that is safe to paste in an issue.</dd></div>
         </dl>
       </div>
 
       <div class="topic">
         <h3 id="bar-colour">Bar colour</h3>
-        <p><span class="ui">Sobreiro purple</span>, or the <span class="ui">Windows accent</span>. The accent is used only where it reads against the details panel&rsquo;s ground, and the bars stay purple where it doesn&rsquo;t. Amber and red stay as they are. On a taskbar that shows the accent colour itself, the rings are white or black, like the clock.</p>
+        <p><span class="ui">Sobreiro purple</span>, or the <span class="ui">Windows accent</span>. The accent is used only where it shows clearly on the details&rsquo; background, and the bars stay purple where it doesn&rsquo;t. Amber and red stay as they are. On a taskbar that shows the accent colour itself, the rings are white or black, like the clock.</p>
         <div class="crops">
           <figure class="crop" aria-labelledby="purple-cap">
             <picture>
@@ -324,16 +324,16 @@
         <p>The last line of the details says so. It also says when Claude Code isn&rsquo;t signed in, when Anthropic asks it to wait, when it can&rsquo;t reach Anthropic, or when the answer is one it can&rsquo;t read.</p>
       </div>
       <div class="topic">
-        <h3 id="when-anthropic-says-too-often">When Anthropic says too often</h3>
-        <p>It waits <span class="n">5</span> minutes, or what Anthropic asks, and doubles that up to <span class="n">30</span>.</p>
+        <h3 id="when-anthropic-says-too-often">When Anthropic asks it to slow down</h3>
+        <p>It waits <span class="n">5</span> minutes, or as long as Anthropic asks, and doubles the wait each time, up to <span class="n">30</span> minutes.</p>
       </div>
       <div class="topic">
         <h3 id="with-the-status-line">With the status line</h3>
-        <p>Its readings merge with the status line&rsquo;s, and within a reset period they replace them whatever the %, so the icon, the details and toasts stay current whichever app you use. If Live usage fails, the status line&rsquo;s readings still show.</p>
+        <p>Its readings merge with the status line&rsquo;s. Within a reset period, a Live usage reading always replaces the status line&rsquo;s, even if it is lower, so the icon, the details and toasts stay current whichever app you use. If Live usage fails, the status line&rsquo;s readings still show.</p>
       </div>
       <div class="topic">
         <h3 id="copilot-live-the-same-way">Copilot, live the same way</h3>
-        <p>Copilot&rsquo;s credits come from GitHub on the same schedule, and back off the same way when GitHub says too often. As Sobreiro starts, the Copilot CLI&rsquo;s cached reading fills in at once, and a live reading takes over when GitHub answers.</p>
+        <p>Copilot&rsquo;s credits come from GitHub on the same schedule, and back off the same way when GitHub asks it to slow down. As Sobreiro starts, the Copilot CLI&rsquo;s cached reading fills in at once, and a live reading takes over when GitHub answers.</p>
       </div>
       <p class="to-toc"><a href="#contents">Back to contents<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></a></p>
     </div>
@@ -344,14 +344,14 @@
       <h2 id="data-h">What it reads and sends</h2>
       <div class="topic">
         <h3 id="claude-codes-sign-in">Claude Code&rsquo;s sign-in</h3>
-        <p>The access token in <code>.credentials.json</code>, in the Claude config folder (<code>%USERPROFILE%\.claude</code>, or <code>CLAUDE_CONFIG_DIR</code> when it is a full path), into memory, for one request at a time. It never stores, logs or renews it.</p>
+        <p>Sobreiro reads the access token in <code>.credentials.json</code>, in the Claude config folder (<code>%USERPROFILE%\.claude</code>, or <code>CLAUDE_CONFIG_DIR</code> when it is a full path), into memory, for one request at a time. It never stores, logs or renews it.</p>
       </div>
       <div class="topic">
         <h3 id="a-github-sign-in">A GitHub sign-in</h3>
-        <p>On every PC, with or without Copilot, Sobreiro looks for one every <span class="n">5</span> minutes, and when the details open on a reading over a minute old. It tries these in order, one request each, stopping at the first GitHub accepts with a credit budget:</p>
+        <p>On every PC, with or without Copilot, Sobreiro looks for one every <span class="n">5</span> minutes, and when the details open on a reading over a minute old. It tries these in order, one request each, stopping at the first one GitHub accepts with a credit budget:</p>
         <ol class="steps steps-sm">
           <li><p>The <code>COPILOT_GITHUB_TOKEN</code>, <code>GH_TOKEN</code> and <code>GITHUB_TOKEN</code> variables.</p></li>
-          <li><p>The Copilot CLI&rsquo;s sign-in in Windows Credential Manager. To find it, Sobreiro may list the Credential Manager entries, but only on a PC where the Copilot CLI has been used, and it keeps only that one.</p></li>
+          <li><p>The Copilot CLI&rsquo;s sign-in in Windows Credential Manager. To find it, Sobreiro may list the Credential Manager entries, but only on a PC where the Copilot CLI has been used, and it uses only that one entry.</p></li>
           <li><p><code>gh auth token --hostname github.com</code>.</p></li>
         </ol>
         <p>Each is read into memory for one request at a time. Sobreiro never stores, logs or renews it. Copilot shows only for a plan with a credit budget.</p>
@@ -366,7 +366,7 @@
       </div>
       <div class="topic">
         <h3 id="signin" tabindex="-1">Signing Claude Code in and out</h3>
-        <p><span class="ui">Sign in to Claude Code</span> runs Claude Code in a console you don&rsquo;t see, in Sobreiro&rsquo;s data folder: <code>claude</code> for a sign-in that ran out, so Claude Code renews it, and <code>claude auth login</code> otherwise, which opens your browser. Once Claude Code saves the new sign-in, the console closes. If Claude Code needs you (the browser didn&rsquo;t open, a folder to trust, an error) the console is shown as it stands and you go on there.</p>
+        <p><span class="ui">Sign in to Claude Code</span> runs Claude Code in a console you don&rsquo;t see, in Sobreiro&rsquo;s data folder: <code>claude</code> for a sign-in that ran out, so Claude Code renews it, and <code>claude auth login</code> otherwise, which opens your browser. Once Claude Code saves the new sign-in, the console closes. If Claude Code needs you (the browser didn&rsquo;t open, a folder to trust, an error), the console is shown as it stands and you carry on there.</p>
         <p><span class="ui">Sign out of Claude Code</span> asks first, then runs <code>claude auth logout</code>; Claude Code in every terminal and editor on this PC will need to sign in again. Sobreiro only watches the sign-in file&rsquo;s time of change; it renews and removes nothing itself.</p>
       </div>
       <div class="topic">
@@ -400,7 +400,7 @@
       </div>
       <div class="topic">
         <h3 id="for-it-the-token-in-memory">For IT: the token in memory</h3>
-        <p>The last access token, Claude&rsquo;s or GitHub&rsquo;s, can stay in the app&rsquo;s memory after its request, until that memory is used again. The app holds no refresh token.</p>
+        <p>The last access token, Claude Code&rsquo;s or GitHub&rsquo;s, can stay in the app&rsquo;s memory after its request, until that memory is used again. The app holds no refresh token.</p>
       </div>
       <p class="to-toc"><a href="#contents">Back to contents<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></a></p>
     </div>
@@ -420,7 +420,7 @@
       <figure class="m" aria-labelledby="m-start"><figcaption id="m-start">Start to the pill</figcaption><p class="big"><b>9.4×</b> faster</p><div class="pair"><p><span>v1.1</span><i data-w="1"></i><em>0.47 s</em></p><p class="new"><span>v2.0</span><i data-w="0.106"></i><em>0.05 s</em></p></div></figure>
       <figure class="m" aria-labelledby="m-exe"><figcaption id="m-exe">Sobreiro.exe</figcaption><p class="big"><b>15×</b> smaller</p><div class="pair"><p><span>v1.1</span><i data-w="1"></i><em>168.9 MB</em></p><p class="new"><span>v2.0</span><i data-w="0.069"></i><em>11.6 MB</em></p></div></figure>
     </div>
-    <p class="note"><span>Measured on <span class="n">v2.0.0</span> against <span class="n">v1.1</span>, on one desktop PC with Windows&nbsp;11 at <span class="n">100%</span> scale: these are <span class="n">v2.0.0</span>’s figures, not a later release’s. Start to the pill is the later starts’ median. Bars start at zero; shorter is better.</span><a class="how" href="https://github.com/RicardoSilveira23/sobreiro/blob/main/docs/baseline.md">How it is measured</a></p>
+    <p class="note"><span>Measured on <span class="n">v2.0</span> against <span class="n">v1.1</span>, on one desktop PC with Windows&nbsp;11 at <span class="n">100%</span> scale: these are <span class="n">v2.0</span>’s figures, not a later release’s. Start to the pill is the median of the starts after the first. Bars start at zero; shorter is better.</span><a class="how" href="https://github.com/RicardoSilveira23/sobreiro/blob/main/docs/baseline.md">How it is measured</a></p>
   </div>
   <!-- /comparison -->
       <p class="to-toc"><a href="#contents">Back to contents<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></a></p>
@@ -431,10 +431,10 @@
     <div class="wrap">
       <h2 id="uninstall-h">Uninstall</h2>
       <ol class="steps">
-        <li><p class="step-t">Disconnect from Claude Code</p><p>If you connected it, right-click the icon and choose <span class="ui">Disconnect from Claude Code</span>, so your status line is back as it was.</p></li>
+        <li><p class="step-t">Disconnect from Claude Code</p><p>If you connected it, right-click the tray icon and choose <span class="ui">Disconnect from Claude Code</span>, so your status line is back as it was.</p></li>
         <li><p class="step-t">Untick Start with Windows</p><p>In the same menu. It removes the entry that starts Sobreiro.exe when you sign in.</p></li>
         <li><p class="step-t">Quit</p><p>Choose <span class="ui">Quit</span> in the menu.</p></li>
-        <li><p class="step-t">Delete the files</p><p>Delete Sobreiro.exe, and <code>%LOCALAPPDATA%\Sobreiro</code>, its data and the bridge copy. The backups Connect and Disconnect made, <code>settings.json.sobreiro-&lt;date&gt;-&lt;time&gt;.bak</code>, stay in the Claude config folder beside <code>settings.json</code>; delete them too if you like.</p></li>
+        <li><p class="step-t">Delete the files</p><p>Delete Sobreiro.exe and the <code>%LOCALAPPDATA%\Sobreiro</code> folder, which holds its data and the bridge copy. The backups Connect and Disconnect made, <code>settings.json.sobreiro-&lt;date&gt;-&lt;time&gt;.bak</code>, stay in the Claude config folder beside <code>settings.json</code>; delete them too if you like.</p></li>
       </ol>
       <p class="to-toc"><a href="#contents">Back to contents<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></a></p>
     </div>
@@ -445,11 +445,11 @@
       <h2 id="limits-h">Known limits</h2>
       <div class="topic">
         <h3 id="terminal-only-when-live-usage-cant-fetch">Terminal only, when Live usage can&rsquo;t fetch</h3>
-        <p>When Live usage can&rsquo;t fetch (Claude Code not signed in, the sign-in refused or expired, Anthropic unreachable), the numbers update only through the status line, if you connected it, and only the terminal runs it. The VS Code extension never does, and neither does the desktop app (seen <span class="n">2026-11-09</span>), so usage there and on claude.ai, which counts against the same limits, shows up after your next response in the terminal. Between sessions the app shows the last values and their age, and a limit whose reset time has passed shows as reset.</p>
+        <p>When Live usage can&rsquo;t fetch (Claude Code not signed in, the sign-in refused or expired, Anthropic unreachable), the numbers update only through the status line, if you connected it, and only the terminal runs it. The VS Code extension never does, and neither does the desktop app (seen <span class="n">9</span> Nov <span class="n">2026</span>). Usage there and on claude.ai counts against the same limits, so it shows up only after your next response in the terminal. Between sessions the app shows the last values and their age, and a limit whose reset time has passed shows as reset.</p>
       </div>
       <div class="topic">
         <h3 id="several-sessions">Several sessions</h3>
-        <p>With several Claude Code sessions open, the higher used % within one reset period stays, so an idle session can&rsquo;t overwrite fresher numbers. A new period, or a new spend cap, replaces the old. Claude Code&rsquo;s own status line shows that session&rsquo;s numbers, so it can read lower than the tray.</p>
+        <p>With several Claude Code sessions open, the higher used % within one reset period stays, so an idle session can&rsquo;t overwrite fresher numbers. A new period, or a new spend limit, replaces the old. Claude Code&rsquo;s own status line shows that session&rsquo;s numbers, so it can read lower than the tray.</p>
       </div>
       <div class="topic">
         <h3 id="toasts-need-notifications-on">Toasts need notifications on</h3>
@@ -457,7 +457,7 @@
       </div>
       <div class="topic">
         <h3 id="plans">Plans</h3>
-        <p>Claude Code&rsquo;s limits appear only on Pro, Max and Ultra plans, or behind a gateway with a spend limit. Copilot&rsquo;s credits appear only with a monthly credit budget (Business, Enterprise or Pro), so Copilot Free isn&rsquo;t shown.</p>
+        <p>Claude Code&rsquo;s limits appear only on Pro, Max and Ultra plans, or behind a gateway with a spend limit. Copilot&rsquo;s credits appear only with a monthly credit budget (Pro, Business or Enterprise), so Copilot Free isn&rsquo;t shown.</p>
       </div>
       <div class="topic">
         <h3 id="no-per-model-limits">No per-model limits</h3>
@@ -474,7 +474,7 @@
   <section class="m-sec" id="codes" aria-labelledby="codes-h" tabindex="-1">
     <div class="wrap">
       <h2 id="codes-h">Error codes</h2>
-      <p class="sec-lede">A code names what went wrong: at the end of the line in the details that explains it, such as Live usage&rsquo;s, and in <code>log.txt</code> beside each warning and error. Its letter is the area: <b>B</b> the bridge and Connect, <b>C</b> Claude Code&rsquo;s Live usage, <b>F</b> files in the data folder, <b>G</b> GitHub Copilot, <b>P</b> the pill and the taskbar, <b>S</b> starting and the shell.</p>
+      <p class="sec-lede">Each warning and error has a code. It appears at the end of the details line that explains it (such as Live usage&rsquo;s) and beside the entry in <code>log.txt</code>. Its letter names the area: <b>B</b> the bridge and Connect, <b>C</b> Claude Code&rsquo;s Live usage, <b>F</b> files in the data folder, <b>G</b> GitHub Copilot, <b>P</b> the pill and the taskbar, <b>S</b> starting and the shell.</p>
       <!-- error-codes:start -->
       <p class="code-index">By letter: <a href="#codes-b" aria-label="B: the bridge and Connect">B</a> <a href="#codes-c" aria-label="C: Claude Code's Live usage">C</a> <a href="#codes-f" aria-label="F: files in the data folder">F</a> <a href="#codes-g" aria-label="G: GitHub Copilot">G</a> <a href="#codes-p" aria-label="P: the pill and the taskbar">P</a> <a href="#codes-s" aria-label="S: starting and the shell">S</a></p>
       <table class="codes">
@@ -492,8 +492,8 @@
           <tr id="C103" tabindex="-1"><th scope="row"><span class="code-id">C103</span> <span class="lvl lvl-err">Error</span></th><td>Anthropic didn't accept Claude Code's sign-in.</td><td>Right-click Sobreiro and choose <span class="ui">Sign in to Claude Code</span>.</td></tr>
           <tr id="C104" tabindex="-1"><th scope="row"><span class="code-id">C104</span> <span class="lvl lvl-warn">Warning</span></th><td>Anthropic asked Sobreiro to wait before asking again.</td><td>Nothing: Sobreiro asks again by itself.</td></tr>
           <tr id="C105" tabindex="-1"><th scope="row"><span class="code-id">C105</span> <span class="lvl lvl-warn">Warning</span></th><td>Sobreiro can't reach Anthropic.</td><td>Check the internet connection; Sobreiro tries again every <span class="n">2</span> minutes.</td></tr>
-          <tr id="C106" tabindex="-1"><th scope="row"><span class="code-id">C106</span> <span class="lvl lvl-err">Error</span></th><td>Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand.</td><td>If it lasts, install a newer Sobreiro.</td></tr>
-          <tr id="C107" tabindex="-1"><th scope="row"><span class="code-id">C107</span> <span class="lvl lvl-warn">Warning</span></th><td>Sobreiro could not find the folders it needs to start Claude Code's sign-in.</td><td>Restart Sobreiro, and if it lasts, report it with the diagnostics.</td></tr>
+          <tr id="C106" tabindex="-1"><th scope="row"><span class="code-id">C106</span> <span class="lvl lvl-err">Error</span></th><td>Anthropic's usage address refused the request, or sent an answer this Sobreiro can't read.</td><td>If it keeps happening, install a newer Sobreiro.</td></tr>
+          <tr id="C107" tabindex="-1"><th scope="row"><span class="code-id">C107</span> <span class="lvl lvl-warn">Warning</span></th><td>Sobreiro could not find the folders it needs to start Claude Code's sign-in.</td><td>Restart Sobreiro, and if it keeps happening, report it with the diagnostics.</td></tr>
           <tr id="C108" tabindex="-1"><th scope="row"><span class="code-id">C108</span> <span class="lvl lvl-warn">Warning</span></th><td>A Claude Code sign-in or sign-out is already under way.</td><td>Finish the one that is open, then try again.</td></tr>
           <tr id="C109" tabindex="-1"><th scope="row"><span class="code-id">C109</span> <span class="lvl lvl-warn">Warning</span></th><td>Sobreiro could not find Claude Code to sign in with.</td><td>Install Claude Code, or run it once from a terminal so Sobreiro can find it.</td></tr>
           <tr id="C110" tabindex="-1"><th scope="row"><span class="code-id">C110</span> <span class="lvl lvl-warn">Warning</span></th><td>Sobreiro could not start Claude Code.</td><td>Run <code>claude</code> from a terminal to sign in, then Sobreiro will see it.</td></tr>
@@ -505,9 +505,9 @@
           <tr class="grp"><th scope="rowgroup" colspan="3" id="codes-f" tabindex="-1"><span class="grp-l">F</span> files in the data folder</th></tr>
           <tr id="F101" tabindex="-1"><th scope="row"><span class="code-id">F101</span> <span class="lvl lvl-warn">Warning</span></th><td>The data folder could not be opened in Explorer.</td><td>Open the data folder by hand in Explorer.</td></tr>
           <tr id="F102" tabindex="-1"><th scope="row"><span class="code-id">F102</span> <span class="lvl lvl-warn">Warning</span></th><td><code>config.json</code> could not be read or saved.</td><td>Check that <code>config.json</code> is not open elsewhere or read-only, or delete it to start from the defaults.</td></tr>
-          <tr id="F103" tabindex="-1"><th scope="row"><span class="code-id">F103</span> <span class="lvl lvl-warn">Warning</span></th><td>The alert state file could not be saved, so an alert may show again.</td><td>Check that the data folder can be written to.</td></tr>
-          <tr id="F104" tabindex="-1"><th scope="row"><span class="code-id">F104</span> <span class="lvl lvl-warn">Warning</span></th><td>The data folder could not be made for the watch on <code>usage.json</code>.</td><td>Check that the data folder's place can be created and written to.</td></tr>
-          <tr id="F105" tabindex="-1"><th scope="row"><span class="code-id">F105</span> <span class="lvl lvl-warn">Warning</span></th><td>The watch on <code>usage.json</code> could not be set up or stopped, so figures wait for the next refresh.</td><td>Restart Sobreiro, and if it lasts, report it with the diagnostics.</td></tr>
+          <tr id="F103" tabindex="-1"><th scope="row"><span class="code-id">F103</span> <span class="lvl lvl-warn">Warning</span></th><td>The alert state file could not be saved, so a toast may show again.</td><td>Check that the data folder can be written to.</td></tr>
+          <tr id="F104" tabindex="-1"><th scope="row"><span class="code-id">F104</span> <span class="lvl lvl-warn">Warning</span></th><td>The data folder could not be made for the watch on <code>usage.json</code>.</td><td>Check that the data folder can be created and written to.</td></tr>
+          <tr id="F105" tabindex="-1"><th scope="row"><span class="code-id">F105</span> <span class="lvl lvl-warn">Warning</span></th><td>The watch on <code>usage.json</code> could not be set up or stopped, so figures wait for the next refresh.</td><td>Restart Sobreiro, and if it keeps happening, report it with the diagnostics.</td></tr>
           <tr id="F106" tabindex="-1"><th scope="row"><span class="code-id">F106</span> <span class="lvl lvl-warn">Warning</span></th><td><code>usage.json</code> was held by another program, so a Live usage reading was not saved.</td><td>Nothing: the next reading is saved by itself.</td></tr>
           <tr id="F107" tabindex="-1"><th scope="row"><span class="code-id">F107</span> <span class="lvl lvl-warn">Warning</span></th><td><code>usage.json</code> could not be written, so a Live usage reading was not saved.</td><td>Check that the data folder can be written to.</td></tr>
         </tbody>
@@ -518,32 +518,32 @@
           <tr id="G103" tabindex="-1"><th scope="row"><span class="code-id">G103</span> <span class="lvl lvl-err">Error</span></th><td>GitHub didn't accept the sign-in.</td><td>Sign in again with the Copilot CLI or <code>gh</code>.</td></tr>
           <tr id="G104" tabindex="-1"><th scope="row"><span class="code-id">G104</span> <span class="lvl lvl-warn">Warning</span></th><td>GitHub asked Sobreiro to wait before asking again.</td><td>Nothing: Sobreiro asks again by itself.</td></tr>
           <tr id="G105" tabindex="-1"><th scope="row"><span class="code-id">G105</span> <span class="lvl lvl-warn">Warning</span></th><td>Sobreiro can't reach GitHub.</td><td>Check the internet connection; Sobreiro tries again every <span class="n">2</span> minutes.</td></tr>
-          <tr id="G106" tabindex="-1"><th scope="row"><span class="code-id">G106</span> <span class="lvl lvl-err">Error</span></th><td>GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand.</td><td>If it lasts, install a newer Sobreiro.</td></tr>
+          <tr id="G106" tabindex="-1"><th scope="row"><span class="code-id">G106</span> <span class="lvl lvl-err">Error</span></th><td>GitHub's usage address refused the request, or sent an answer this Sobreiro can't read.</td><td>If it keeps happening, install a newer Sobreiro.</td></tr>
         </tbody>
         <tbody>
           <tr class="grp"><th scope="rowgroup" colspan="3" id="codes-p" tabindex="-1"><span class="grp-l">P</span> the pill and the taskbar</th></tr>
-          <tr id="P101" tabindex="-1"><th scope="row"><span class="code-id">P101</span> <span class="lvl lvl-warn">Warning</span></th><td>Sobreiro could not find the taskbar's buttons or tray icons, so the pill has no place.</td><td>Restart Explorer or Sobreiro, and if it lasts, report it with the diagnostics.</td></tr>
+          <tr id="P101" tabindex="-1"><th scope="row"><span class="code-id">P101</span> <span class="lvl lvl-warn">Warning</span></th><td>Sobreiro could not find the taskbar's buttons or tray icons, so the pill has no place.</td><td>Restart Explorer or Sobreiro, and if it keeps happening, report it with the diagnostics.</td></tr>
           <tr id="P102" tabindex="-1"><th scope="row"><span class="code-id">P102</span> <span class="lvl lvl-warn">Warning</span></th><td>The taskbar is not along the bottom of the screen, where the pill is drawn.</td><td>Move the taskbar to the bottom of the screen.</td></tr>
           <tr id="P103" tabindex="-1"><th scope="row"><span class="code-id">P103</span> <span class="lvl lvl-warn">Warning</span></th><td>There is no room for the pill between the taskbar's buttons and its tray icons.</td><td>Close some taskbar buttons, or hide some tray icons in the taskbar settings.</td></tr>
           <tr id="P104" tabindex="-1"><th scope="row"><span class="code-id">P104</span> <span class="lvl lvl-warn">Warning</span></th><td>The pill's place falls outside the screen it belongs to.</td><td>Move the taskbar back onto a screen that is connected.</td></tr>
-          <tr id="P105" tabindex="-1"><th scope="row"><span class="code-id">P105</span> <span class="lvl lvl-warn">Warning</span></th><td>The foreground window hook could not be set, so the pill may not follow other windows.</td><td>Restart Sobreiro, and if it lasts, report it with the diagnostics.</td></tr>
-          <tr id="P106" tabindex="-1"><th scope="row"><span class="code-id">P106</span> <span class="lvl lvl-warn">Warning</span></th><td>The pill's picture could not be made, so there is no pill.</td><td>Restart Sobreiro, and if it lasts, report it with the diagnostics.</td></tr>
-          <tr id="P107" tabindex="-1"><th scope="row"><span class="code-id">P107</span> <span class="lvl lvl-warn">Warning</span></th><td>The pill's window could not be shown, so there is no pill.</td><td>Restart Sobreiro, and if it lasts, report it with the diagnostics.</td></tr>
-          <tr id="P108" tabindex="-1"><th scope="row"><span class="code-id">P108</span> <span class="lvl lvl-warn">Warning</span></th><td>The pill's tooltip window did not come, or could not be made.</td><td>Restart Sobreiro, and if it lasts, report it with the diagnostics.</td></tr>
-          <tr id="P109" tabindex="-1"><th scope="row"><span class="code-id">P109</span> <span class="lvl lvl-warn">Warning</span></th><td>The pill's menu has no window of Sobreiro's to open from.</td><td>Restart Sobreiro, and if it lasts, report it with the diagnostics.</td></tr>
-          <tr id="P110" tabindex="-1"><th scope="row"><span class="code-id">P110</span> <span class="lvl lvl-warn">Warning</span></th><td>A tray icon could not be drawn.</td><td>Restart Sobreiro, and if it lasts, report it with the diagnostics.</td></tr>
-          <tr id="P111" tabindex="-1"><th scope="row"><span class="code-id">P111</span> <span class="lvl lvl-warn">Warning</span></th><td>A tray icon could not be added to the taskbar or changed.</td><td>Restart Explorer or Sobreiro, and if it lasts, report it with the diagnostics.</td></tr>
-          <tr id="P112" tabindex="-1"><th scope="row"><span class="code-id">P112</span> <span class="lvl lvl-warn">Warning</span></th><td>A balloon from a tray icon was not shown, because its icon is not in the taskbar or Windows refused it.</td><td>Check that notifications are on in Windows, and that the icon is shown in the taskbar.</td></tr>
+          <tr id="P105" tabindex="-1"><th scope="row"><span class="code-id">P105</span> <span class="lvl lvl-warn">Warning</span></th><td>The foreground window hook could not be set, so the pill may not follow other windows.</td><td>Restart Sobreiro, and if it keeps happening, report it with the diagnostics.</td></tr>
+          <tr id="P106" tabindex="-1"><th scope="row"><span class="code-id">P106</span> <span class="lvl lvl-warn">Warning</span></th><td>The pill's picture could not be made, so there is no pill.</td><td>Restart Sobreiro, and if it keeps happening, report it with the diagnostics.</td></tr>
+          <tr id="P107" tabindex="-1"><th scope="row"><span class="code-id">P107</span> <span class="lvl lvl-warn">Warning</span></th><td>The pill's window could not be shown, so there is no pill.</td><td>Restart Sobreiro, and if it keeps happening, report it with the diagnostics.</td></tr>
+          <tr id="P108" tabindex="-1"><th scope="row"><span class="code-id">P108</span> <span class="lvl lvl-warn">Warning</span></th><td>The pill's tooltip window did not appear, or could not be created.</td><td>Restart Sobreiro, and if it keeps happening, report it with the diagnostics.</td></tr>
+          <tr id="P109" tabindex="-1"><th scope="row"><span class="code-id">P109</span> <span class="lvl lvl-warn">Warning</span></th><td>The pill's menu has no window of Sobreiro's to open from.</td><td>Restart Sobreiro, and if it keeps happening, report it with the diagnostics.</td></tr>
+          <tr id="P110" tabindex="-1"><th scope="row"><span class="code-id">P110</span> <span class="lvl lvl-warn">Warning</span></th><td>A tray icon could not be drawn.</td><td>Restart Sobreiro, and if it keeps happening, report it with the diagnostics.</td></tr>
+          <tr id="P111" tabindex="-1"><th scope="row"><span class="code-id">P111</span> <span class="lvl lvl-warn">Warning</span></th><td>A tray icon could not be added to the taskbar or changed.</td><td>Restart Explorer or Sobreiro, and if it keeps happening, report it with the diagnostics.</td></tr>
+          <tr id="P112" tabindex="-1"><th scope="row"><span class="code-id">P112</span> <span class="lvl lvl-warn">Warning</span></th><td>A toast from a tray icon was not shown, because its icon is not in the taskbar or Windows refused it.</td><td>Check that notifications are on in Windows, and that the icon is shown in the taskbar.</td></tr>
         </tbody>
         <tbody>
           <tr class="grp"><th scope="rowgroup" colspan="3" id="codes-s" tabindex="-1"><span class="grp-l">S</span> starting and the shell</th></tr>
-          <tr id="S101" tabindex="-1"><th scope="row"><span class="code-id">S101</span> <span class="lvl lvl-err">Error</span></th><td>Sobreiro's hidden message window could not be made, so Sobreiro stopped.</td><td>Start Sobreiro again, and if it lasts, report it with the diagnostics.</td></tr>
-          <tr id="S102" tabindex="-1"><th scope="row"><span class="code-id">S102</span> <span class="lvl lvl-warn">Warning</span></th><td>A background thread could not start, so a task of Sobreiro did not run.</td><td>Close other programs to free memory, or restart Sobreiro.</td></tr>
+          <tr id="S101" tabindex="-1"><th scope="row"><span class="code-id">S101</span> <span class="lvl lvl-err">Error</span></th><td>Sobreiro's hidden message window could not be made, so Sobreiro stopped.</td><td>Start Sobreiro again, and if it keeps happening, report it with the diagnostics.</td></tr>
+          <tr id="S102" tabindex="-1"><th scope="row"><span class="code-id">S102</span> <span class="lvl lvl-warn">Warning</span></th><td>A background thread could not start, so one of Sobreiro's tasks did not run.</td><td>Close other programs to free memory, or restart Sobreiro.</td></tr>
           <tr id="S103" tabindex="-1"><th scope="row"><span class="code-id">S103</span> <span class="lvl lvl-warn">Warning</span></th><td>Sobreiro could not check whether it is already running, so a second copy may have started.</td><td>Quit the extra copy from the tray menu.</td></tr>
           <tr id="S104" tabindex="-1"><th scope="row"><span class="code-id">S104</span> <span class="lvl lvl-warn">Warning</span></th><td>The request that makes a running Sobreiro show its details could not be made, sent or heard.</td><td>Open the details from the tray icon instead.</td></tr>
-          <tr id="S105" tabindex="-1"><th scope="row"><span class="code-id">S105</span> <span class="lvl lvl-err">Error</span></th><td>Sobreiro could not start.</td><td>Start Sobreiro again, and if it lasts, report it with the diagnostics.</td></tr>
-          <tr id="S106" tabindex="-1"><th scope="row"><span class="code-id">S106</span> <span class="lvl lvl-err">Error</span></th><td>Sobreiro met an unexpected failure and stopped.</td><td>Start Sobreiro again, and if it lasts, report it with the diagnostics.</td></tr>
-          <tr id="S107" tabindex="-1"><th scope="row"><span class="code-id">S107</span> <span class="lvl lvl-warn">Warning</span></th><td>The diagnostics could not be copied to the clipboard.</td><td>Try again, and if it lasts, close the program that holds the clipboard.</td></tr>
+          <tr id="S105" tabindex="-1"><th scope="row"><span class="code-id">S105</span> <span class="lvl lvl-err">Error</span></th><td>Sobreiro could not start.</td><td>Start Sobreiro again, and if it keeps happening, report it with the diagnostics.</td></tr>
+          <tr id="S106" tabindex="-1"><th scope="row"><span class="code-id">S106</span> <span class="lvl lvl-err">Error</span></th><td>Sobreiro met an unexpected failure and stopped.</td><td>Start Sobreiro again, and if it keeps happening, report it with the diagnostics.</td></tr>
+          <tr id="S107" tabindex="-1"><th scope="row"><span class="code-id">S107</span> <span class="lvl lvl-warn">Warning</span></th><td>The diagnostics could not be copied to the clipboard.</td><td>Try again, and if it keeps happening, close the program that holds the clipboard.</td></tr>
         </tbody>
       </table>
       <!-- error-codes:end -->
@@ -557,7 +557,7 @@
     <div class="foot-cta">
       <div class="foot-say">
         <h2 id="close-h">Download it, open it. The pill appears beside the clock.</h2>
-        <p class="note">Needs <span class="nm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></svg>Windows&nbsp;11</span>, and <span class="nm"><svg class="ic" aria-hidden="true"><use href="#i-claude"/></svg>Claude Code</span> on Pro, Max or Ultra, or <span class="nm"><svg class="ic" aria-hidden="true"><use href="#i-copilot"/></svg>GitHub Copilot</span> Pro, Business or Enterprise. <a href="https://github.com/RicardoSilveira23/sobreiro/releases/latest">The latest release</a>.</p>
+        <p class="note">Needs <span class="nm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></svg>Windows&nbsp;11</span> and either <span class="nm"><svg class="ic" aria-hidden="true"><use href="#i-claude"/></svg>Claude Code</span> on Pro, Max or Ultra, or <span class="nm"><svg class="ic" aria-hidden="true"><use href="#i-copilot"/></svg>GitHub Copilot</span> Pro, Business or Enterprise. Or get it from <a href="https://github.com/RicardoSilveira23/sobreiro/releases/latest">the latest release</a>.</p>
       </div>
       <a class="paint-btn" href="https://github.com/RicardoSilveira23/sobreiro/releases/latest/download/Sobreiro.exe">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
@@ -566,8 +566,8 @@
     </div>
     <div class="foot-grid">
       <img src="../assets/img/sobreiro-mark.svg" width="32" height="32" alt="">
-      <p><b>Sobreiro</b> is Portuguese for cork oak. Its trunk in section is the tray&rsquo;s two rings.</p>
-      <p class="fine">Free software under <span class="n">GPL-3.0</span>. Not affiliated with Microsoft, GitHub or Anthropic. <a href="./" aria-current="page">Manual</a> · <a href="https://github.com/RicardoSilveira23/sobreiro">Source</a></p>
+      <p><b>Sobreiro</b> is Portuguese for cork oak. A cross-section of its trunk gives the tray icon its two rings.</p>
+      <p class="fine">Free software under <span class="n">GPL-3.0</span>. Not affiliated with Microsoft, GitHub, Anthropic or the Rust Foundation. Rust logo by the Rust Foundation, <a href="https://creativecommons.org/licenses/by/4.0/">CC&nbsp;BY&nbsp;4.0</a>, in one colour. <a href="./" aria-current="page">Manual</a> · <a href="https://github.com/RicardoSilveira23/sobreiro">Source</a></p>
     </div>
   </div>
 </footer>
