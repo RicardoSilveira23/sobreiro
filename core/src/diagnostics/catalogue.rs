@@ -96,7 +96,7 @@ pub const C105: ErrorCode = entry(
 pub const C106: ErrorCode = entry(
     "C106",
     Level::Error,
-    "Anthropic's usage address refused the request, or answered in a way this Sobreiro doesn't understand.",
+    "Anthropic's usage address refused the request, or sent an answer this Sobreiro can't read.",
     "If it keeps happening, install a newer Sobreiro.",
 );
 pub const C107: ErrorCode = entry(
@@ -218,7 +218,7 @@ pub const G105: ErrorCode = entry(
 pub const G106: ErrorCode = entry(
     "G106",
     Level::Error,
-    "GitHub's usage address refused the request, or answered in a way this Sobreiro doesn't understand.",
+    "GitHub's usage address refused the request, or sent an answer this Sobreiro can't read.",
     "If it keeps happening, install a newer Sobreiro.",
 );
 
