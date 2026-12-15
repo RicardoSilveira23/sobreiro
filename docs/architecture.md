@@ -113,6 +113,8 @@ period or a new spend cap replaces the old one. Several sessions all write `usag
   [baseline.md](baseline.md), measured the same way every time. The pill is the product:
   a change is judged on it first.
 - **The site** is plain HTML, CSS and a little script with no build step, served as it is by a
-  Worker. It loads nothing from other hosts. `scripts/check-site.mjs` checks it, and
+  Worker. It loads nothing from other hosts but Cloudflare Web Analytics' beacon, which
+  Cloudflare adds to each page as it serves it; the CSP allows that script and the address it
+  reports to, nothing else. `scripts/check-site.mjs` checks it, and
   [design.md](design.md) is its look. The README holds what it is, what it reads and sends,
   building from source and the licence, with a short "Run it"; the manual has every step in full.

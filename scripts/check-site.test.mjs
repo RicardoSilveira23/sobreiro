@@ -299,7 +299,7 @@ const WANT_CSP = `index.html: missing <meta http-equiv="Content-Security-Policy"
 test("the policy is the strict one, and every page carries it", () => {
   assert.equal(
     CSP,
-    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'",
+    "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://cloudflareinsights.com; base-uri 'none'; form-action 'none'",
   );
   const noCsp = "<!doctype html><html lang=\"en\"><head>" + HEAD.replace(CSP_META, "") + "</head><body></body></html>";
   assert.deepEqual(check({ "index.html": noCsp }), [WANT_CSP]);
