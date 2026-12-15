@@ -491,6 +491,10 @@ test("the key names the plans for each row; the hero says lightweight", () => {
   assert.match(text(one(home, "p.lede")), /^A lightweight tray app/);
 });
 
+test("the lede takes the hero column, not its own text width, so Safari keeps its first line whole", () => {
+  assert.match(read("site/styles.css"), /^\.lede \{ justify-self: stretch;/m);
+});
+
 test("the caveat says how to take it off, linking the manual", () => {
   const cav = one(home, "div.caveat");
   assert.match(text(cav), /Disconnect from Claude Code puts your status line back/);
