@@ -312,7 +312,7 @@ where-you-are bar and the back links are hidden.
 - **Text size**: the page works at 200% text and wide text spacing with no clipped or overlapping
   text; breakpoints that hold text use rem or container queries. Under 360px the button label
   keeps one line or wraps without overflow.
-- **Strict CSP**: each page carries the same `Content-Security-Policy` meta tag (`default-src 'none'`, scripts, styles, images and fonts from `'self'` only, apart from Cloudflare Web Analytics' beacon script and the address it reports to; `scripts/check-site.mjs` holds the exact policy). No inline `style` attribute, no inline script, no inline event handler, nothing
+- **Strict CSP**: each page carries the same `Content-Security-Policy` meta tag (`default-src 'none'`, scripts, styles, images and fonts from `'self'` only, apart from Cloudflare Web Analytics' beacon script, which reports to the site itself; `scripts/check-site.mjs` holds the exact policy). No inline `style` attribute, no inline script, no inline event handler, nothing
   loaded from another host (fonts, images, scripts and styles are all same-origin). Lengths that
   look dynamic are set from `data-*` attributes in the stylesheet or from classes.
 - **Structure**: a skip link (`.skip`), one h1 per page, sections labelled by their headings,
