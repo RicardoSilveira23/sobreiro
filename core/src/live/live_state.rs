@@ -29,7 +29,7 @@ fn sentence(state: ProviderState) -> Option<&'static str> {
             "Sobreiro can't reach Anthropic. Check the connection; it tries again every 2 minutes.",
         ),
         ProviderState::BadAnswer => Some(
-            "Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro.",
+            "Anthropic's usage address refused the request, or answered in a way this Sobreiro doesn't understand. If it keeps happening, look for a newer Sobreiro.",
         ),
     }
 }

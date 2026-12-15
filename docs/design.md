@@ -123,7 +123,11 @@ These reproduce the app and Windows. They are not brand colours.
   clamp(72px, 8vw, 120px). Bands alternate paper and mist; no tall empty bands.
 - Section order: hero, what you see (`.states`), the details, what it sends (`.sends`), the ending
   (`.foot`). The measured figures live in the manual (How light it is); the hero says light and
-  Rust in its lede, once.
+  Rust in its lede, once: two lines, the second "Built with" the Rust logo and the word Rust. The
+  logo is an inline `svg.rust` (`aria-hidden`, the word follows) filled with `currentColor`, so
+  it takes the lede's colour in both themes and in forced colours; 1.25em, inside the line box.
+  It is the Rust Foundation's logo under CC BY 4.0, credited with the change in the footer's
+  `.fine` line on both pages.
 - Hero: open on the page (no frame), copy beside the trunk (7/5 columns), ending on the drawn
   taskbar at the content width. The taskbar is in the first viewport at 1440x900, 2000x1000,
   1024x768, 768x1024 and 375x812. At 640px and under the trunk becomes a 160px band.

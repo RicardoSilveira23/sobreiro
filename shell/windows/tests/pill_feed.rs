@@ -681,7 +681,7 @@ fn each_claude_state_gives_its_footer() {
         ),
         (
             ProviderState::BadAnswer,
-            "Updated just now. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)",
+            "Updated just now. Anthropic's usage address refused the request, or answered in a way this Sobreiro doesn't understand. If it keeps happening, look for a newer Sobreiro. (C106)",
         ),
     ];
     for (state, footer) in cases {
@@ -713,7 +713,7 @@ fn each_copilot_state_gives_its_note() {
         ),
         (
             ProviderState::BadAnswer,
-            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (G106)",
+            "GitHub's usage address refused the request, or answered in a way this Sobreiro doesn't understand. If it keeps happening, look for a newer Sobreiro. (G106)",
         ),
     ];
     for (state, note) in cases {

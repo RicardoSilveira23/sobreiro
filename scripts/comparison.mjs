@@ -174,7 +174,7 @@ export function pageSection(c) {
     ].join("");
   });
   const measured = charts.length
-    ? `<span>Measured on ${ver(NEW)} against ${ver(old)}, on one desktop PC with Windows&nbsp;11 at <span class="n">100%</span> scale: these are ${ver(NEW)}’s figures, not a later release’s. Start to the pill is the later starts’ median. Bars start at zero; shorter is better.</span>`
+    ? `<span>Measured on ${ver(name(NEW))} against ${ver(old)}, on one desktop PC with Windows&nbsp;11 at <span class="n">100%</span> scale: these are ${ver(name(NEW))}’s figures, not a later release’s. Start to the pill is the median of the starts after the first. Bars start at zero; shorter is better.</span>`
     : "";
   return [
     OPEN,
@@ -210,7 +210,7 @@ export function docsBlock(c) {
       .join(" "),
     "",
     ...table,
-    'From the rows under [Releases](#releases). "Start to the pill" is the later starts\' median.' +
+    'From the rows under [Releases](#releases). "Start to the pill" is the median of the starts after the first.' +
       " The manual shows the same, under How light it is. Both are written by `node scripts/comparison.mjs` and" +
       " checked against the table by `npm run check`.",
     CLOSE,
@@ -222,9 +222,9 @@ export function readmeBlock(c) {
   const table = c.metrics.length
     ? [
         "",
-        `<p align="center"><img src="docs/images/comparison.svg" width="760" alt="${esc(c.metrics.map((m) => `${m.title}: ${m.figures.map((f, k) => `${c.charted[k].name} ${f.text}`).join(", ")}`).join(". "))}."></p>`,
+        `<p align="center"><img src="docs/images/comparison.svg" width="760" alt="${esc(c.metrics.map((m) => `${m.title}: ${m.figures.map((f, k) => `v${c.charted[k].name} ${f.text}`).join(", ")}`).join(". "))}."></p>`,
         "",
-        `| | ${c.charted.map((r) => r.build).join(" | ")} |`,
+        `| | ${c.charted.map((r) => `v${r.name}`).join(" | ")} |`,
         "|---|---|---|",
         ...c.metrics.map((m) => `| ${m.title} | ${m.figures[0].text} | ${m.figures[1].text}, ${m.multiple} |`),
       ]
@@ -236,7 +236,7 @@ export function readmeBlock(c) {
     ...(c.step || c.metrics.length ? [`${leadWords(c, (n) => `v${n}`, (f) => f.text).join("")}.`] : []),
     ...table,
     "",
-    (c.metrics.length ? `Measured on v${NEW} against v${name(BASE)}, on one desktop PC with Windows 11 at 100% scale. ` : "") +
+    (c.metrics.length ? `Measured on v${name(NEW)} against v${name(BASE)}, on one desktop PC with Windows 11 at 100% scale. ` : "") +
       "Every figure, and how it is measured: [docs/baseline.md](docs/baseline.md).",
     CLOSE,
   ].join("\n");
@@ -258,7 +258,7 @@ export function svg(c) {
       const by = y + titleH + k * rowH;
       const w = Math.max(4, Math.round(full * f.share)), r = Math.min(4, w / 2);
       return [
-        `<text x="${x}" y="${by + 15}" class="r">${esc(c.charted[k].name)}</text>`,
+        `<text x="${x}" y="${by + 15}" class="r">v${esc(c.charted[k].name)}</text>`,
         `<path d="M${x + label} ${by + 5}h${w - r}a${r} ${r} 0 0 1 ${r} ${r}v${12 - 2 * r}a${r} ${r} 0 0 1-${r} ${r}h-${w - r}z" fill="${isNew ? "#6f4df6" : "#b9adf5"}"/>`,
         `<text x="${x + label + w + 8}" y="${by + 15}" class="v">${esc(f.text)}${isNew ? `<tspan class="x" dx="8">${esc(m.multiple)}</tspan>` : ""}</text>`,
       ].join("");
@@ -267,7 +267,7 @@ export function svg(c) {
   });
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img">`,
-    `<title>2.0 against 1.1</title>`,
+    `<title>v2.0 against v1.1</title>`,
     `<style>text{font-family:Inter,"Segoe UI",system-ui,sans-serif;fill:#1d1447;font-size:13px}.t{font-weight:600;font-size:14px}.r{font-weight:600}.v{font-variant-numeric:tabular-nums}.s{fill:#4d457c}.x{font-weight:600}</style>`,
     `<rect width="${W}" height="${H}" rx="8" fill="#f6f3ff"/>`,
     ...parts,

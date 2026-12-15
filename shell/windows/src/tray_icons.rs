@@ -272,7 +272,7 @@ pub fn balloon(service: Service, title: &str, text: &str) {
         if let Some(why) = to_tell(&mut slot.told_balloon, outcome) {
             tray.diagnostics.warn(
                 &catalogue::P112,
-                &format!("a balloon from the {} tray icon {}", slot.name, why.why()),
+                &format!("a toast from the {} tray icon {}", slot.name, why.why()),
             );
         }
     });

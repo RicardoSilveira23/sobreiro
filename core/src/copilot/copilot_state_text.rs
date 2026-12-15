@@ -31,7 +31,7 @@ pub fn line(
             "Sobreiro can't reach GitHub. Check the connection; it tries again every 2 minutes.",
         ),
         ProviderState::BadAnswer => Some(
-            "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro.",
+            "GitHub's usage address refused the request, or answered in a way this Sobreiro doesn't understand. If it keeps happening, look for a newer Sobreiro.",
         ),
         _ => None,
     }

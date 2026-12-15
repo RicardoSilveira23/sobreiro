@@ -1628,7 +1628,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|false|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\nWeekly|Weekly|false|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\n<none>\nNo numbers yet. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\n<none>\ntrue",
+        "Claude Code\nSession|Session|false|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\nWeekly|Weekly|false|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\n<none>\nNo numbers yet. Anthropic's usage address refused the request, or answered in a way this Sobreiro doesn't understand. If it keeps happening, look for a newer Sobreiro. (C106)\n<none>\ntrue",
     ),
     (
         &[],
@@ -2525,7 +2525,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|27%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|3fe7ae147ae147ae|3ff0000000000000|Warning|RunsOut:Runs out Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|3fd147ae147ae148|3fe873ecade304d4|Normal|OnTrack:On track|resets in 3h 11m|<none>\nWeekly|Weekly|true|74%|3fe7ae147ae147ae|3ff0000000000000|Warning|RunsOut:Runs out Tue 00:13|resets in 3d 13h|<none>\nSpend|Spend|true|62%|3fe4189374bc6a7f|3fe96e85736d93e3|Normal|OnTrack:On track|resets in 5d|$31.50 of $50.00 this month\nUpdated 3 min ago. Anthropic's usage address refused the request, or answered in a way this Sobreiro doesn't understand. If it keeps happening, look for a newer Sobreiro. (C106)\n<none>\ntrue",
     ),
     (
         &[(
@@ -3331,7 +3331,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|false|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\nWeekly|Weekly|true|2%|3f947ae147ae147b|3f98563143d02494|Normal|OnTrack:On track|resets in 1d 16h|<none>\n<none>\nUpdated just now. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\nCredits|AI credits|true|0%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|reset at Thu 07:00|<none>|note=<none>\ntrue",
+        "Claude Code\nSession|Session|false|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\nWeekly|Weekly|true|2%|3f947ae147ae147b|3f98563143d02494|Normal|OnTrack:On track|resets in 1d 16h|<none>\n<none>\nUpdated just now. Anthropic's usage address refused the request, or answered in a way this Sobreiro doesn't understand. If it keeps happening, look for a newer Sobreiro. (C106)\nCredits|AI credits|true|0%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|reset at Thu 07:00|<none>|note=<none>\ntrue",
     ),
     (
         &[
@@ -3532,7 +3532,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         Some("A note."),
         "every",
-        "Claude Code\nSession|Session|true|100%|3ff0000000000000|<none>|Error|UsedUp:Used up|resets in 4h 21m|<none>\nWeekly|Weekly|true|74%|3fe7ae147ae147ae|3ff0000000000000|Warning|RunsOut:Runs out Wed 2:02 post meridiem do dia 🌇|resets in 3d 11h|<none>\n<none>\nUpdated 2h 5m ago. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|100%|3ff0000000000000|<none>|Error|UsedUp:Used up|resets in 4h 21m|<none>\nWeekly|Weekly|true|74%|3fe7ae147ae147ae|3ff0000000000000|Warning|RunsOut:Runs out Wed 2:02 post meridiem do dia 🌇|resets in 3d 11h|<none>\n<none>\nUpdated 2h 5m ago. Anthropic's usage address refused the request, or answered in a way this Sobreiro doesn't understand. If it keeps happening, look for a newer Sobreiro. (C106)\n<none>\ntrue",
     ),
     (
         &[
@@ -3583,7 +3583,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|true|27%|3fd147ae147ae148|<none>|Normal|Resetting:Resetting|resets in under 1m|<none>\nWeekly|Weekly|true|2%|3f947ae147ae147b|3fb406ea018cb9ba|Normal|OnTrack:On track|resets in 5d 5h|<none>\n<none>\nUpdated 3 min ago. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\nCredits|AI credits|true|80%|3fe9e1b089a02752|3ff0000000000000|Warning|RunsOut:Runs out Sat 4:32 ÀÉÎÕÜ ante meridiem do dia|resets in 15d 23h|12,132 of 15,000 credits|note=<none>\ntrue",
+        "Claude Code\nSession|Session|true|27%|3fd147ae147ae148|<none>|Normal|Resetting:Resetting|resets in under 1m|<none>\nWeekly|Weekly|true|2%|3f947ae147ae147b|3fb406ea018cb9ba|Normal|OnTrack:On track|resets in 5d 5h|<none>\n<none>\nUpdated 3 min ago. Anthropic's usage address refused the request, or answered in a way this Sobreiro doesn't understand. If it keeps happening, look for a newer Sobreiro. (C106)\nCredits|AI credits|true|80%|3fe9e1b089a02752|3ff0000000000000|Warning|RunsOut:Runs out Sat 4:32 ÀÉÎÕÜ ante meridiem do dia|resets in 15d 23h|12,132 of 15,000 credits|note=<none>\ntrue",
     ),
     (
         &[
@@ -4187,7 +4187,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|89%|3feccbfb15b573ea|3ff0000000000000|Warning|RunsOut:Runs out 8:22 PM|resets in 1h 38m|<none>\nWeekly|Weekly|true|0%|0000000000000000|bfa408e78356d140|Normal|NotUsedYet:Not used yet|resets in 2d|<none>\n<none>\nUpdated just now. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|89%|3feccbfb15b573ea|3ff0000000000000|Warning|RunsOut:Runs out 8:22 PM|resets in 1h 38m|<none>\nWeekly|Weekly|true|0%|0000000000000000|bfa408e78356d140|Normal|NotUsedYet:Not used yet|resets in 2d|<none>\n<none>\nUpdated just now. Anthropic's usage address refused the request, or answered in a way this Sobreiro doesn't understand. If it keeps happening, look for a newer Sobreiro. (C106)\n<none>\ntrue",
     ),
     (
         &[],
@@ -4831,7 +4831,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         Some("A note."),
         "every",
-        "Claude Code\nSession|Session|true|69%|3fe66594af4f0d84|<none>|Normal|Resetting:Resetting|resets in under 1m|<none>\nWeekly|Weekly|true|50%|3fe028f5c28f5c29|3fec952bbe45d785|Normal|OnTrack:On track|resets in 3d 1h|<none>\n<none>\nUpdated 1 min ago. Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro. (C106)\nCredits|AI credits|true|21%|3fcb0e7ff583a53b|3ff0000000000000|Normal|RunsOut:Runs out 10 Dec 11:10 PM|resets in 25d 11h|3,171 of 15,000 credits|note=A note.\ntrue",
+        "Claude Code\nSession|Session|true|69%|3fe66594af4f0d84|<none>|Normal|Resetting:Resetting|resets in under 1m|<none>\nWeekly|Weekly|true|50%|3fe028f5c28f5c29|3fec952bbe45d785|Normal|OnTrack:On track|resets in 3d 1h|<none>\n<none>\nUpdated 1 min ago. Anthropic's usage address refused the request, or answered in a way this Sobreiro doesn't understand. If it keeps happening, look for a newer Sobreiro. (C106)\nCredits|AI credits|true|21%|3fcb0e7ff583a53b|3ff0000000000000|Normal|RunsOut:Runs out 10 Dec 11:10 PM|resets in 25d 11h|3,171 of 15,000 credits|note=A note.\ntrue",
     ),
     (
         &[

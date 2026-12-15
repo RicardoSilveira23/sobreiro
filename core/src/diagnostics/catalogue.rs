@@ -96,14 +96,14 @@ pub const C105: ErrorCode = entry(
 pub const C106: ErrorCode = entry(
     "C106",
     Level::Error,
-    "Anthropic's usage address refused, or answered in a way this Sobreiro doesn't understand.",
-    "If it lasts, install a newer Sobreiro.",
+    "Anthropic's usage address refused the request, or answered in a way this Sobreiro doesn't understand.",
+    "If it keeps happening, install a newer Sobreiro.",
 );
 pub const C107: ErrorCode = entry(
     "C107",
     Level::Warn,
     "Sobreiro could not find the folders it needs to start Claude Code's sign-in.",
-    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+    "Restart Sobreiro, and if it keeps happening, report it with the diagnostics.",
 );
 pub const C108: ErrorCode = entry(
     "C108",
@@ -157,20 +157,20 @@ pub const F102: ErrorCode = entry(
 pub const F103: ErrorCode = entry(
     "F103",
     Level::Warn,
-    "The alert state file could not be saved, so an alert may show again.",
+    "The alert state file could not be saved, so a toast may show again.",
     "Check that the data folder can be written to.",
 );
 pub const F104: ErrorCode = entry(
     "F104",
     Level::Warn,
     "The data folder could not be made for the watch on usage.json.",
-    "Check that the data folder's place can be created and written to.",
+    "Check that the data folder can be created and written to.",
 );
 pub const F105: ErrorCode = entry(
     "F105",
     Level::Warn,
     "The watch on usage.json could not be set up or stopped, so figures wait for the next refresh.",
-    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+    "Restart Sobreiro, and if it keeps happening, report it with the diagnostics.",
 );
 pub const F106: ErrorCode = entry(
     "F106",
@@ -218,15 +218,15 @@ pub const G105: ErrorCode = entry(
 pub const G106: ErrorCode = entry(
     "G106",
     Level::Error,
-    "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand.",
-    "If it lasts, install a newer Sobreiro.",
+    "GitHub's usage address refused the request, or answered in a way this Sobreiro doesn't understand.",
+    "If it keeps happening, install a newer Sobreiro.",
 );
 
 pub const P101: ErrorCode = entry(
     "P101",
     Level::Warn,
     "Sobreiro could not find the taskbar's buttons or tray icons, so the pill has no place.",
-    "Restart Explorer or Sobreiro, and if it lasts, report it with the diagnostics.",
+    "Restart Explorer or Sobreiro, and if it keeps happening, report it with the diagnostics.",
 );
 pub const P102: ErrorCode = entry(
     "P102",
@@ -250,48 +250,48 @@ pub const P105: ErrorCode = entry(
     "P105",
     Level::Warn,
     "The foreground window hook could not be set, so the pill may not follow other windows.",
-    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+    "Restart Sobreiro, and if it keeps happening, report it with the diagnostics.",
 );
 pub const P106: ErrorCode = entry(
     "P106",
     Level::Warn,
     "The pill's picture could not be made, so there is no pill.",
-    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+    "Restart Sobreiro, and if it keeps happening, report it with the diagnostics.",
 );
 pub const P107: ErrorCode = entry(
     "P107",
     Level::Warn,
     "The pill's window could not be shown, so there is no pill.",
-    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+    "Restart Sobreiro, and if it keeps happening, report it with the diagnostics.",
 );
 pub const P108: ErrorCode = entry(
     "P108",
     Level::Warn,
-    "The pill's tooltip window did not come, or could not be made.",
-    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+    "The pill's tooltip window did not appear, or could not be created.",
+    "Restart Sobreiro, and if it keeps happening, report it with the diagnostics.",
 );
 pub const P109: ErrorCode = entry(
     "P109",
     Level::Warn,
     "The pill's menu has no window of Sobreiro's to open from.",
-    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+    "Restart Sobreiro, and if it keeps happening, report it with the diagnostics.",
 );
 pub const P110: ErrorCode = entry(
     "P110",
     Level::Warn,
     "A tray icon could not be drawn.",
-    "Restart Sobreiro, and if it lasts, report it with the diagnostics.",
+    "Restart Sobreiro, and if it keeps happening, report it with the diagnostics.",
 );
 pub const P111: ErrorCode = entry(
     "P111",
     Level::Warn,
     "A tray icon could not be added to the taskbar or changed.",
-    "Restart Explorer or Sobreiro, and if it lasts, report it with the diagnostics.",
+    "Restart Explorer or Sobreiro, and if it keeps happening, report it with the diagnostics.",
 );
 pub const P112: ErrorCode = entry(
     "P112",
     Level::Warn,
-    "A balloon from a tray icon was not shown, because its icon is not in the taskbar or Windows refused it.",
+    "A toast from a tray icon was not shown, because its icon is not in the taskbar or Windows refused it.",
     "Check that notifications are on in Windows, and that the icon is shown in the taskbar.",
 );
 
@@ -299,12 +299,12 @@ pub const S101: ErrorCode = entry(
     "S101",
     Level::Error,
     "Sobreiro's hidden message window could not be made, so Sobreiro stopped.",
-    "Start Sobreiro again, and if it lasts, report it with the diagnostics.",
+    "Start Sobreiro again, and if it keeps happening, report it with the diagnostics.",
 );
 pub const S102: ErrorCode = entry(
     "S102",
     Level::Warn,
-    "A background thread could not start, so a task of Sobreiro did not run.",
+    "A background thread could not start, so one of Sobreiro's tasks did not run.",
     "Close other programs to free memory, or restart Sobreiro.",
 );
 pub const S103: ErrorCode = entry(
@@ -323,19 +323,19 @@ pub const S105: ErrorCode = entry(
     "S105",
     Level::Error,
     "Sobreiro could not start.",
-    "Start Sobreiro again, and if it lasts, report it with the diagnostics.",
+    "Start Sobreiro again, and if it keeps happening, report it with the diagnostics.",
 );
 pub const S106: ErrorCode = entry(
     "S106",
     Level::Error,
     "Sobreiro met an unexpected failure and stopped.",
-    "Start Sobreiro again, and if it lasts, report it with the diagnostics.",
+    "Start Sobreiro again, and if it keeps happening, report it with the diagnostics.",
 );
 pub const S107: ErrorCode = entry(
     "S107",
     Level::Warn,
     "The diagnostics could not be copied to the clipboard.",
-    "Try again, and if it lasts, close the program that holds the clipboard.",
+    "Try again, and if it keeps happening, close the program that holds the clipboard.",
 );
 
 /// Every entry, in the order of its code.

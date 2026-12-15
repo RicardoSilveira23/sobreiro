@@ -119,7 +119,7 @@ fn built(limits: &[Limit], options: &FlyoutOptions) -> FlyoutModel {
 
 /// Core's longest sentences: Live usage's when Anthropic's answer is not understood, which the
 /// footer takes after its age, and Copilot's likewise as the note.
-const LONG_NOTE: &str = "GitHub's usage address refused, or answered in a way this Sobreiro doesn't understand. If it lasts, look for a newer Sobreiro.";
+const LONG_NOTE: &str = "GitHub's usage address refused the request, or answered in a way this Sobreiro doesn't understand. If it keeps happening, look for a newer Sobreiro.";
 
 /// Claude's card with the session limit as given, the weekly one on track.
 fn badge(percent: f64, resets_in: TimeDelta) -> FlyoutModel {
@@ -238,7 +238,7 @@ pub fn states() -> Vec<(&'static str, FlyoutModel)> {
             model(
                 &[copilot],
                 false,
-                Some("From the Copilot CLI, as of 09:25."),
+                Some("From the Copilot CLI, as of 9:25 AM."),
             ),
         ),
     ]

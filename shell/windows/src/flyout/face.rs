@@ -213,7 +213,7 @@ mod tests {
         assert_eq!(credits.note, "");
         assert_eq!(
             data("copilot-note", true).credits.note,
-            "From the Copilot CLI, as of 09:25."
+            "From the Copilot CLI, as of 9:25 AM."
         );
     }
 
