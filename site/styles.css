@@ -213,7 +213,9 @@ figure { margin: 0; }
 .hero-copy { justify-items: start; display: grid; position: relative; z-index: 1; }
 /* The middle term is mostly rem, so the heading grows with the reader's text size, not only the window. */
 .hero h1 { font-size: clamp(2.5rem, 2.25rem + 1.5vw, 3.75rem); letter-spacing: -0.025em; font-variation-settings: "opsz" 96; }
-.lede { margin-top: 26px; font-size: var(--t-lead); line-height: 1.55; max-width: 36ch; color: var(--fg-soft); }
+/* Stretched, not shrunk to its text by .hero-copy's start alignment: Safari measures a line a fraction
+   wider than its own fit-content width, which pushed "Windows 11." to a line of its own. */
+.lede { justify-self: stretch; margin-top: 26px; font-size: var(--t-lead); line-height: 1.55; max-width: 36ch; color: var(--fg-soft); }
 /* The Rust logo, inline in the lede in the lede's own colour; smaller than the line box, so the line keeps its height. */
 .lede .rust { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.28em; margin: 0 0.15em; }
 .hero .paint-btn { margin-top: 36px; }
