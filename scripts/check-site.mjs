@@ -7,11 +7,16 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, posix, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
-// The policy every page carries: nothing loads from another host but Cloudflare Web Analytics'
-// beacon, which Cloudflare adds to each page as it serves it and which reports to the site itself;
-// no inline script or style.
+// Vigia's visit counter: the one script this site loads from another host. Its beacon posts to
+// the same host (connect-src) or, if the browser refuses that, asks for a pixel (img-src).
+export const COUNTER_ORIGIN = "https://count.ricardosilveira.dev";
+export const COUNTER_SCRIPT = `${COUNTER_ORIGIN}/count.js`;
+export const COUNTER_TAG = `<script defer src="${COUNTER_SCRIPT}"></script>`;
+
+// The policy every page carries: nothing loads from another host but the counter; no inline
+// script or style.
 export const CSP =
-  "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'";
+  `default-src 'none'; script-src 'self' ${COUNTER_ORIGIN}; style-src 'self'; img-src 'self' ${COUNTER_ORIGIN}; font-src 'self'; connect-src 'self' ${COUNTER_ORIGIN}; base-uri 'none'; form-action 'none'`;
 
 const OTHER_HOST = /^(https?:)?\/\//i;
 const OTHER_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
@@ -64,6 +69,7 @@ const REF_ATTRS = {
 };
 
 function checkRef(root, file, name, ref, { skipExternal = false } = {}) {
+  if (ref === COUNTER_SCRIPT) return [];
   if (OTHER_HOST.test(ref)) return skipExternal ? [] : [`${name}: other host ${ref}`];
   if (OTHER_SCHEME.test(ref)) return []; // mailto:, tel:, data:
   const [withoutFragment, fragment] = ref.split("#");
@@ -135,6 +141,7 @@ function checkCsp(html, name) {
     .map(([, rest]) => attr(rest, "content"));
   const problems = [];
   if (!policies.length) problems.push(`${name}: missing <meta http-equiv="Content-Security-Policy" content="${CSP}">`);
+  if (!html.includes(COUNTER_TAG)) problems.push(`${name}: missing ${COUNTER_TAG}`);
   for (const p of policies.filter((p) => p !== CSP)) problems.push(`${name}: Content-Security-Policy is "${p}", wanted "${CSP}"`);
   for (const [, tagName, rest] of html.matchAll(/<([a-z][a-z0-9]*)\b([^>]*)>/gi)) {
     const tag = tagName.toLowerCase();
