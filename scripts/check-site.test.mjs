@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { CSP, checkSite, siteAddress } from "./check-site.mjs";
+import { COUNTER_TAG, CSP, checkSite, siteAddress } from "./check-site.mjs";
 
 const CSP_META = `<meta http-equiv="Content-Security-Policy" content="${CSP}">`;
 const HEAD =
   '<title>T</title><meta name="viewport" content="width=device-width">' +
-  `<meta name="description" content="d">${CSP_META}`;
+  `<meta name="description" content="d">${CSP_META}${COUNTER_TAG}`;
 
 function page(head, body) {
   return `<!doctype html><html lang="en"><head>${HEAD}${head}</head><body>${body}</body></html>`;
@@ -141,6 +141,7 @@ test("page basics", () => {
     'index.html: missing <meta name="viewport">',
     'index.html: missing <meta name="description">',
     `index.html: missing <meta http-equiv="Content-Security-Policy" content="${CSP}">`,
+    `index.html: missing ${COUNTER_TAG}`,
   ]);
 });
 
@@ -299,12 +300,23 @@ const WANT_CSP = `index.html: missing <meta http-equiv="Content-Security-Policy"
 test("the policy is the strict one, and every page carries it", () => {
   assert.equal(
     CSP,
-    "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'",
+    "default-src 'none'; script-src 'self' https://count.ricardosilveira.dev; style-src 'self'; img-src 'self' https://count.ricardosilveira.dev; font-src 'self'; connect-src 'self' https://count.ricardosilveira.dev; base-uri 'none'; form-action 'none'",
   );
   const noCsp = "<!doctype html><html lang=\"en\"><head>" + HEAD.replace(CSP_META, "") + "</head><body></body></html>";
   assert.deepEqual(check({ "index.html": noCsp }), [WANT_CSP]);
   assert.deepEqual(check({ "index.html": page("", ""), "manual/index.html": noCsp }), [
     WANT_CSP.replace("index.html", "manual/index.html"),
+  ]);
+});
+
+test("a page without the visit counter is a problem", () => {
+  const html = "<!doctype html><html lang=\"en\"><head>" + HEAD.replace(COUNTER_TAG, "") + "</head><body></body></html>";
+  assert.deepEqual(check({ "index.html": html }), [`index.html: missing ${COUNTER_TAG}`]);
+});
+
+test("another host's script is still a problem", () => {
+  assert.deepEqual(bad('<script defer src="https://static.cloudflareinsights.com/beacon.min.js"></script>', ""), [
+    "index.html: other host https://static.cloudflareinsights.com/beacon.min.js",
   ]);
 });
 

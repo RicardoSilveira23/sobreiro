@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CSP } from "./check-site.mjs";
+import { COUNTER_ORIGIN, COUNTER_SCRIPT, CSP } from "./check-site.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const site = join(root, "site");
@@ -454,12 +454,26 @@ test("no file under site/ that nothing references (the favicon apart)", () => {
   assert.deepEqual(missing, [], "referenced and not there");
 });
 
+test("every page loads the visit counter, deferred, and the policy lets it reach its own host only", () => {
+  for (const [name, d] of Object.entries(doc)) {
+    const counter = all(d, "script").filter((s) => s.attrs.src === COUNTER_SCRIPT);
+    assert.equal(counter.length, 1, `${name}: one counter script`);
+    assert.ok("defer" in counter[0].attrs, `${name}: the counter is deferred`);
+    const csp = all(one(d, "head"), "meta[http-equiv]").find((m) => /^content-security-policy$/i.test(m.attrs["http-equiv"])).attrs.content;
+    const directive = (n) => csp.split(";").map((x) => x.trim().split(/\s+/)).find(([k]) => k === n).slice(1);
+    for (const n of ["script-src", "connect-src", "img-src"]) assert.ok(directive(n).includes(COUNTER_ORIGIN), `${name}: ${n} allows the counter`);
+    assert.deepEqual(directive("default-src"), ["'none'"]);
+    assert.ok(!/cloudflareinsights/i.test(csp), `${name}: no Cloudflare Web Analytics in the policy`);
+    assert.ok(!/cloudflareinsights/i.test(read(PAGES[name])), `${name}: no Cloudflare beacon in the page`);
+  }
+});
+
 test("the manual links the stylesheet and script the design names", () => {
   const sheets = all(manual, "link[rel=stylesheet]").map((l) => l.attrs.href);
   assert.deepEqual(sheets, ["../styles.css", "../manual.css"]);
   assert.deepEqual(all(home, "link[rel=stylesheet]").map((l) => l.attrs.href), ["styles.css"]);
-  assert.deepEqual(all(manual, "script").map((s) => s.attrs.src), ["../theme.js", "../manual.js"]);
-  assert.deepEqual(all(home, "script").map((s) => s.attrs.src), ["theme.js", "main.js"]);
+  assert.deepEqual(all(manual, "script").map((s) => s.attrs.src), ["../theme.js", "../manual.js", COUNTER_SCRIPT]);
+  assert.deepEqual(all(home, "script").map((s) => s.attrs.src), ["theme.js", "main.js", COUNTER_SCRIPT]);
   assert.ok("defer" in all(home, "script")[1].attrs && "defer" in all(manual, "script")[1].attrs);
 });
 
