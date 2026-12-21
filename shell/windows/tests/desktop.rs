@@ -19,6 +19,8 @@ use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
 use windows::Win32::System::SystemInformation::GetTickCount;
+use windows::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+use windows::Win32::System::WindowsProgramming::QueryProcessCycleTime;
 use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext,
 };
@@ -51,6 +53,8 @@ const MENU_CLASS: &str = "#32768";
 const FACE_TITLE: &str = "Sobreiro";
 /// The title of the window of its own that a test starts in another process.
 const OTHER_TITLE: &str = "Desktop test window";
+/// The processor cycles, in millions, a debug build's hidden pill may take in ten seconds.
+const HIDDEN_LIMIT: u64 = 150;
 
 // ---- Looking at processes and windows ------------------------------------------------------
 
@@ -837,6 +841,64 @@ fn the_pill_stays_on_the_taskbar() {
 
     take_foreground(other);
     start_menu_open_and_close(other, pid);
+}
+
+/// The processor cycles a process has used so far. Its times are no use here: Windows counts them
+/// by the clock tick, and wake-ups this short fall between two ticks.
+fn cycles(pid: u32) -> u64 {
+    let mut cycles = 0;
+    // SAFETY: opens a process this run started, to read its count into a value of ours.
+    unsafe {
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).unwrap();
+        let read = QueryProcessCycleTime(process, &mut cycles);
+        let _ = CloseHandle(process);
+        read.unwrap();
+    }
+    cycles
+}
+
+/// A pill hidden for want of room rests, also after its figures changed: a change to a hidden
+/// window once had the toolkit ask for a drawing at every frame. A second copy, on data of its
+/// own, finds the slot taken and hides. Once the first copy ends, it comes back whole.
+#[test]
+#[ignore = "drives the real desktop; run with --ignored --test-threads=1 on an idle desktop"]
+fn a_hidden_pill_rests_after_its_figures_change() {
+    let (mut run, holder, pill) = start_with_pill();
+    let height = rect_of(pill).bottom - rect_of(pill).top;
+    run.data = fresh_folder(&run.data.with_file_name("data-hidden"));
+    let pid = run.start();
+    let log = run.data.join("log.txt");
+    let logged = |words: &str| {
+        std::fs::read_to_string(&log)
+            .is_ok_and(|text| text.contains(words))
+            .then_some(())
+    };
+    std::thread::sleep(Duration::from_secs(3));
+    seed_usage(&run.data);
+    wait_for(Duration::from_secs(20), || logged("the pill is hidden"))
+        .expect("the second copy's pill found room");
+    std::thread::sleep(Duration::from_secs(3));
+
+    // A change while it is hidden, then ten seconds with nothing to do.
+    let usage = run.data.join("usage.json");
+    let text = std::fs::read_to_string(&usage).unwrap();
+    std::fs::write(&usage, text.replace("23.5", "100")).unwrap();
+    std::thread::sleep(Duration::from_secs(3));
+    let before = cycles(pid);
+    std::thread::sleep(Duration::from_secs(10));
+    let used = (cycles(pid) - before) / 1_000_000;
+    println!("a hidden pill used {used} million cycles in 10 s");
+    assert!(
+        used < HIDDEN_LIMIT,
+        "a hidden pill used {used} million cycles in 10 s, over {HIDDEN_LIMIT}"
+    );
+
+    let first = run.children.iter_mut().find(|child| child.id() == holder);
+    first.unwrap().kill().unwrap();
+    let back = wait_for(Duration::from_secs(25), || pill_of(pid))
+        .expect("the pill did not come back within 25 s");
+    let rect = rect_of(back);
+    assert_eq!(rect.bottom - rect.top, height, "the pill came back cut");
 }
 
 // ---- Other apps stay untouched -------------------------------------------------------------

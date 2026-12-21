@@ -314,6 +314,8 @@ struct PillWindow {
     /// The windows `born` listed before this one was shown.
     before: Vec<isize>,
     shown_at: Instant,
+    /// Hidden through the toolkit.
+    hidden: bool,
 }
 
 impl PillWindow {
@@ -536,14 +538,29 @@ impl Host {
     }
 
     /// Draws the model, the pointer's ground and the name on the pill. True when there is a pill.
+    ///
+    /// The toolkit never draws a hidden window, and after a change to one it asks for the drawing
+    /// again at every frame until it is shown. So a hidden pill that changed is shown and hidden
+    /// once, off the screen, which ends that.
     fn draw(&self) -> bool {
         let (Some(model), Some(pill)) = (self.model.as_ref(), self.pill.as_ref()) else {
             return false;
         };
-        pill.component
-            .set_data(face_data(model, &self.colours, self.hovered));
-        pill.component
-            .set_name(slint::SharedString::from(self.tooltip_text.as_str()));
+        let data = face_data(model, &self.colours, self.hovered);
+        let name = slint::SharedString::from(self.tooltip_text.as_str());
+        let changed = pill.component.get_data() != data || pill.component.get_name() != name;
+        if !changed {
+            return true;
+        }
+        pill.component.set_data(data);
+        pill.component.set_name(name);
+        if pill.hidden
+            && let Some(window) = pill.window
+        {
+            taskbar::move_hidden(window, OFF_SCREEN, OFF_SCREEN);
+            let _ = pill.component.show();
+            let _ = pill.component.hide();
+        }
         true
     }
 
@@ -622,6 +639,7 @@ impl Host {
             window: None,
             before,
             shown_at: Instant::now(),
+            hidden: false,
         });
         self.find_timer.start(TimerMode::Repeated, FIND_POLL, || {
             with_host(Host::on_find_poll)
@@ -703,8 +721,9 @@ impl Host {
     /// is shown (a window hidden behind the toolkit's back is never drawn again), and with it an
     /// open tooltip: the pointer is no longer on it.
     fn hide_window(&mut self, _window: isize) {
-        if let Some(pill) = self.pill.as_ref() {
+        if let Some(pill) = self.pill.as_mut() {
             let _ = pill.component.hide();
+            pill.hidden = true;
         }
         self.hover.reset();
         self.hover_timer.stop();
@@ -884,14 +903,15 @@ impl Host {
     /// may have raised the taskbar past it) without moving the taskbar. A visible pill below the
     /// taskbar is only raised; otherwise it only moves, and not at all when it is in place. True
     /// when a call was made.
-    fn show_at(&self, window: isize, x: i32, y: i32) -> bool {
+    fn show_at(&mut self, window: isize, x: i32, y: i32) -> bool {
         let visible = taskbar::is_visible(window);
         let in_place = taskbar::window_rect(window).is_some_and(|r| r.left == x && r.top == y);
         let above = ZOrder::is_above(window, self.taskbar, taskbar::window_above);
         match pill_show::step(visible, above, in_place) {
             PillShowStep::Show => {
                 taskbar::move_hidden(window, x, y);
-                if let Some(pill) = self.pill.as_ref() {
+                if let Some(pill) = self.pill.as_mut() {
+                    pill.hidden = false;
                     let _ = pill.component.show();
                     taskbar::raise_to(window, x, y);
                     pill.component.window().request_redraw();
