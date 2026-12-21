@@ -138,6 +138,40 @@ pub fn place(
     (x.max(monitor.left), y.max(monitor.top))
 }
 
+/// How many windows in a row may fail to come before the next one waits.
+const QUICK_TRIES: u32 = 3;
+/// The wait after that many failures; it doubles with each further one, up to `LONGEST_WAIT`.
+const FIRST_WAIT: Duration = Duration::from_secs(60);
+const LONGEST_WAIT: Duration = Duration::from_secs(30 * 60);
+
+/// When the tooltip's window may be made again after one that could not be made or did not come.
+#[derive(Debug, Default)]
+pub struct Remake {
+    failures: u32,
+    not_before: Duration,
+}
+
+impl Remake {
+    /// A window came, or there is a new taskbar to try on.
+    pub fn reset(&mut self) {
+        *self = Remake::default();
+    }
+
+    /// A window failed at `now`. True for the first since one came: it is told once.
+    pub fn failed(&mut self, now: Duration) -> bool {
+        self.failures = self.failures.saturating_add(1);
+        if let Some(further) = self.failures.checked_sub(QUICK_TRIES) {
+            let wait = FIRST_WAIT * 2u32.saturating_pow(further.min(10));
+            self.not_before = now + wait.min(LONGEST_WAIT);
+        }
+        self.failures == 1
+    }
+
+    pub fn may_try(&self, now: Duration) -> bool {
+        now >= self.not_before
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -266,5 +300,28 @@ mod tests {
         assert_eq!(place(monitor(), 100, 40, (200, 60), 8), (100, 0));
         // Wider than the monitor: the left edge wins.
         assert_eq!(place(monitor(), 100, 1040, (2000, 60), 8), (0, 972));
+    }
+
+    #[test]
+    fn a_tooltip_window_that_never_comes_is_made_less_and_less_often() {
+        let s = Duration::from_secs;
+        let mut remake = Remake::default();
+        assert!(remake.failed(s(2)));
+        assert!(remake.may_try(s(2)));
+        assert!(!remake.failed(s(4)));
+        assert!(remake.may_try(s(4)));
+        assert!(!remake.failed(s(6)));
+        assert!(!remake.may_try(s(65)));
+        assert!(remake.may_try(s(66)));
+        remake.failed(s(66));
+        assert!(!remake.may_try(s(185)));
+        assert!(remake.may_try(s(186)));
+        for _ in 0..50 {
+            remake.failed(s(200));
+        }
+        assert!(remake.may_try(s(200 + 1800)));
+        remake.reset();
+        assert!(remake.may_try(s(0)));
+        assert!(remake.failed(s(1)));
     }
 }

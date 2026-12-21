@@ -93,6 +93,9 @@ fn show(owner: isize) -> Result<bool, String> {
                 match TooltipWindow::create(owner) {
                     Ok(made) => {
                         made.set_text(WORDS);
+                        // The pill's host hides it whenever it hides the pill, also while the
+                        // window is on its way.
+                        made.hide();
                         run.tooltip = Some(Rc::new(made));
                     }
                     Err(error) => {

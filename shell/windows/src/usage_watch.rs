@@ -1,6 +1,7 @@
 //! Redraws at once when the bridge writes `usage.json`, instead of at the next 30 s refresh, as
 //! 1.1 does. The watch runs on its own thread; changes are gathered for 250 ms, then the app host
-//! redraws once on the UI thread.
+//! redraws once on the UI thread. A watch that fails is opened again after 30 seconds; only the first
+//! failure is told.
 use crate::app_host;
 use crate::diagnostics::Diagnostics;
 use crate::win::dir_watch::{DirWatch, Event, StopEvent};
@@ -13,6 +14,9 @@ use std::time::{Duration, Instant};
 
 /// How long the file must stay quiet before the redraw, as 1.1's debounce.
 const QUIET: Duration = Duration::from_millis(250);
+
+/// How long after a failure the watch is opened again.
+const REOPEN: Duration = Duration::from_secs(30);
 
 /// The file the bridge writes, by name: the data folder holds other files, the log among them.
 const USAGE_FILE: &str = "usage.json";
@@ -61,14 +65,14 @@ thread_local! {
 
 /// Starts watching `data_directory`, which is made when it is missing. Call it from the event
 /// loop's first turn: the redraws are handed back with `invoke_from_event_loop`. A watch that
-/// cannot be set is logged once, and the periodic redraw carries on.
+/// cannot be set is logged once and tried again, and the periodic redraw carries on.
 pub fn start(data_directory: &Path, diagnostics: Arc<Diagnostics>) {
-    if std::fs::create_dir_all(data_directory).is_err() {
+    let unmade = std::fs::create_dir_all(data_directory).is_err();
+    if unmade {
         diagnostics.warn(
             &catalogue::F104,
             "the data folder could not be made for the usage watch",
         );
-        return;
     }
     let Some(stop) = StopEvent::new().map(Arc::new) else {
         diagnostics.warn(&catalogue::F105, "the usage watch could not be set up");
@@ -79,7 +83,10 @@ pub fn start(data_directory: &Path, diagnostics: Arc<Diagnostics>) {
     let log = diagnostics.clone();
     let started = std::thread::Builder::new()
         .name("usage-watch".to_string())
-        .spawn(move || run(&directory, &for_thread, &log));
+        .spawn(move || {
+            let redraw = || slint::invoke_from_event_loop(app_host::redraw).is_ok();
+            run(&directory, &for_thread, &log, unmade, REOPEN, redraw);
+        });
     match started {
         Ok(thread) => {
             let _ = WATCH.try_with(|cell| cell.replace(Some(Running { stop, thread })));
@@ -111,27 +118,51 @@ pub fn stop() {
     }
 }
 
-/// The thread: waits for changes, debounces them, asks for a redraw.
-fn run(directory: &Path, stop: &StopEvent, diagnostics: &Diagnostics) {
-    let Some(mut watch) = DirWatch::open(directory, USAGE_FILE) else {
-        diagnostics.warn(&catalogue::F105, "the data folder could not be watched");
-        return;
-    };
+/// The thread: watches until the stop, opening the watch again `reopen` after each failure. A
+/// failure is told unless one was `told`. `redraw` is false once the event loop has ended.
+fn run(
+    directory: &Path,
+    stop: &StopEvent,
+    diagnostics: &Diagnostics,
+    mut told: bool,
+    reopen: Duration,
+    redraw: impl Fn() -> bool,
+) {
     let mut debounce = Debounce::new();
+    while let Err(words) = watch(directory, stop, &mut debounce, &redraw) {
+        if !told {
+            told = true;
+            diagnostics.warn(&catalogue::F105, words);
+        }
+        if stop.wait(reopen) {
+            return;
+        }
+        let _ = std::fs::create_dir_all(directory);
+        // What was written meanwhile was not seen.
+        debounce.changed(Instant::now());
+    }
+}
+
+/// Waits for changes, debounces them, asks for a redraw. Ok when it is to end, or what failed.
+fn watch(
+    directory: &Path,
+    stop: &StopEvent,
+    debounce: &mut Debounce,
+    redraw: &impl Fn() -> bool,
+) -> Result<(), &'static str> {
+    let Some(mut watch) = DirWatch::open(directory, USAGE_FILE) else {
+        return Err("the data folder could not be watched");
+    };
     loop {
         match watch.wait(stop, debounce.wait(Instant::now())) {
             Event::Changed => debounce.changed(Instant::now()),
             Event::Other | Event::Timeout => {}
-            Event::Stopped => return,
-            Event::Failed => {
-                diagnostics.warn(&catalogue::F105, "the usage watch failed");
-                return;
-            }
+            Event::Stopped => return Ok(()),
+            Event::Failed => return Err("the usage watch failed"),
         }
-        if debounce.due(Instant::now()) && slint::invoke_from_event_loop(app_host::redraw).is_err()
-        {
+        if debounce.due(Instant::now()) && !redraw() {
             // The loop has ended: nothing is left to redraw.
-            return;
+            return Ok(());
         }
     }
 }
@@ -158,6 +189,38 @@ mod tests {
             }
         }
         count
+    }
+
+    #[test]
+    fn a_watch_that_failed_is_opened_again_and_told_once() {
+        let folder = std::env::temp_dir().join(format!("sobreiro-reopen-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        let log = Diagnostics::new(&folder.join("log.txt"));
+        // A file where the watched folder belongs: it can be neither made nor opened.
+        let data = folder.join("data");
+        std::fs::write(&data, "x").unwrap();
+        let stop = StopEvent::new().unwrap();
+        let (sender, redraws) = std::sync::mpsc::channel();
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let redraw = move || sender.send(()).is_ok();
+                run(&data, &stop, &log, false, Duration::from_millis(20), redraw);
+            });
+            std::thread::sleep(Duration::from_millis(200));
+            assert!(redraws.try_recv().is_err());
+            std::fs::remove_file(&data).unwrap();
+            // One redraw for what was missed, then one for a write.
+            let limit = Duration::from_secs(10);
+            let missed = redraws.recv_timeout(limit);
+            std::fs::write(data.join(USAGE_FILE), "{}").unwrap();
+            let written = redraws.recv_timeout(limit);
+            assert!(stop.set());
+            assert!(missed.is_ok() && written.is_ok());
+        });
+        let text = std::fs::read_to_string(log.path()).unwrap();
+        assert_eq!(text.matches("F105").count(), 1, "{text}");
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[test]

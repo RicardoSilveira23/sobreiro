@@ -1,9 +1,11 @@
 //! The toasts at 80% and 95% of a limit, once per reset period, from the tray icon of the
 //! service the limit belongs to: Claude Code's from its icon and Copilot's credits from its own.
 //!
-//! On every redraw Core's rule runs on the limits shown, whether or not the pill is. The state
-//! (`alerts.json`, read as 1.x wrote it) is loaded at start and kept in memory before it is saved,
-//! so a save that fails never makes a toast come back every 30 seconds. The data step below
+//! On every redraw Core's rule runs on the limits shown, whether or not the pill is. A service's
+//! toast is marked as shown only once it was: one that cannot be shown (its icon is not there yet,
+//! the shell refuses it) is tried again at the next redraws, and given up after ten tries. The
+//! state (`alerts.json`, read as 1.x wrote it) is loaded at start and kept in memory before it is
+//! saved, so a save that fails never makes a toast come back every 30 seconds. The data step below
 //! touches no window and writes no file but `alerts.json`; the functions after it keep it in a
 //! value of the UI thread and hand its toasts to the tray icons.
 use crate::diagnostics::Diagnostics;
@@ -25,6 +27,9 @@ thread_local! {
     static ALERTS: RefCell<Option<Running>> = const { RefCell::new(None) };
 }
 
+/// How many times a toast is tried before it is given up.
+const MOST_TRIES: u32 = 10;
+
 struct Running {
     step: Step,
     diagnostics: Arc<Diagnostics>,
@@ -36,6 +41,16 @@ pub struct Toast {
     pub service: Service,
     pub title: String,
     pub text: String,
+    /// The limits it speaks for.
+    kinds: Vec<LimitKind>,
+}
+
+/// The tries of one service's toast that was not shown yet.
+#[derive(Default)]
+struct Tries {
+    /// The limits and thresholds it is for: another toast starts at the first try.
+    of: Vec<(LimitKind, i32)>,
+    count: u32,
 }
 
 /// What a step looks at: the limits of both services, and what the texts are made from.
@@ -53,6 +68,9 @@ pub struct Figures<'a> {
 /// The state of the alerts and the file it is kept in.
 pub struct Step {
     state: AlertState,
+    /// The state once every toast of the last run is shown.
+    next: AlertState,
+    tries: [Tries; 2],
     path: PathBuf,
     /// The last save failed, and none has worked since: told once.
     told_save: bool,
@@ -63,15 +81,16 @@ impl Step {
     pub fn load(path: PathBuf) -> Step {
         Step {
             state: AlertState::load(&path),
+            next: AlertState::empty(),
+            tries: Default::default(),
             path,
             told_save: false,
         }
     }
 
     /// Runs Core's rule on the limits shown and returns the toasts: at most one for each service.
-    /// A changed state is kept first and saved after; a failed save is told once through `warn`,
-    /// with the file's name and nothing else.
-    pub fn run(&mut self, figures: &Figures, warn: &dyn Fn(&ErrorCode, &str)) -> Vec<Toast> {
+    /// What came of each is handed to `settle`; until then it comes back at every run.
+    pub fn run(&mut self, figures: &Figures) -> Vec<Toast> {
         let mut shown: Vec<Limit> = Vec::new();
         if figures.show_claude {
             shown.extend_from_slice(figures.claude);
@@ -85,10 +104,45 @@ impl Step {
             figures.clock,
             figures.days,
         );
-        let Some(next) = next else {
-            return Vec::new();
-        };
-        self.state = next;
+        self.next = next.unwrap_or_default();
+        let toasts = toasts(alerts);
+        for service in [Service::Claude, Service::Copilot] {
+            if toasts.iter().all(|toast| toast.service != service) {
+                self.tries[service as usize] = Tries::default();
+            }
+        }
+        toasts
+    }
+
+    /// Takes what came of a toast of the last run. A toast that was shown, or that was tried for
+    /// the last time, is marked, so it does not come again in this period. The changed state is
+    /// kept first and saved after; a failed save is told once through `warn`, with the file's
+    /// name and nothing else. True when the toast is given up here.
+    pub fn settle(&mut self, toast: &Toast, shown: bool, warn: &dyn Fn(&ErrorCode, &str)) -> bool {
+        let tries = &mut self.tries[toast.service as usize];
+        if !shown {
+            let of: Vec<(LimitKind, i32)> = self
+                .next
+                .marks
+                .iter()
+                .filter(|(kind, _)| toast.kinds.contains(kind))
+                .map(|(kind, mark)| (*kind, mark.threshold))
+                .collect();
+            if tries.of != of {
+                *tries = Tries { of, count: 0 };
+            }
+            tries.count += 1;
+            if tries.count < MOST_TRIES {
+                return false;
+            }
+        }
+        *tries = Tries::default();
+        self.state = self.state.with_marks_of(&self.next, &toast.kinds);
+        self.save(warn);
+        !shown
+    }
+
+    fn save(&mut self, warn: &dyn Fn(&ErrorCode, &str)) {
         match self.state.save(&self.path) {
             Ok(()) => self.told_save = false,
             Err(_) => {
@@ -102,7 +156,6 @@ impl Step {
                 }
             }
         }
-        toasts(alerts)
     }
 }
 
@@ -119,6 +172,7 @@ fn toasts(alerts: Vec<Alert>) -> Vec<Toast> {
                 service,
                 title,
                 text,
+                kinds: alerts.iter().map(|alert| alert.kind).collect(),
             })
         })
         .collect()
@@ -145,21 +199,29 @@ pub fn show(snapshot: Rc<Snapshot>) {
         days: snapshot.config.pace_days,
     };
     // The balloons are shown after the state is let go of.
-    let toasts = ALERTS
-        .try_with(|cell| {
-            let mut cell = cell.try_borrow_mut().ok()?;
-            let running = cell.as_mut()?;
-            let diagnostics = running.diagnostics.clone();
-            Some(running.step.run(&figures, &|entry, line| {
-                diagnostics.warn(entry, line);
-            }))
-        })
+    let toasts = with_running(|running| running.step.run(&figures)).unwrap_or_default();
+    for toast in toasts {
+        let outcome = tray_icons::balloon(toast.service, &toast.title, &toast.text);
+        let given_up = with_running(|running| {
+            let diagnostics = &running.diagnostics;
+            running
+                .step
+                .settle(&toast, outcome.is_ok(), &|entry, line| {
+                    diagnostics.warn(entry, line);
+                })
+        });
+        if let (Some(true), Err(why)) = (given_up, outcome) {
+            tray_icons::tell_let_go(toast.service, why);
+        }
+    }
+}
+
+/// Runs `step` on the alerts; none before `start`.
+fn with_running<T>(step: impl FnOnce(&mut Running) -> T) -> Option<T> {
+    ALERTS
+        .try_with(|cell| cell.try_borrow_mut().ok()?.as_mut().map(step))
         .ok()
         .flatten()
-        .unwrap_or_default();
-    for toast in toasts {
-        tray_icons::balloon(toast.service, &toast.title, &toast.text);
-    }
 }
 
 #[cfg(test)]
@@ -224,7 +286,17 @@ mod tests {
         folder
     }
 
+    /// A run whose toasts are all shown.
     fn run(step: &mut Step, claude: &[Limit], copilot: &[Limit], show_claude: bool) -> Vec<Toast> {
+        let toasts = ask(step, claude, copilot, show_claude);
+        for toast in &toasts {
+            assert!(!step.settle(toast, true, &|_, _| {}));
+        }
+        toasts
+    }
+
+    /// A run whose toasts are not settled yet.
+    fn ask(step: &mut Step, claude: &[Limit], copilot: &[Limit], show_claude: bool) -> Vec<Toast> {
         let zone = Zone::utc();
         let clock = clock();
         let figures = Figures {
@@ -236,7 +308,53 @@ mod tests {
             clock: &clock,
             days: PaceDays::EveryDay,
         };
-        step.run(&figures, &|_, _| {})
+        step.run(&figures)
+    }
+
+    #[test]
+    fn a_toast_that_was_not_shown_comes_again_until_it_is() {
+        let path = folder("retry").join("alerts.json");
+        let mut step = Step::load(path.clone());
+        let limits = session(82.0, resets());
+        for _ in 0..3 {
+            let toasts = ask(&mut step, &limits, &[], true);
+            assert_eq!(toasts.len(), 1);
+            assert!(!step.settle(&toasts[0], false, &|_, _| {}));
+            assert!(!path.exists(), "marked before it was shown");
+        }
+        assert_eq!(run(&mut step, &limits, &[], true).len(), 1);
+        assert!(ask(&mut step, &limits, &[], true).is_empty());
+        assert!(ask(&mut Step::load(path), &limits, &[], true).is_empty());
+    }
+
+    #[test]
+    fn a_toast_is_given_up_once_after_ten_tries() {
+        let path = folder("given-up").join("alerts.json");
+        let mut step = Step::load(path);
+        let limits = session(82.0, resets());
+        for n in 1..=10 {
+            let toasts = ask(&mut step, &limits, &[], true);
+            assert_eq!(toasts.len(), 1, "{n}");
+            assert_eq!(step.settle(&toasts[0], false, &|_, _| {}), n == 10, "{n}");
+        }
+        assert!(ask(&mut step, &limits, &[], true).is_empty());
+        // The next threshold is a toast of its own, with ten tries.
+        let toasts = ask(&mut step, &session(96.0, resets()), &[], true);
+        assert_eq!(toasts.len(), 1);
+        assert!(!step.settle(&toasts[0], false, &|_, _| {}));
+    }
+
+    #[test]
+    fn one_services_toast_does_not_wait_for_the_others() {
+        let path = folder("apart").join("alerts.json");
+        let mut step = Step::load(path);
+        let (claude, copilot) = (session(82.0, resets()), credits(82.0, resets()));
+        let toasts = ask(&mut step, &claude, &copilot, true);
+        step.settle(&toasts[0], true, &|_, _| {});
+        step.settle(&toasts[1], false, &|_, _| {});
+        let again = ask(&mut step, &claude, &copilot, true);
+        assert_eq!(again.len(), 1);
+        assert_eq!(again[0].service, Service::Copilot);
     }
 
     #[test]
@@ -354,14 +472,21 @@ mod tests {
             clock: &clock,
             days: PaceDays::EveryDay,
         };
-        assert_eq!(step.run(&figures, &say).len(), 1);
-        assert!(step.run(&figures, &say).is_empty());
+        let shown = |step: &mut Step, figures: &Figures| {
+            let toasts = step.run(figures);
+            for toast in &toasts {
+                step.settle(toast, true, &say);
+            }
+            toasts.len()
+        };
+        assert_eq!(shown(&mut step, &figures), 1);
+        assert_eq!(shown(&mut step, &figures), 0);
         let higher = session(96.0, resets());
         let figures = Figures {
             claude: &higher,
             ..figures
         };
-        assert_eq!(step.run(&figures, &say).len(), 1);
+        assert_eq!(shown(&mut step, &figures), 1);
         let lines = lines.into_inner();
         assert_eq!(lines, ["alerts.json could not be saved"]);
     }

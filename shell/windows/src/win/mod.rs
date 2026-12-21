@@ -18,5 +18,6 @@ pub mod notify_icon;
 pub mod probe;
 pub mod registry;
 pub mod run_key;
+pub mod session_state;
 pub mod taskbar;
 pub mod tray_picture;

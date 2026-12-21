@@ -1,5 +1,6 @@
 //! The menu's Copy diagnostics: gathers what the shell knows, lets Core make the text, and puts it
-//! on the clipboard. The log is read, never written; no file is made and nothing is sent.
+//! on the clipboard. The log is read, never written; no file is made and nothing is sent. It runs on
+//! a thread of its own: another program may hold the clipboard for a while.
 use crate::diagnostics::Diagnostics;
 use crate::win::{clipboard, registry};
 use sobreiro_core::diagnostics::catalogue;
@@ -10,6 +11,7 @@ use sobreiro_core::polling::ProviderState;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
+use std::sync::Arc;
 
 /// The most bytes read from the end of a log file: far more than 50 lines.
 const READ_LIMIT: u64 = 65_536;
@@ -24,18 +26,28 @@ pub struct Facts {
     pub copilot: ProviderState,
 }
 
-/// Copies the diagnostics to the clipboard, owned by the window `owner`. A failure writes one warn
-/// line and changes nothing else. Says whether the text was copied.
-pub fn copy(owner: isize, facts: &Facts, diagnostics: &Diagnostics) -> bool {
-    let text = diagnostics_text::build(&snapshot(facts, diagnostics.path()));
-    let copied = clipboard::set_text(owner, &text);
-    if !copied {
-        diagnostics.warn(
-            &catalogue::S107,
-            "the diagnostics could not be copied to the clipboard",
-        );
+/// Copies the diagnostics to the clipboard, owned by the window `owner`, without waiting for it. A
+/// failure writes one warn line and changes nothing else.
+pub fn start(owner: isize, facts: Facts, diagnostics: Arc<Diagnostics>) {
+    let log = diagnostics.clone();
+    let started = std::thread::Builder::new()
+        .name("copy-diagnostics".to_string())
+        .spawn(move || {
+            let text = diagnostics_text::build(&snapshot(&facts, log.path()));
+            if !clipboard::set_text(owner, &text) {
+                tell_failed(&log);
+            }
+        });
+    if started.is_err() {
+        tell_failed(&diagnostics);
     }
-    copied
+}
+
+fn tell_failed(diagnostics: &Diagnostics) {
+    diagnostics.warn(
+        &catalogue::S107,
+        "the diagnostics could not be copied to the clipboard",
+    );
 }
 
 fn snapshot(facts: &Facts, log: &Path) -> DiagnosticsSnapshot {

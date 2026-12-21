@@ -26,7 +26,7 @@ use crate::pill_host;
 use crate::providers::{self, Locations};
 use crate::tray_icons;
 use crate::usage_watch;
-use crate::win::local_zone::local_zone;
+use crate::win::local_zone::ZoneCache;
 use crate::win::taskbar::{self, Broadcast, MessageWindow};
 use crate::win::{locale, registry};
 use slint::{Timer, TimerMode};
@@ -36,6 +36,7 @@ use sobreiro_core::diagnostics::catalogue;
 use sobreiro_core::io::bounded_read;
 use sobreiro_core::polling::provider_poller::Finished;
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::process::ExitCode;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -82,6 +83,7 @@ pub fn run() -> Result<ExitCode, &'static str> {
         feed,
         copilot,
         config_unreadable: false,
+        zone: ZoneCache::default(),
         refresh_timer: Timer::default(),
         _messages: messages,
     };
@@ -166,12 +168,21 @@ fn on_broadcast(broadcast: Broadcast) {
         // The taskbar work first, so the pill is placed before it is drawn again.
         if matches!(
             broadcast,
-            Broadcast::TaskbarCreated | Broadcast::DisplayChanged
+            Broadcast::TaskbarCreated
+                | Broadcast::DisplayChanged
+                | Broadcast::Locked(_)
+                | Broadcast::DisplayOff(_)
         ) {
             pill_host::on_broadcast(broadcast);
         }
         if broadcast == Broadcast::TaskbarCreated {
             tray_icons::on_taskbar_created();
+        }
+        if matches!(
+            broadcast,
+            Broadcast::SettingChanged | Broadcast::TimeChanged
+        ) {
+            with_host(|host| host.zone.forget());
         }
         if matches!(
             broadcast,
@@ -193,6 +204,7 @@ struct Host {
     copilot: Arc<CopilotProvider>,
     /// `config.json` could not be read at the last redraw, so it is told once.
     config_unreadable: bool,
+    zone: ZoneCache,
     refresh_timer: Timer,
     /// The hidden window the broadcasts are heard on and the pill's menu is owned by; kept for as
     /// long as the host lives.
@@ -244,8 +256,12 @@ impl Host {
 
     /// Each poll runs on a thread of its own, which may wait ten seconds for the network, and
     /// its answer is handled on this thread again.
-    fn spawn(&self, runs: Vec<Run>) {
-        for Run { service, poll } in runs {
+    /// A poll whose thread cannot start is handed back as failed, so the next one is due after the
+    /// wait of a failure.
+    fn spawn(&mut self, runs: Vec<Run>) {
+        let mut left = VecDeque::from(runs);
+        while let Some(Run { service, poll }) = left.pop_front() {
+            let not_started = poll.if_not_started();
             let started = std::thread::Builder::new()
                 .name("poll".to_string())
                 .spawn(move || {
@@ -259,6 +275,7 @@ impl Host {
             if started.is_err() {
                 self.diagnostics
                     .warn(&catalogue::S102, "a thread for a poll could not start");
+                left.extend(self.feed.done(service, not_started, clock::now()).runs);
             }
         }
     }
@@ -293,7 +310,7 @@ impl Host {
         let around = Surroundings {
             theme: registry::theme(),
             config,
-            zone: local_zone(now),
+            zone: self.zone.local(now),
             clock: locale::clock_format(),
             credentials_file_exists: self.places.claude.credentials_file().is_file(),
             copilot_reading: self.copilot.shown(),

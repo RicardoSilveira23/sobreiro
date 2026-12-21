@@ -13,7 +13,6 @@ use sobreiro_core::connect::connect_message::{self, RECONNECT_TITLE};
 use sobreiro_core::connect::connection::{self, ConnectError, ConnectionState};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 
@@ -112,14 +111,6 @@ pub fn start(connect: bool, then: impl FnOnce() + Send + 'static) -> Option<Join
             then();
         })
         .ok()
-}
-
-/// Hidden: one flow, waited for. Success when it ran, failure when it could not start.
-pub fn run_now(connect: bool) -> ExitCode {
-    match start(connect, || {}).map(JoinHandle::join) {
-        Some(Ok(())) => ExitCode::SUCCESS,
-        _ => ExitCode::FAILURE,
-    }
 }
 
 fn run_on_this_thread(connect: bool) {

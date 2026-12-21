@@ -369,3 +369,27 @@ fn a_missing_or_wrong_owner_gives_no_window() {
         assert!(output.stdout.is_empty(), "{arguments:?} printed a handle");
     }
 }
+
+/// The exe hides the tooltip's window before the toolkit has made it, as the pill's host does when
+/// it hides the pill while the app starts. The window must come all the same, owned. No input is
+/// sent and no focus is taken.
+#[test]
+fn a_tooltip_hidden_before_its_window_exists_still_comes() {
+    let owner = make_window(false, 200);
+    let mut exe = Running(
+        Command::new(EXE)
+            .args(["--born", &(owner.0 as isize).to_string()])
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let receive = lines(&mut exe.0);
+    let pill = next_handle(&receive);
+    let tooltip = next_handle(&receive);
+    assert_ne!(pill, tooltip);
+    // SAFETY: asks for the owner of a window that is alive.
+    assert_eq!(unsafe { GetWindow(tooltip, GW_OWNER) }.unwrap(), owner);
+    drop(exe);
+    // SAFETY: the window is this thread's.
+    let _ = unsafe { DestroyWindow(owner) };
+}

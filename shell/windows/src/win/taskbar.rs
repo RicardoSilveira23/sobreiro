@@ -7,6 +7,7 @@
 #![allow(unsafe_code)]
 
 use super::notify_icon::{self, TrayEvent};
+use super::session_state;
 use sobreiro_core::display::flyout_placement::PixelRect;
 use std::cell::Cell;
 use std::ffi::c_void;
@@ -24,14 +25,16 @@ use windows::Win32::UI::HiDpi::{
 use windows::Win32::UI::Shell::SHQueryUserNotificationState;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, ENDSESSION_LOGOFF, EVENT_OBJECT_LOCATIONCHANGE,
-    EVENT_SYSTEM_FOREGROUND, FindWindowExW, FindWindowW, GW_HWNDPREV, GetWindow, GetWindowRect,
-    GetWindowThreadProcessId, HWND_TOPMOST, IsWindowVisible, RegisterClassW,
-    RegisterWindowMessageW, SM_CXSMICON, SWP_NOACTIVATE, SWP_NOOWNERZORDER, SWP_NOSIZE,
-    SWP_NOZORDER, SWP_SHOWWINDOW, SetWindowPos, WINDOW_STYLE, WINEVENT_OUTOFCONTEXT,
-    WINEVENT_SKIPOWNPROCESS, WM_DISPLAYCHANGE, WM_QUERYENDSESSION, WM_SETTINGCHANGE, WM_TIMECHANGE,
-    WNDCLASSW, WS_EX_TOOLWINDOW,
+    EVENT_SYSTEM_FOREGROUND, EnumChildWindows, FindWindowExW, FindWindowW, GET_WINDOW_CMD,
+    GW_HWNDFIRST, GW_HWNDNEXT, GW_HWNDPREV, GW_OWNER, GetWindow, GetWindowRect,
+    GetWindowThreadProcessId, HWND_TOPMOST, IsWindowVisible, PBT_POWERSETTINGCHANGE,
+    RegisterClassW, RegisterWindowMessageW, SM_CXSMICON, SWP_NOACTIVATE, SWP_NOOWNERZORDER,
+    SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SetWindowPos, WINDOW_STYLE, WINEVENT_OUTOFCONTEXT,
+    WINEVENT_SKIPOWNPROCESS, WM_DISPLAYCHANGE, WM_POWERBROADCAST, WM_QUERYENDSESSION,
+    WM_SETTINGCHANGE, WM_TIMECHANGE, WM_WTSSESSION_CHANGE, WNDCLASSW, WS_EX_TOOLWINDOW,
+    WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
 };
-use windows::core::{PCWSTR, w};
+use windows::core::{BOOL, PCWSTR, w};
 
 /// A WinEvent the tracker listens to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,6 +56,10 @@ pub enum Broadcast {
     SettingChanged,
     /// The system clock was set (the time or the time zone changed).
     TimeChanged,
+    /// The session was locked (true) or unlocked.
+    Locked(bool),
+    /// The display went off (true) or on.
+    DisplayOff(bool),
 }
 
 pub type WinEventHandler = fn(WinEvent);
@@ -177,6 +184,66 @@ pub fn small_icon_size() -> u32 {
     u32::try_from(size).unwrap_or(0)
 }
 
+/// A window in or on the taskbar, and its size.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowSeen {
+    window: isize,
+    width: i32,
+    height: i32,
+}
+
+/// The most windows a walk through the z-order looks at: it can change while the walk runs.
+const MAX_WINDOWS: usize = 4096;
+
+/// The visible windows inside `taskbar`, at any depth, and those it owns.
+pub fn windows_with(taskbar: isize) -> Vec<WindowSeen> {
+    let mut found: Vec<isize> = Vec::new();
+    // SAFETY: `list_window` only pushes onto the vector, which outlives the call; any handle is
+    // allowed.
+    unsafe {
+        let _ = EnumChildWindows(
+            Some(hwnd(taskbar)),
+            Some(list_window),
+            LPARAM(&raw mut found as isize),
+        );
+    }
+    let step = |from: isize, command: GET_WINDOW_CMD| {
+        // SAFETY: asks Windows about a handle; any number is allowed.
+        unsafe { GetWindow(hwnd(from), command) }.map_or(0, |h| h.0 as isize)
+    };
+    let mut window = step(taskbar, GW_HWNDFIRST);
+    for _ in 0..MAX_WINDOWS {
+        if window == 0 {
+            break;
+        }
+        if step(window, GW_OWNER) == taskbar {
+            found.push(window);
+        }
+        window = step(window, GW_HWNDNEXT);
+    }
+    // The z-order moves without the taskbar changing.
+    found.sort_unstable();
+    found
+        .into_iter()
+        .filter(|window| is_visible(*window))
+        .filter_map(|window| {
+            window_rect(window).map(|rect| WindowSeen {
+                window,
+                width: rect.width(),
+                height: rect.height(),
+            })
+        })
+        .collect()
+}
+
+unsafe extern "system" fn list_window(window: HWND, list: LPARAM) -> BOOL {
+    // SAFETY: `list` is the address of the vector `windows_with` holds for the whole call.
+    if let Some(list) = unsafe { (list.0 as *mut Vec<isize>).as_mut() } {
+        list.push(window.0 as isize);
+    }
+    true.into()
+}
+
 /// The shell's notification state (QUNS_*), or None when the question fails.
 pub fn notification_state() -> Option<i32> {
     // SAFETY: takes no arguments.
@@ -272,7 +339,7 @@ unsafe extern "system" fn win_event(
 }
 
 /// A hidden top-level window that hears "TaskbarCreated", display changes, setting changes, time
-/// changes and the tray icons' messages. Top-level, not message-only: broadcasts skip
+/// changes, the session's lock, the display's power and the tray icons' messages. Top-level, not message-only: broadcasts skip
 /// message-only windows. Destroyed when dropped.
 /// Not Send: only the thread that made a window may destroy it.
 pub struct MessageWindow(isize, PhantomData<*const ()>);
@@ -360,6 +427,15 @@ unsafe extern "system" fn message_procedure(
         Some(Broadcast::SettingChanged)
     } else if message == WM_TIMECHANGE {
         Some(Broadcast::TimeChanged)
+    } else if message == WM_WTSSESSION_CHANGE {
+        match wparam.0 as u32 {
+            WTS_SESSION_LOCK => Some(Broadcast::Locked(true)),
+            WTS_SESSION_UNLOCK => Some(Broadcast::Locked(false)),
+            _ => None,
+        }
+    } else if message == WM_POWERBROADCAST && wparam.0 as u32 == PBT_POWERSETTINGCHANGE {
+        // SAFETY: `lparam` is this message's own.
+        unsafe { session_state::display_off(lparam) }.map(Broadcast::DisplayOff)
     } else if created != 0 && message == created {
         Some(Broadcast::TaskbarCreated)
     } else {
