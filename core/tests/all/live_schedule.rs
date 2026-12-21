@@ -394,6 +394,26 @@ fn a_clock_set_back_ends_the_wait() {
     assert!(!again.is_due(yesterday));
 }
 
+// These two are made from the schedule before them, so its wait must not come through either.
+#[test]
+fn a_clock_set_back_ends_the_wait_with_no_sign_in_and_after_a_refusal() {
+    let yesterday = t0() - TimeDelta::days(1);
+    let limited = after(&LiveSchedule::start(t0()), &limited(Some(hours(2))), t0());
+    for (name, s) in [
+        ("no credentials", limited.after_no_credentials(t0())),
+        (
+            "refused",
+            limited.after_refused(Some(t0() + hours(8)), t0()),
+        ),
+    ] {
+        assert!(!s.is_due(t0() + seconds(59)), "{name}");
+        assert!(!s.is_due(t0() - minutes(1)), "{name}");
+        assert!(s.is_due(yesterday), "{name}");
+        assert!(!s.is_waiting(yesterday), "{name}");
+        assert!(s.fetch_on_open(yesterday), "{name}");
+    }
+}
+
 #[test]
 fn a_refusal_of_a_sign_in_without_expiry_holds_for_half_an_hour() {
     let s = LiveSchedule::start(t0()).after_refused(None, t0());

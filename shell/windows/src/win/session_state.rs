@@ -11,13 +11,12 @@ use windows::Win32::System::Power::{
     UnregisterPowerSettingNotification,
 };
 use windows::Win32::System::RemoteDesktop::{
-    NOTIFY_FOR_THIS_SESSION, WTSRegisterSessionNotification, WTSUnRegisterSessionNotification,
-};
-use windows::Win32::System::StationsAndDesktops::{
-    CloseDesktop, DESKTOP_CONTROL_FLAGS, DESKTOP_READOBJECTS, OpenInputDesktop,
+    NOTIFY_FOR_THIS_SESSION, WTS_CURRENT_SESSION, WTS_SESSIONSTATE_LOCK, WTS_SESSIONSTATE_UNLOCK,
+    WTSFreeMemory, WTSINFOEXW, WTSQuerySessionInformationW, WTSRegisterSessionNotification,
+    WTSSessionInfoEx, WTSUnRegisterSessionNotification,
 };
 use windows::Win32::UI::WindowsAndMessaging::DEVICE_NOTIFY_WINDOW_HANDLE;
-use windows::core::GUID;
+use windows::core::{GUID, PWSTR};
 
 /// GUID_SESSION_DISPLAY_STATUS: the display of this session, also over a remote connection.
 const SESSION_DISPLAY: GUID = GUID::from_u128(0x2b84c20e_ad23_4ddf_93db_05ffbd7efca5);
@@ -81,17 +80,40 @@ fn hwnd(window: isize) -> HWND {
     HWND(window as *mut c_void)
 }
 
-/// Whether the session is locked now: the desktop that takes the input cannot be opened then. Also
-/// true while a secure prompt is up.
-pub fn is_locked() -> bool {
-    // SAFETY: opens the input desktop with the least right, and closes it once, here.
-    match unsafe { OpenInputDesktop(DESKTOP_CONTROL_FLAGS(0), false, DESKTOP_READOBJECTS) } {
-        Ok(desktop) => {
-            // SAFETY: as above.
-            let _ = unsafe { CloseDesktop(desktop) };
-            false
-        }
-        Err(_) => true,
+/// Whether the session is locked now; None when Windows cannot say. The input desktop is no sign
+/// of it: the lock screen's curtain is on the user's own desktop.
+pub fn is_locked() -> Option<bool> {
+    let mut buffer = PWSTR::null();
+    let mut size = 0u32;
+    // SAFETY: `buffer` and `size` are alive for the call; the buffer Windows makes is freed below.
+    unsafe {
+        WTSQuerySessionInformationW(
+            None,
+            WTS_CURRENT_SESSION,
+            WTSSessionInfoEx,
+            &raw mut buffer,
+            &raw mut size,
+        )
+    }
+    .ok()?;
+    if buffer.is_null() {
+        return None;
+    }
+    let whole = size as usize >= size_of::<WTSINFOEXW>();
+    // SAFETY: the buffer holds a WTSINFOEXW when it has its size; read unaligned, as a copy.
+    let info = whole.then(|| unsafe { buffer.0.cast::<WTSINFOEXW>().read_unaligned() });
+    // SAFETY: the buffer is the one the call gave, freed once and not used after.
+    unsafe { WTSFreeMemory(buffer.0.cast::<c_void>()) };
+    let info = info.filter(|info| info.Level == 1)?;
+    // SAFETY: level 1 says which part of the union is filled.
+    locked_from(unsafe { info.Data.WTSInfoExLevel1.SessionFlags } as u32)
+}
+
+fn locked_from(flags: u32) -> Option<bool> {
+    match flags {
+        WTS_SESSIONSTATE_LOCK => Some(true),
+        WTS_SESSIONSTATE_UNLOCK => Some(false),
+        _ => None,
     }
 }
 
@@ -111,6 +133,19 @@ pub unsafe fn display_off(lparam: LPARAM) -> Option<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_flags_read_as_locked_unlocked_or_unknown() {
+        assert_eq!(locked_from(0), Some(true));
+        assert_eq!(locked_from(1), Some(false));
+        assert_eq!(locked_from(u32::MAX), None);
+    }
+
+    /// Read only. A session with no lock state, as a build machine's may be, gives None.
+    #[test]
+    fn windows_answer_is_read() {
+        println!("locked: {:?}", is_locked());
+    }
 
     #[test]
     fn only_a_display_that_is_off_reads_as_off() {

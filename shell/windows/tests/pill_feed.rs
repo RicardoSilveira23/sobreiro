@@ -14,7 +14,9 @@ mod pill_feed;
 mod theme;
 
 use chrono::{DateTime, TimeDelta, Utc};
-use pill_feed::{Feed, PollLine, Run, Service, Shown, Snapshot, Surroundings, config_for_display};
+use pill_feed::{
+    ClaudeRead, Feed, PollLine, Run, Service, Shown, Snapshot, Surroundings, config_for_display,
+};
 use sobreiro_core::colours::{BarColourOption, TaskbarColours};
 use sobreiro_core::config::{AppConfig, ShowOption};
 use sobreiro_core::connect::ConnectionState;
@@ -176,10 +178,14 @@ fn around(show: ShowOption, credentials: bool) -> Surroundings {
     }
 }
 
+/// Claude's part, read as the shell reads it.
+fn read(feed: &Feed, connection: ConnectionState) -> ClaudeRead {
+    ClaudeRead::new(feed.claude().as_ref(), now(), || connection)
+}
+
 fn snapshot(feed: &Feed, show: ShowOption, credentials: bool) -> Snapshot {
-    feed.snapshot(now(), around(show, credentials), || {
-        ConnectionState::NotConnected
-    })
+    let read = read(feed, ConnectionState::NotConnected);
+    feed.snapshot(now(), around(show, credentials), read)
 }
 
 fn shown(feed: &Feed, show: ShowOption, credentials: bool) -> Option<Shown> {
@@ -281,9 +287,11 @@ fn a_connected_status_line_counts_as_claude_on_this_pc() {
         Fake::new(providers::COPILOT, copilot_limits(TimeDelta::minutes(1))),
     );
     let pill = feed
-        .snapshot(now(), around(ShowOption::TrayAndPill, false), || {
-            ConnectionState::Connected
-        })
+        .snapshot(
+            now(),
+            around(ShowOption::TrayAndPill, false),
+            read(&feed, ConnectionState::Connected),
+        )
         .pill
         .unwrap()
         .model;
@@ -300,7 +308,7 @@ fn the_connection_is_read_only_when_claude_has_no_limits() {
         Fake::new(providers::COPILOT, Vec::new()),
     );
     let asked = Cell::new(false);
-    let _ = feed.snapshot(now(), around(ShowOption::TrayAndPill, true), || {
+    let _ = ClaudeRead::new(feed.claude().as_ref(), now(), || {
         asked.set(true);
         ConnectionState::NotConnected
     });
@@ -367,7 +375,8 @@ fn the_snapshot_carries_what_it_was_given() {
     };
     let colours = TaskbarColours::for_taskbar(true, false, BarColourOption::Accent, None);
     let config = given.config.clone();
-    let snapshot = feed.snapshot(now(), given, || ConnectionState::NotConnected);
+    let read = read(&feed, ConnectionState::NotConnected);
+    let snapshot = feed.snapshot(now(), given, read);
     assert_eq!(snapshot.now, now());
     assert_eq!(snapshot.config, config);
     assert_eq!(snapshot.colours, colours);
@@ -642,7 +651,7 @@ fn reading(source: CopilotSource, age: TimeDelta) -> CopilotReading {
 fn view_with(feed: &Feed, tweak: impl FnOnce(&mut Surroundings)) -> FlyoutView {
     let mut given = around(ShowOption::TrayAndPill, true);
     tweak(&mut given);
-    feed.snapshot(now(), given, || ConnectionState::NotConnected)
+    feed.snapshot(now(), given, read(feed, ConnectionState::NotConnected))
         .flyout()
 }
 
@@ -761,9 +770,11 @@ fn claude_code_hidden_hides_claude_s_part() {
         Fake::new(providers::COPILOT, copilot_limits(TimeDelta::seconds(10))),
     );
     let hidden = feed
-        .snapshot(now(), around(ShowOption::TrayAndPill, false), || {
-            ConnectionState::NotConnected
-        })
+        .snapshot(
+            now(),
+            around(ShowOption::TrayAndPill, false),
+            read(&feed, ConnectionState::NotConnected),
+        )
         .flyout();
     assert!(!hidden.model.show_claude);
     assert!(hidden.model.copilot.is_some());

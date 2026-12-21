@@ -24,6 +24,7 @@ use crate::claude_sign_in;
 use crate::connect_flow;
 use crate::copy_diagnostics::{self, Facts};
 use crate::diagnostics::Diagnostics;
+use crate::disk_worker;
 use crate::pill_face::face_data;
 use crate::pill_feed::{self, Snapshot};
 use crate::pill_menu::{self, Command, ConfigChange};
@@ -47,7 +48,7 @@ use sobreiro_core::polling::ProviderState;
 use sobreiro_core::taskbar::full_screen::is_full_screen;
 use sobreiro_core::taskbar::pill_placement;
 use sobreiro_core::taskbar::pill_show::{self, PillShowStep, ZOrder};
-use sobreiro_core::taskbar::pill_watch::{PillWatch, Unseen};
+use sobreiro_core::taskbar::pill_watch::{LockCheck, PillWatch, Unseen};
 use sobreiro_core::taskbar::probe_wait::ProbeWait;
 use sobreiro_core::taskbar::taskbar_layout::{MissingPart, TaskbarAnchors};
 use sobreiro_core::taskbar::taskbar_query_schedule::TaskbarQuerySchedule;
@@ -100,6 +101,10 @@ pub fn start(setup: Setup) -> bool {
             .diagnostics
             .warn(&catalogue::P105, "the foreground hook could not be set");
     }
+    // The notices are asked for first, so no change falls between the two.
+    let notices = setup.messages.map(SessionNotices::new);
+    let mut watch = PillWatch::default();
+    watch.set(Unseen::Locked, session_state::is_locked().unwrap_or(false));
     let host = Host {
         started: Instant::now(),
         model: None,
@@ -120,8 +125,9 @@ pub fn start(setup: Setup) -> bool {
         find_timer: Timer::default(),
         hover_timer: Timer::default(),
         messages: setup.messages,
-        notices: setup.messages.map(SessionNotices::new),
-        watch: PillWatch::default(),
+        notices,
+        watch,
+        lock_check: LockCheck::default(),
         _foreground_hook: foreground,
         location_hook: None,
         pill: None,
@@ -353,6 +359,7 @@ struct Host {
     messages: Option<isize>,
     /// Has Windows tell that window of the session's lock and the display's power.
     notices: Option<SessionNotices>,
+    lock_check: LockCheck,
     /// Whether the pill can be seen, which decides the tick and the questions.
     watch: PillWatch,
     _foreground_hook: Option<WinEventHook>,
@@ -466,8 +473,14 @@ impl Host {
     /// A lock or a dark display that holds the pill back is looked at again: the message that it
     /// ended may have been missed.
     fn check_unseen(&mut self) {
-        if self.watch.holds(Unseen::Locked) && !session_state::is_locked() {
-            self.note_unseen(Unseen::Locked, false);
+        if self.watch.holds(Unseen::Locked) {
+            let now = self.now();
+            if !self
+                .lock_check
+                .still_locked(session_state::is_locked(), now)
+            {
+                self.note_unseen(Unseen::Locked, false);
+            }
         }
         // Windows answers with the message it sends on a change.
         if self.watch.holds(Unseen::DisplayOff)
@@ -1181,22 +1194,26 @@ impl Host {
         }
     }
 
-    /// Saves the change through Core and asks the app host to draw it at once. The redraw is
-    /// asked for once this tracker is let go: made now, its snapshot would wait for the tracker
-    /// and could land after a newer one. So is the error box, a modal loop.
-    fn change_config(&mut self, change: ConfigChange) {
-        match pill_menu::change_config(&self.config_file, change) {
-            Ok(true) => Timer::single_shot(Duration::ZERO, app_host::redraw),
+    /// Saves the change through Core on the files' thread, in the order the changes were chosen,
+    /// then asks the app host to draw it at once: that redraw's gather comes after the save.
+    fn change_config(&self, change: ConfigChange) {
+        let file = self.config_file.clone();
+        let diagnostics = self.diagnostics.clone();
+        // Handing over to the UI thread fails only when the event loop has ended.
+        disk_worker::save(move || match pill_menu::change_config(&file, change) {
+            Ok(true) => {
+                let _ = slint::invoke_from_event_loop(app_host::redraw);
+            }
             Ok(false) => {}
             Err(error) => {
-                self.diagnostics.warn(
+                diagnostics.warn(
                     &catalogue::F102,
                     "config.json was not changed: it could not be read or saved",
                 );
                 let text = pill_menu::error_text(&error);
-                Timer::single_shot(Duration::ZERO, move || error_box(text, MENU_TRIES));
+                let _ = slint::invoke_from_event_loop(move || error_box(text, MENU_TRIES));
             }
-        }
+        });
     }
 
     fn on_win_event(&mut self, event: WinEvent) {
@@ -1226,7 +1243,10 @@ impl Host {
     fn on_broadcast(&mut self, broadcast: Broadcast) {
         match broadcast {
             Broadcast::TaskbarCreated => self.on_tick(),
-            Broadcast::Locked(locked) => self.note_unseen(Unseen::Locked, locked),
+            Broadcast::Locked(locked) => {
+                self.lock_check.told();
+                self.note_unseen(Unseen::Locked, locked);
+            }
             Broadcast::DisplayOff(off) => self.note_unseen(Unseen::DisplayOff, off),
             Broadcast::DisplayChanged => {
                 self.drop_anchors();

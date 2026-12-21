@@ -13,7 +13,7 @@ use sobreiro_core::limits::Limit;
 use sobreiro_core::live::live_schedule::LiveSchedule;
 use sobreiro_core::live::live_usage_client::Cancelled;
 use sobreiro_core::live::{LiveOutcome, LiveResult};
-use sobreiro_core::polling::provider_poller::{Done, PollRun, ProviderPoller};
+use sobreiro_core::polling::provider_poller::{Done, Finished, PollRun, ProviderPoller};
 use sobreiro_core::polling::{Provider, ProviderPoll, ProviderState};
 
 use crate::{M, NONE, S, as_a_row_holds, at_ticks, maybe_at, time};
@@ -361,7 +361,6 @@ fn a_poll_given_up_without_a_stop_counts_as_a_bad_answer() {
     assert_eq!(h.runs.len(), 2);
 }
 
-// The poll is under way on another thread when the poller is stopped, as it is in the app.
 #[test]
 fn a_poll_that_could_not_start_waits_and_polls_again() {
     let mut poller = ProviderPoller::new(Arc::new(FakeProvider::new()));
@@ -387,6 +386,7 @@ fn a_poll_that_ran_is_not_also_counted_as_not_started() {
     assert_eq!(poller.misses(), 0);
 }
 
+// The poll is under way on another thread when the poller is stopped, as it is in the app.
 #[test]
 fn stop_cancels_the_poll_and_turns_it_off() {
     let mut h = Harness::new();
@@ -437,6 +437,42 @@ fn a_poll_stopped_while_it_ran_is_dropped() {
     assert!(h.traced.is_empty());
     assert_eq!(h.poller.state(), ProviderState::Off);
     assert_eq!(h.runs.len(), 1);
+}
+
+/// A poll that brings a reading, run on its own; its answer is not handed back.
+fn ran_with_a_reading(h: &mut Harness) -> Finished {
+    let keeper = Mutex::new(h.keeper());
+    h.provider.answer_with(move |_, _, _| {
+        Ok(ProviderPoll {
+            keep: keeper.lock().unwrap().take(),
+            ..ok(now())
+        })
+    });
+    h.runs[0].take().unwrap().run()
+}
+
+#[test]
+fn a_reading_kept_on_the_polls_thread_is_not_kept_again_with_its_answer() {
+    let mut h = Harness::new();
+    h.start(now());
+    let finished = ran_with_a_reading(&mut h).keep(now() + seconds(1));
+    assert_eq!(h.kept(), [now() + seconds(1)]);
+
+    let done = h.poller.done(finished, now() + seconds(3));
+    assert!(done.changed);
+    assert_eq!(h.kept(), [now() + seconds(1)]);
+    assert_eq!(h.poller.state(), ProviderState::Ok);
+}
+
+#[test]
+fn a_poll_given_up_before_its_reading_was_kept_keeps_nothing() {
+    let mut h = Harness::new();
+    h.start(now());
+    let finished = ran_with_a_reading(&mut h);
+    h.poller.stop();
+    let finished = finished.keep(now() + seconds(1));
+    assert!(!h.poller.done(finished, now() + seconds(2)).changed);
+    assert!(h.kept().is_empty());
 }
 
 #[test]
@@ -1425,6 +1461,24 @@ fn a_sign_out_during_a_wait_leaves_the_wait_for_the_next_sign_in() {
     assert_eq!(h.runs.len(), 2, "no tick inside the wait");
     h.tick(now() + minutes(10));
     assert_eq!(h.runs.len(), 3, "a tick at its end");
+}
+
+#[test]
+fn a_sign_out_after_the_clock_was_set_back_holds_no_wait() {
+    let mut h = Harness::new();
+    h.start(now());
+    h.finish(0, waiting_until(now() + minutes(10)), now());
+    let yesterday = now() - hours(24);
+    let run = h.poller.sign_in_changed(yesterday, true);
+    h.took(run);
+    assert_eq!(h.runs.len(), 2);
+    h.finish(
+        1,
+        move |schedule, _, _| Ok(with_schedule(schedule.after_no_credentials(yesterday))),
+        yesterday,
+    );
+    h.tick(yesterday + minutes(1));
+    assert_eq!(h.runs.len(), 3, "due a minute later, not in a day");
 }
 
 #[test]

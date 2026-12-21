@@ -1,6 +1,7 @@
 //! Redraws at once when the bridge writes `usage.json`, instead of at the next 30 s refresh, as
 //! 1.1 does. The watch runs on its own thread; changes are gathered for 250 ms, then the app host
-//! redraws once on the UI thread. A watch that fails is opened again after 30 seconds; only the first
+//! redraws once on the UI thread, unless the file still holds what was drawn last, as after a poll
+//! of the app's own saved it. A watch that fails is opened again after 30 seconds; only the first
 //! failure is told.
 use crate::app_host;
 use crate::diagnostics::Diagnostics;
@@ -65,8 +66,13 @@ thread_local! {
 
 /// Starts watching `data_directory`, which is made when it is missing. Call it from the event
 /// loop's first turn: the redraws are handed back with `invoke_from_event_loop`. A watch that
-/// cannot be set is logged once and tried again, and the periodic redraw carries on.
-pub fn start(data_directory: &Path, diagnostics: Arc<Diagnostics>) {
+/// cannot be set is logged once and tried again, and the periodic redraw carries on. `is_news` says,
+/// on the watch's thread, whether the file holds something not drawn yet.
+pub fn start(
+    data_directory: &Path,
+    diagnostics: Arc<Diagnostics>,
+    is_news: impl Fn() -> bool + Send + 'static,
+) {
     let unmade = std::fs::create_dir_all(data_directory).is_err();
     if unmade {
         diagnostics.warn(
@@ -84,7 +90,7 @@ pub fn start(data_directory: &Path, diagnostics: Arc<Diagnostics>) {
     let started = std::thread::Builder::new()
         .name("usage-watch".to_string())
         .spawn(move || {
-            let redraw = || slint::invoke_from_event_loop(app_host::redraw).is_ok();
+            let redraw = || !is_news() || slint::invoke_from_event_loop(app_host::redraw).is_ok();
             run(&directory, &for_thread, &log, unmade, REOPEN, redraw);
         });
     match started {

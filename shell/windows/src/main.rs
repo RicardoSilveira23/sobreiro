@@ -17,6 +17,7 @@ mod clock;
 mod connect_flow;
 mod copy_diagnostics;
 mod diagnostics;
+mod disk_worker;
 mod flyout;
 mod icon_pictures;
 mod licences;
@@ -138,6 +139,8 @@ fn session_end_line(logoff: bool) -> &'static str {
 fn on_session_ending(logoff: bool) {
     info_line(session_end_line(logoff));
     let _ = slint::quit_event_loop();
+    // Windows may end the process once this returns.
+    disk_worker::finish_saves();
 }
 
 /// A panic's place as `<file name>:<line>:<column>`: the file's own name, so no folder of the

@@ -1,6 +1,11 @@
 //! When the pill is followed, and when UI Automation is asked about the taskbar: not while there
 //! is no pill to see. The shell tells what it hears; the rules are here.
 
+use chrono::TimeDelta;
+
+/// How long the session counts as locked while Windows cannot say whether it is.
+pub const UNKNOWN_LIMIT: TimeDelta = TimeDelta::minutes(5);
+
 /// A reason the pill is not seen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unseen {
@@ -58,9 +63,59 @@ impl PillWatch {
     }
 }
 
+/// Whether a session noted as locked still is, when Windows is asked: the message of an unlock may
+/// have been missed. Moments are spans since some start.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct LockCheck {
+    unknown_since: Option<TimeDelta>,
+}
+
+impl LockCheck {
+    /// Takes Windows' answer at `now`, None when it could not say. An unknown answer leaves the
+    /// session locked until there was nothing else for [`UNKNOWN_LIMIT`]: a pill that is followed
+    /// for nothing is better than one that is dead.
+    pub fn still_locked(&mut self, answer: Option<bool>, now: TimeDelta) -> bool {
+        let since = match answer {
+            Some(_) => None,
+            None => Some(self.unknown_since.unwrap_or(now)),
+        };
+        let locked = answer.unwrap_or_else(|| {
+            since
+                .and_then(|since| now.checked_sub(&since))
+                .is_some_and(|unknown| unknown < UNKNOWN_LIMIT)
+        });
+        // The next lock starts afresh.
+        self.unknown_since = since.filter(|_| locked);
+        locked
+    }
+
+    /// The session was locked or unlocked by a message.
+    pub fn told(&mut self) {
+        self.unknown_since = None;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_lock_holds_through_unknown_answers_for_a_while() {
+        let s = TimeDelta::seconds;
+        let mut check = LockCheck::default();
+        assert!(check.still_locked(Some(true), s(0)));
+        assert!(check.still_locked(None, s(30)));
+        assert!(check.still_locked(None, s(329)));
+        assert!(!check.still_locked(None, s(330)));
+        // Locked again: the while starts again.
+        assert!(check.still_locked(None, s(400)));
+        assert!(check.still_locked(Some(true), s(690)));
+        assert!(check.still_locked(None, s(720)));
+        assert!(!check.still_locked(Some(false), s(750)));
+        assert!(check.still_locked(None, s(800)));
+        check.told();
+        assert!(check.still_locked(None, s(1200)));
+    }
 
     const ALL: [Unseen; 4] = [
         Unseen::Off,

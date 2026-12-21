@@ -6,16 +6,17 @@ use chrono::TimeDelta;
 /// How long an answer may take before its worker is given up.
 pub const ANSWER_LIMIT: TimeDelta = TimeDelta::seconds(10);
 
-/// The most workers given up in a run: each may hold a thread for good. After that the last one
-/// is waited for.
-pub const MOST_GIVEN_UP: u32 = 3;
+/// The most workers given up at a time: each may hold a thread for good. After that the last one
+/// is waited for. One that answers after all makes room for another.
+pub const MOST_GIVEN_UP: usize = 3;
 
 /// The question that is out, if one is.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct ProbeWait {
     question: u64,
     asked_at: Option<TimeDelta>,
-    given_up: u32,
+    /// The questions the given-up workers hang on.
+    given_up: [Option<u64>; MOST_GIVEN_UP],
 }
 
 impl ProbeWait {
@@ -31,11 +32,14 @@ impl ProbeWait {
     }
 
     /// The answer to question `question` came, or it could not be sent. False when it is not the
-    /// one waited for: the late answer of a worker that was given up.
+    /// one waited for: the late answer of a worker that was given up, which ends now.
     pub fn answered(&mut self, question: u64) -> bool {
         let waited_for = self.is_out() && question == self.question;
         if waited_for {
             self.asked_at = None;
+        }
+        for hung in &mut self.given_up {
+            hung.take_if(|hung| *hung == question);
         }
         waited_for
     }
@@ -47,10 +51,11 @@ impl ProbeWait {
             .asked_at
             .and_then(|at| now.checked_sub(&at))
             .is_some_and(|waited| waited >= ANSWER_LIMIT);
-        if !overdue || self.given_up >= MOST_GIVEN_UP {
+        let free = self.given_up.iter_mut().find(|hung| hung.is_none());
+        let (true, Some(free)) = (overdue, free) else {
             return false;
-        }
-        self.given_up += 1;
+        };
+        *free = Some(self.question);
         self.asked_at = None;
         true
     }
@@ -98,5 +103,25 @@ mod tests {
         let last = wait.asked(s(30));
         assert!(!wait.give_up(s(3600)));
         assert!(wait.answered(last));
+    }
+
+    #[test]
+    fn a_given_up_worker_that_answers_late_gives_its_place_back_once() {
+        let mut wait = ProbeWait::default();
+        let hung: Vec<u64> = (0..3)
+            .map(|n| {
+                let question = wait.asked(s(n * 10));
+                assert!(wait.give_up(s(n * 10 + 10)));
+                question
+            })
+            .collect();
+        wait.asked(s(30));
+        assert!(!wait.give_up(s(40)));
+        assert!(!wait.answered(hung[1]));
+        assert!(!wait.answered(hung[1]));
+        assert!(wait.is_out());
+        assert!(wait.give_up(s(40)));
+        wait.asked(s(40));
+        assert!(!wait.give_up(s(60)));
     }
 }

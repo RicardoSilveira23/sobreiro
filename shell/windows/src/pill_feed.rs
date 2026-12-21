@@ -71,6 +71,31 @@ pub struct Surroundings {
     pub copilot_reading: Option<CopilotReading>,
 }
 
+/// Claude's part of a redraw, which comes from files: made away from the UI thread.
+pub struct ClaudeRead {
+    pub limits: Vec<Limit>,
+    /// Where the status line stands; not connected when there are limits, as it is not read then.
+    pub connection: ConnectionState,
+}
+
+impl ClaudeRead {
+    /// Reads `claude`'s limits as of `now`. `connection` is asked only when there are none, as in
+    /// 1.1: with limits Claude is on this PC and its settings need not be read.
+    pub fn new(
+        claude: &dyn Provider,
+        now: DateTime<Utc>,
+        connection: impl FnOnce() -> ConnectionState,
+    ) -> ClaudeRead {
+        let limits = claude.limits(now);
+        let connection = if limits.is_empty() {
+            connection()
+        } else {
+            ConnectionState::NotConnected
+        };
+        ClaudeRead { limits, connection }
+    }
+}
+
 /// What the pill shows: the model it draws and the text of its tooltip.
 pub struct Shown {
     pub model: PillModel,
@@ -162,6 +187,11 @@ impl Feed {
         }
     }
 
+    /// Claude's provider, for [`ClaudeRead::new`].
+    pub fn claude(&self) -> Arc<dyn Provider> {
+        self.claude.provider().clone()
+    }
+
     /// Switches both providers on: a poll of each is due at once.
     pub fn start(&mut self, now: DateTime<Utc>) -> Vec<Run> {
         let claude = self.claude.start(now);
@@ -216,21 +246,12 @@ impl Feed {
     /// Everything one redraw draws from, made once at `now`, as 1.1's `Refresh` reads it. The
     /// limits and whether Claude shows are filled whatever Show says, as the tray icons and the
     /// flyout need them too; only the pill's part is none when the settings keep the pill off.
-    /// `connection` is asked only when Claude has no limits, as in 1.1: with limits Claude is on
-    /// this PC and its settings need not be read.
-    pub fn snapshot(
-        &self,
-        now: DateTime<Utc>,
-        around: Surroundings,
-        connection: impl FnOnce() -> ConnectionState,
-    ) -> Snapshot {
-        let claude = self.claude.provider().limits(now);
+    pub fn snapshot(&self, now: DateTime<Utc>, around: Surroundings, read: ClaudeRead) -> Snapshot {
+        let ClaudeRead {
+            limits: claude,
+            connection,
+        } = read;
         let copilot = self.copilot.provider().limits(now);
-        let connection = if claude.is_empty() {
-            connection()
-        } else {
-            ConnectionState::NotConnected
-        };
         let on_pc =
             limit_list::claude_on_pc(around.credentials_file_exists, claude.len(), connection);
         let show_claude = limit_list::show_claude(on_pc, !copilot.is_empty());

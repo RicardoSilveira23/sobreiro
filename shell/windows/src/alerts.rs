@@ -6,9 +6,10 @@
 //! the shell refuses it) is tried again at the next redraws, and given up after ten tries. The
 //! state (`alerts.json`, read as 1.x wrote it) is loaded at start and kept in memory before it is
 //! saved, so a save that fails never makes a toast come back every 30 seconds. The data step below
-//! touches no window and writes no file but `alerts.json`; the functions after it keep it in a
-//! value of the UI thread and hand its toasts to the tray icons.
+//! touches no window and writes no file; the functions after it keep it in a value of the UI
+//! thread, hand its toasts to the tray icons and its saves to the files' thread, in order.
 use crate::diagnostics::Diagnostics;
+use crate::disk_worker;
 use crate::pill_feed::{Service, Snapshot};
 use crate::tray_icons;
 use chrono::{DateTime, Utc};
@@ -22,6 +23,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 thread_local! {
     static ALERTS: RefCell<Option<Running>> = const { RefCell::new(None) };
@@ -71,9 +73,37 @@ pub struct Step {
     /// The state once every toast of the last run is shown.
     next: AlertState,
     tries: [Tries; 2],
+    file: Arc<StateFile>,
+}
+
+/// The file the state is kept in.
+struct StateFile {
     path: PathBuf,
     /// The last save failed, and none has worked since: told once.
-    told_save: bool,
+    told: AtomicBool,
+}
+
+/// A state to be saved, away from the UI thread. Saves are written in the order they were made.
+pub struct Save {
+    state: AlertState,
+    file: Arc<StateFile>,
+}
+
+impl Save {
+    /// Writes the file. A failure is told through `warn`, once until a save works, with the file's
+    /// name and nothing else.
+    pub fn write(self, warn: &dyn Fn(&ErrorCode, &str)) {
+        let failed = self.state.save(&self.file.path).is_err();
+        if failed && !self.file.told.load(Ordering::Relaxed) {
+            let name = self
+                .file
+                .path
+                .file_name()
+                .map_or_else(|| "alerts.json".into(), |n| n.to_string_lossy());
+            warn(&catalogue::F103, &format!("{name} could not be saved"));
+        }
+        self.file.told.store(failed, Ordering::Relaxed);
+    }
 }
 
 impl Step {
@@ -83,8 +113,10 @@ impl Step {
             state: AlertState::load(&path),
             next: AlertState::empty(),
             tries: Default::default(),
-            path,
-            told_save: false,
+            file: Arc::new(StateFile {
+                path,
+                told: AtomicBool::new(false),
+            }),
         }
     }
 
@@ -116,9 +148,8 @@ impl Step {
 
     /// Takes what came of a toast of the last run. A toast that was shown, or that was tried for
     /// the last time, is marked, so it does not come again in this period. The changed state is
-    /// kept first and saved after; a failed save is told once through `warn`, with the file's
-    /// name and nothing else. True when the toast is given up here.
-    pub fn settle(&mut self, toast: &Toast, shown: bool, warn: &dyn Fn(&ErrorCode, &str)) -> bool {
+    /// kept first and handed to `save` after. True when the toast is given up here.
+    pub fn settle(&mut self, toast: &Toast, shown: bool, save: &dyn Fn(Save)) -> bool {
         let tries = &mut self.tries[toast.service as usize];
         if !shown {
             let of: Vec<(LimitKind, i32)> = self
@@ -138,24 +169,11 @@ impl Step {
         }
         *tries = Tries::default();
         self.state = self.state.with_marks_of(&self.next, &toast.kinds);
-        self.save(warn);
+        save(Save {
+            state: self.state.clone(),
+            file: self.file.clone(),
+        });
         !shown
-    }
-
-    fn save(&mut self, warn: &dyn Fn(&ErrorCode, &str)) {
-        match self.state.save(&self.path) {
-            Ok(()) => self.told_save = false,
-            Err(_) => {
-                if !self.told_save {
-                    self.told_save = true;
-                    let name = self
-                        .path
-                        .file_name()
-                        .map_or_else(|| "alerts.json".into(), |n| n.to_string_lossy());
-                    warn(&catalogue::F103, &format!("{name} could not be saved"));
-                }
-            }
-        }
     }
 }
 
@@ -204,11 +222,14 @@ pub fn show(snapshot: Rc<Snapshot>) {
         let outcome = tray_icons::balloon(toast.service, &toast.title, &toast.text);
         let given_up = with_running(|running| {
             let diagnostics = &running.diagnostics;
-            running
-                .step
-                .settle(&toast, outcome.is_ok(), &|entry, line| {
-                    diagnostics.warn(entry, line);
-                })
+            running.step.settle(&toast, outcome.is_ok(), &|save| {
+                let diagnostics = diagnostics.clone();
+                disk_worker::save(move || {
+                    save.write(&|entry, line| {
+                        diagnostics.warn(entry, line);
+                    });
+                });
+            })
         });
         if let (Some(true), Err(why)) = (given_up, outcome) {
             tray_icons::tell_let_go(toast.service, why);
@@ -286,11 +307,16 @@ mod tests {
         folder
     }
 
+    /// Saves where it stands.
+    fn write(save: Save) {
+        save.write(&|_, _| {});
+    }
+
     /// A run whose toasts are all shown.
     fn run(step: &mut Step, claude: &[Limit], copilot: &[Limit], show_claude: bool) -> Vec<Toast> {
         let toasts = ask(step, claude, copilot, show_claude);
         for toast in &toasts {
-            assert!(!step.settle(toast, true, &|_, _| {}));
+            assert!(!step.settle(toast, true, &write));
         }
         toasts
     }
@@ -319,7 +345,7 @@ mod tests {
         for _ in 0..3 {
             let toasts = ask(&mut step, &limits, &[], true);
             assert_eq!(toasts.len(), 1);
-            assert!(!step.settle(&toasts[0], false, &|_, _| {}));
+            assert!(!step.settle(&toasts[0], false, &write));
             assert!(!path.exists(), "marked before it was shown");
         }
         assert_eq!(run(&mut step, &limits, &[], true).len(), 1);
@@ -335,13 +361,13 @@ mod tests {
         for n in 1..=10 {
             let toasts = ask(&mut step, &limits, &[], true);
             assert_eq!(toasts.len(), 1, "{n}");
-            assert_eq!(step.settle(&toasts[0], false, &|_, _| {}), n == 10, "{n}");
+            assert_eq!(step.settle(&toasts[0], false, &write), n == 10, "{n}");
         }
         assert!(ask(&mut step, &limits, &[], true).is_empty());
         // The next threshold is a toast of its own, with ten tries.
         let toasts = ask(&mut step, &session(96.0, resets()), &[], true);
         assert_eq!(toasts.len(), 1);
-        assert!(!step.settle(&toasts[0], false, &|_, _| {}));
+        assert!(!step.settle(&toasts[0], false, &write));
     }
 
     #[test]
@@ -350,8 +376,8 @@ mod tests {
         let mut step = Step::load(path);
         let (claude, copilot) = (session(82.0, resets()), credits(82.0, resets()));
         let toasts = ask(&mut step, &claude, &copilot, true);
-        step.settle(&toasts[0], true, &|_, _| {});
-        step.settle(&toasts[1], false, &|_, _| {});
+        step.settle(&toasts[0], true, &write);
+        step.settle(&toasts[1], false, &write);
         let again = ask(&mut step, &claude, &copilot, true);
         assert_eq!(again.len(), 1);
         assert_eq!(again[0].service, Service::Copilot);
@@ -475,7 +501,7 @@ mod tests {
         let shown = |step: &mut Step, figures: &Figures| {
             let toasts = step.run(figures);
             for toast in &toasts {
-                step.settle(toast, true, &say);
+                step.settle(toast, true, &|save| save.write(&say));
             }
             toasts.len()
         };

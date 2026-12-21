@@ -173,6 +173,24 @@ fn the_reading_reaches_usage_json_only_through_keep() {
 }
 
 #[test]
+fn a_save_of_our_own_is_no_news_once_the_limits_were_read_and_a_later_write_is() {
+    let fixture = Fixture::new("news");
+    let provider = fixture.provider(ok());
+    assert!(provider.is_news(), "a file that cannot be read");
+    let poll = provider.poll(&start(), now(), &not_cancelled()).unwrap();
+    (poll.keep.unwrap())(now());
+    assert!(provider.is_news(), "saved and not read yet");
+    let _ = provider.limits(now());
+    assert!(!provider.is_news());
+
+    // The bridge writes the same figures a second later.
+    let mut stored = usage_file::read(&fixture.usage_path()).unwrap();
+    stored.observed_at += TimeDelta::seconds(1);
+    usage_file::write(&fixture.usage_path(), &stored).unwrap();
+    assert!(provider.is_news());
+}
+
+#[test]
 fn keep_merges_over_what_the_file_holds() {
     let fixture = Fixture::new("merges");
     let weekly = RateLimits {
