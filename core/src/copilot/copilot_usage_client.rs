@@ -23,6 +23,8 @@ pub enum CopilotOutcome {
     Ok,
     /// An answer from an account with no budget to show: a free plan, or one without a limit.
     NoBudget,
+    /// An answer from an account, in a shape this Sobreiro does not know.
+    Unknown,
     /// The token was refused (401 or 403), or GitHub knows no Copilot for it (404).
     Refused,
     /// Too many requests (429).
@@ -136,15 +138,21 @@ fn interpret(answer: &Answer, now: DateTime<Utc>) -> CopilotFetch {
             reading: None,
             retry_after: retry_after(answer.retry_after.as_deref(), now),
         },
-        200..=299 => match copilot_user_json::parse(&text_of(&answer.body), now) {
-            Reply::Reading(reading) => CopilotFetch {
-                outcome: CopilotOutcome::Ok,
-                reading: Some(reading),
-                retry_after: None,
-            },
-            Reply::NoBudget => CopilotFetch::of(CopilotOutcome::NoBudget),
-            Reply::NoUse => CopilotFetch::of(CopilotOutcome::Failed),
-        },
+        200..=299 => {
+            let body = text_of(&answer.body);
+            match copilot_user_json::parse(&body, now) {
+                Reply::Reading(reading) => CopilotFetch {
+                    outcome: CopilotOutcome::Ok,
+                    reading: Some(reading),
+                    retry_after: None,
+                },
+                Reply::NoBudget if copilot_user_json::says_no_budget(&body) => {
+                    CopilotFetch::of(CopilotOutcome::NoBudget)
+                }
+                Reply::NoBudget => CopilotFetch::of(CopilotOutcome::Unknown),
+                Reply::NoUse => CopilotFetch::of(CopilotOutcome::Failed),
+            }
+        }
         // Among these is every redirect (301, 302 and the like).
         _ => CopilotFetch::of(CopilotOutcome::Failed),
     }

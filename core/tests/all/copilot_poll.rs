@@ -310,6 +310,25 @@ fn a_plan_without_a_budget_is_no_error() {
 }
 
 #[test]
+fn an_answer_in_an_unknown_shape_is_told_even_after_a_plan_without_a_budget() {
+    let renamed = "{\"quota_snapshots\":{\"credits\":{\"entitlement\":15000}}}";
+    let asked = AtomicUsize::new(0);
+    let (result, _) = run(
+        move || match asked.fetch_add(1, Ordering::SeqCst) {
+            0 => reply(200, FREE),
+            _ => reply(200, renamed),
+        },
+        vec![source(Env, &["A"]), source(Gh, &["B"])],
+    );
+    assert_eq!(result.state, ProviderState::BadAnswer);
+    assert!(copilot_state(result.state).is_some());
+    assert_eq!(
+        result.log,
+        "copilot BadAnswer env=no-budget credential-manager=skipped gh=unknown"
+    );
+}
+
+#[test]
 fn log_never_holds_a_token() {
     let (result, _) = run(
         || reply(401, ""),
@@ -588,9 +607,9 @@ fn a_poll_answers_as_the_csharp_did() {
         ("one token", "none", "none", &["500"], (0, NONE, 0, NONE, NONE, 0), 1, P::BadAnswer, "copilot BadAnswer env=failed credential-manager=skipped gh=skipped", (2 * M, NONE, 0, 2 * M, NONE, 1), false),
         ("one token", "none", "none", &["500"], (0, -5 * M, 0, 0, NONE, 1), 1, P::BadAnswer, "copilot BadAnswer env=failed credential-manager=skipped gh=skipped", (2 * M, -5 * M, 0, 2 * M, NONE, 2), false),
         ("one token", "none", "none", &["500"], (0, NONE, 2, -M, NONE, 2), 1, P::BadAnswer, "copilot BadAnswer env=failed credential-manager=skipped gh=skipped", (2 * M, NONE, 2, 2 * M, NONE, 3), false),
-        ("one token", "none", "none", &["200 unexpected"], (0, NONE, 0, NONE, NONE, 0), 1, P::NoBudget, "copilot NoBudget env=no-budget credential-manager=none gh=none", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
-        ("one token", "none", "none", &["200 unexpected"], (0, -5 * M, 0, 0, NONE, 1), 1, P::NoBudget, "copilot NoBudget env=no-budget credential-manager=none gh=none", (5 * M, -5 * M, 0, 5 * M, NONE, 2), false),
-        ("one token", "none", "none", &["200 unexpected"], (0, NONE, 2, -M, NONE, 2), 1, P::NoBudget, "copilot NoBudget env=no-budget credential-manager=none gh=none", (5 * M, NONE, 2, 5 * M, NONE, 3), false),
+        ("one token", "none", "none", &["200 unexpected"], (0, NONE, 0, NONE, NONE, 0), 1, P::BadAnswer, "copilot BadAnswer env=unknown credential-manager=none gh=none", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
+        ("one token", "none", "none", &["200 unexpected"], (0, -5 * M, 0, 0, NONE, 1), 1, P::BadAnswer, "copilot BadAnswer env=unknown credential-manager=none gh=none", (5 * M, -5 * M, 0, 5 * M, NONE, 2), false),
+        ("one token", "none", "none", &["200 unexpected"], (0, NONE, 2, -M, NONE, 2), 1, P::BadAnswer, "copilot BadAnswer env=unknown credential-manager=none gh=none", (5 * M, NONE, 2, 5 * M, NONE, 3), false),
         ("one token", "none", "none", &["200 not json"], (0, NONE, 0, NONE, NONE, 0), 1, P::BadAnswer, "copilot BadAnswer env=failed credential-manager=skipped gh=skipped", (2 * M, NONE, 0, 2 * M, NONE, 1), false),
         ("one token", "none", "none", &["200 not json"], (0, -5 * M, 0, 0, NONE, 1), 1, P::BadAnswer, "copilot BadAnswer env=failed credential-manager=skipped gh=skipped", (2 * M, -5 * M, 0, 2 * M, NONE, 2), false),
         ("one token", "none", "none", &["200 not json"], (0, NONE, 2, -M, NONE, 2), 1, P::BadAnswer, "copilot BadAnswer env=failed credential-manager=skipped gh=skipped", (2 * M, NONE, 2, 2 * M, NONE, 3), false),
