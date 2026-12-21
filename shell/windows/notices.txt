@@ -162,9 +162,9 @@ schannel 0.1.30: MIT
 scoped-tls-hkt 0.1.5: MIT/Apache-2.0
 scopeguard 1.2.0: MIT OR Apache-2.0
 semver 1.0.28: MIT OR Apache-2.0
-serde 1.0.229: MIT OR Apache-2.0
-serde_core 1.0.229: MIT OR Apache-2.0
-serde_derive 1.0.229: MIT OR Apache-2.0
+serde 1.0.230: MIT OR Apache-2.0
+serde_core 1.0.230: MIT OR Apache-2.0
+serde_derive 1.0.230: MIT OR Apache-2.0
 serde_json 1.0.157: MIT OR Apache-2.0
 sha2 0.10.9: MIT OR Apache-2.0
 simd-adler32 0.3.10: MIT
@@ -508,9 +508,9 @@ rowan 0.17.0
 rustc-hash 1.1.0
 rustversion 1.0.23
 semver 1.0.28
-serde 1.0.229
-serde_core 1.0.229
-serde_derive 1.0.229
+serde 1.0.230
+serde_core 1.0.230
+serde_derive 1.0.230
 serde_json 1.0.157
 siphasher 1.0.4
 smol_str 0.2.2
@@ -574,9 +574,9 @@ raw-window-handle 0.6.2
 resvg 0.48.1
 rustversion 1.0.23
 semver 1.0.28
-serde 1.0.229
-serde_core 1.0.229
-serde_derive 1.0.229
+serde 1.0.230
+serde_core 1.0.230
+serde_derive 1.0.230
 serde_json 1.0.157
 syn 2.0.119
 syn 3.0.10
