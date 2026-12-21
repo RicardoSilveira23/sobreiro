@@ -73,6 +73,24 @@ fn a_200_gives_limits_and_sends_the_exact_request() {
 }
 
 #[test]
+fn a_reset_over_400_days_away_is_dropped_and_the_percentage_stays() {
+    let (result, _) = run(|| {
+        reply(
+            200,
+            "{\"five_hour\":{\"utilization\":27,\"resets_at\":\"2036-11-09T14:00:00Z\"},\
+             \"seven_day\":{\"utilization\":41,\"resets_at\":\"2027-12-09T14:00:00Z\"}}",
+        )
+    });
+
+    let limits = result.limits.unwrap();
+    let five_hour = limits.five_hour.unwrap();
+    assert_eq!(five_hour.used_percentage, 27.0);
+    assert_eq!(five_hour.resets_at, None);
+    // 395 days on: still believed.
+    assert!(limits.seven_day.unwrap().resets_at.is_some());
+}
+
+#[test]
 fn a_401_or_403_is_unauthorized() {
     for status in [401, 403] {
         let (result, _) = run(move || reply(status, ""));

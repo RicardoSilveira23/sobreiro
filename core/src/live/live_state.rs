@@ -12,7 +12,7 @@ pub fn footer(state: ProviderState) -> Option<String> {
 
 fn sentence(state: ProviderState) -> Option<&'static str> {
     match state {
-        ProviderState::Off | ProviderState::Ok => None,
+        ProviderState::Off | ProviderState::Ok | ProviderState::NoBudget => None,
         ProviderState::Expired => Some(
             "Claude Code's sign-in has expired. Right-click Sobreiro and choose Sign in to Claude Code.",
         ),

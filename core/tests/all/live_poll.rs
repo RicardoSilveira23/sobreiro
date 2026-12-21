@@ -285,7 +285,8 @@ fn a_refused_sign_in_is_not_sent_again_until_the_file_gives_a_new_one() {
         assert_eq!(
             result.schedule.refused,
             Some(RefusedSignIn {
-                expires_at: Some(now() + hours(2))
+                expires_at: Some(now() + hours(2)),
+                at: now()
             }),
             "{status}"
         );
@@ -318,13 +319,33 @@ fn a_refused_sign_in_is_not_sent_again_until_the_file_gives_a_new_one() {
 }
 
 #[test]
+fn a_refused_sign_in_without_an_expiry_is_sent_again_after_half_an_hour() {
+    let folder = TestFolder::new("live_poll-refused-no-expiry-retry");
+    let path = credentials_expiring(&folder, None);
+    let (result, _) = run(&path, || reply(401, ""), &start(), now());
+
+    // A new sign-in that names no expiry either looks the same.
+    let (result, seen) = run(
+        &path,
+        || reply(200, BODY),
+        &result.schedule,
+        now() + minutes(30),
+    );
+    assert_eq!(seen.len(), 1);
+    assert_eq!(result.state, ProviderState::Ok);
+}
+
+#[test]
 fn a_refused_sign_in_without_an_expiry_waits_for_a_file_with_one() {
     let folder = TestFolder::new("live_poll-refused-no-expiry");
     let path = credentials_expiring(&folder, None);
     let (result, _) = run(&path, || reply(401, ""), &start(), now());
     assert_eq!(
         result.schedule.refused,
-        Some(RefusedSignIn { expires_at: None })
+        Some(RefusedSignIn {
+            expires_at: None,
+            at: now()
+        })
     );
 
     let (result, seen) = run(

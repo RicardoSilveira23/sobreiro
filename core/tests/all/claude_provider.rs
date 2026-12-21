@@ -18,8 +18,8 @@ use sobreiro_core::polling::{Provider, ProviderState, Trace};
 use sobreiro_core::usage::{RateLimits, UsageSnapshot, usage_file};
 
 use crate::{
-    FakeSender, H, M, NO_EXPIRY, NONE, S, ScheduleRow, TestFolder, at_ticks, hold_alone, reply,
-    schedule_of, time, window, window_seen,
+    FakeSender, H, M, NO_EXPIRY, NONE, S, ScheduleRow, TestFolder, as_a_row_holds, at_ticks,
+    hold_alone, reply, schedule_of, time, window, window_seen,
 };
 
 const SECRET: &str = "sk-ant-oat01-SECRETVALUE";
@@ -688,7 +688,7 @@ fn a_poll_through_the_provider_answers_as_the_csharp_did() {
         }
         assert_eq!(poll.state, state, "{row}");
         assert_eq!(poll.log, log, "{row}");
-        assert_eq!(poll.schedule, schedule_of(after), "{row}");
+        assert_eq!(as_a_row_holds(poll.schedule), schedule_of(after), "{row}");
         assert_eq!(poll.keep.is_some(), keeps, "{row}");
         if let Some(keep) = poll.keep {
             keep(at_ticks(3 * S));

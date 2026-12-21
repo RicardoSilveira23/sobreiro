@@ -194,3 +194,28 @@ fn run_does_not_lower_same_period_reading() {
     let stored = usage_file::read(&folder.file("usage.json")).unwrap();
     assert_eq!(stored.limits.five_hour.unwrap().used_percentage, 60.0);
 }
+
+// Another program holds `usage.json` and lets it be replaced but not read.
+#[cfg(windows)]
+#[test]
+fn a_usage_file_that_cannot_be_read_now_is_not_written_over() {
+    use std::os::windows::fs::OpenOptionsExt;
+    // Windows' number for "others may delete or rename it, nothing else".
+    const SHARE_DELETE_ONLY: u32 = 4;
+    let folder = TestFolder::new("bridge-usage-held");
+    folder.create();
+    let usage_path = folder.file("usage.json");
+    let before = r#"{"observed_at":1700000000}"#;
+    std::fs::write(&usage_path, before).unwrap();
+    let held = std::fs::File::options()
+        .read(true)
+        .share_mode(SHARE_DELETE_ONLY)
+        .open(&usage_path)
+        .unwrap();
+
+    let (code, output) = run(&folder, WITH_LIMITS, &no_chain);
+    drop(held);
+
+    assert_eq!((code, output.as_str()), (0, DEFAULT_LINE));
+    assert_eq!(std::fs::read_to_string(&usage_path).unwrap(), before);
+}

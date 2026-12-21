@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 
 use chrono::{NaiveDate, NaiveDateTime, TimeDelta};
-use sobreiro_core::config::{AppConfig, PreviousStatusLine};
+use sobreiro_core::config::{AppConfig, PreviousStatusLine, ShowOption};
 use sobreiro_core::connect::bridge_command::{UnsafeBridgePath, status_line_json};
 use sobreiro_core::connect::connection::{
     apply, is_connected, plan_connect, plan_disconnect, read_settings, state,
@@ -732,4 +732,93 @@ fn connect_errors_read_as_their_sentences() {
         ConnectError::BridgePath(UnsafeBridgePath).to_string(),
         "The folder that holds Sobreiro's status line bridge has a character in its path ($, a backtick, a double quote or a curly quote) that Claude Code's status line cannot run safely. Nothing was changed."
     );
+}
+
+#[test]
+fn apply_keeps_what_changed_in_config_while_the_question_was_shown() {
+    let scene = Scene::new("connection-config-meanwhile");
+    scene.write_settings(&original());
+    let plan = scene.connect(&AppConfig::default()).unwrap();
+
+    // A menu change made meanwhile.
+    AppConfig {
+        show: ShowOption::TrayOnly,
+        ..AppConfig::default()
+    }
+    .save(&scene.config_path())
+    .unwrap();
+    apply(&plan, &scene.config_path(), now()).unwrap();
+
+    let config = scene.load_config();
+    assert_eq!(config.show, ShowOption::TrayOnly);
+    assert_eq!(config.chained_command, plan.new_config.chained_command);
+    assert_eq!(config.previous, plan.new_config.previous);
+}
+
+#[test]
+fn apply_writes_nothing_when_config_cannot_be_read() {
+    let scene = Scene::new("connection-config-unreadable");
+    scene.write_settings(&original());
+    let plan = scene.connect(&AppConfig::default()).unwrap();
+    std::fs::create_dir_all(scene.config_path().parent().unwrap()).unwrap();
+    std::fs::write(scene.config_path(), "not json").unwrap();
+
+    let error = apply(&plan, &scene.config_path(), now()).unwrap_err();
+
+    assert!(matches!(error, ConnectError::Config(_)), "{error:?}");
+    assert_eq!(scene.read_settings_text(), original());
+    assert!(scene.backups().is_empty());
+}
+
+#[test]
+fn a_settings_file_that_cannot_be_looked_at_is_an_error_not_a_missing_file() {
+    let scene = Scene::new("connection-metadata");
+    // A name no file can have: asking about it fails with something other than "not found".
+    // Its folder is there, so the answer is not "not found".
+    scene.write_settings("{}");
+    let path = scene.settings_path().with_file_name("a|b");
+
+    let error = read_settings(&path).unwrap_err();
+
+    assert!(matches!(error, ConnectError::Io(_)), "{error:?}");
+}
+
+#[test]
+fn connect_over_a_command_that_wraps_the_bridge_saves_it_for_disconnect() {
+    for command in [
+        "my-wrapper C:/Tools/sobreiro-bridge.exe",
+        "\\\"C:/Tools/sobreiro-bridge.exe\\\" | cut -c1-40",
+        "C:/Tools/sobreiro-bridge.exe;date",
+    ] {
+        let scene = Scene::new("connection-wrapped-bridge");
+        let settings = format!(
+            "{{\n  \"statusLine\": {{\"type\": \"command\", \"command\": \"{command}\"}}\n}}\n"
+        );
+        scene.write_settings(&settings);
+
+        let plan = scene.connect(&AppConfig::default()).unwrap();
+        assert!(!plan.chains, "{command}");
+        assert_eq!(plan.new_config.chained_command, None, "{command}");
+        apply(&plan, &scene.config_path(), now()).unwrap();
+        let back = scene.disconnect(&scene.load_config()).unwrap();
+
+        assert_eq!(back.new_settings_text, settings, "{command}");
+    }
+}
+
+#[test]
+fn connect_over_a_bare_bridge_saves_no_previous_status_line() {
+    for command in [
+        "\\\"C:/Program Files/x/Sobreiro-Bridge.exe\\\"",
+        "C:/Tools/sobreiro-bridge",
+    ] {
+        let scene = Scene::new("connection-bare-bridge");
+        scene.write_settings(&format!(
+            "{{\"statusLine\": {{\"type\": \"command\", \"command\": \"{command}\"}}}}"
+        ));
+
+        let plan = scene.connect(&AppConfig::default()).unwrap();
+
+        assert_eq!(plan.new_config.previous, None, "{command}");
+    }
 }

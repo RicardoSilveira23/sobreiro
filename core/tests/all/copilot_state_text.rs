@@ -65,6 +65,9 @@ fn problem_comes_before_source() {
 
 #[test]
 fn each_problem_has_its_sentence() {
+    // A plan with no budget is no problem to report.
+    let fresh = reading(now(), CopilotSource::Live);
+    assert_eq!(say(ProviderState::NoBudget, &fresh), None);
     for (state, sentence) in [
         (
             ProviderState::NoSignIn,

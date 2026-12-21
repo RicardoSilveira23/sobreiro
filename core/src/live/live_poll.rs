@@ -125,7 +125,7 @@ pub fn run_with(
 
     // The same expiry means the same sign-in Anthropic refused: wait for Claude Code to save
     // a new one.
-    if schedule.refuses(token.expires_at()) {
+    if schedule.refuses(token.expires_at(), now) {
         return Ok(nothing_sent(ProviderState::Refused, PollOutcome::Refused));
     }
 

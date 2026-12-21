@@ -13,7 +13,8 @@ pub fn find(
 ) -> Option<String> {
     // 1. Where the user told Claude Code to look.
     if let Some(configured) = get_env("CLAUDE_CODE_GIT_BASH_PATH")
-        && !configured.is_empty()
+        // A relative path would be read against the working folder, the project's.
+        && is_full_path(configured.as_ref())
         && file_exists(&configured)
     {
         return Some(configured);

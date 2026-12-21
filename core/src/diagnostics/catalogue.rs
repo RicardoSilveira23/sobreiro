@@ -353,10 +353,11 @@ pub fn lookup(code: &str) -> Option<&'static ErrorCode> {
         .find(|entry| entry.code.eq_ignore_ascii_case(code))
 }
 
-/// The entry for a Claude Live usage state that is a failure. `None` for `Off` and `Ok`.
+/// The entry for a Claude Live usage state that is a failure. `None` for `Off`, `Ok` and
+/// `NoBudget`.
 pub fn claude_state(state: ProviderState) -> Option<&'static ErrorCode> {
     match state {
-        ProviderState::Off | ProviderState::Ok => None,
+        ProviderState::Off | ProviderState::Ok | ProviderState::NoBudget => None,
         ProviderState::Expired => Some(&C101),
         ProviderState::NoSignIn => Some(&C102),
         ProviderState::Refused => Some(&C103),
@@ -366,10 +367,11 @@ pub fn claude_state(state: ProviderState) -> Option<&'static ErrorCode> {
     }
 }
 
-/// The entry for a Copilot state that is a failure. `None` for `Off` and `Ok`.
+/// The entry for a Copilot state that is a failure. `None` for `Off`, `Ok` and `NoBudget`, a
+/// plan with nothing to show.
 pub fn copilot_state(state: ProviderState) -> Option<&'static ErrorCode> {
     match state {
-        ProviderState::Off | ProviderState::Ok => None,
+        ProviderState::Off | ProviderState::Ok | ProviderState::NoBudget => None,
         ProviderState::Expired => Some(&G101),
         ProviderState::NoSignIn => Some(&G102),
         ProviderState::Refused => Some(&G103),

@@ -41,7 +41,7 @@ pub fn parse(body: &str, now: DateTime<Utc>) -> Reply {
 }
 
 /// How far from the reading a reset may be. A date further off than this is nonsense.
-const FURTHEST_RESET: TimeDelta = TimeDelta::days(400);
+pub(crate) const FURTHEST_RESET: TimeDelta = TimeDelta::days(400);
 
 /// The reading in a reply the Copilot CLI cached: `response` is the value under the cache
 /// entry's `response`, `retrieved_at` is when the entry was retrieved, which stands in for a

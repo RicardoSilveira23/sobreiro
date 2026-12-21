@@ -10,7 +10,9 @@ use std::path::{Path, PathBuf};
 
 use chrono::NaiveDateTime;
 
-use super::bridge_command::{UnsafeBridgePath, command_for, is_bridge, runs, status_line_json};
+use super::bridge_command::{
+    UnsafeBridgePath, command_for, is_bare_bridge, is_bridge, runs, status_line_json,
+};
 use super::json_reader::{self, Dialect};
 use super::settings_json::{
     SettingsError, command_of, command_or_error, read_status_line, with_status_line,
@@ -150,7 +152,13 @@ const BYTE_ORDER_MARK: [u8; 3] = [0xEF, 0xBB, 0xBF];
 /// bytes are no text gives [`ConnectError::NotUtf8`].
 pub fn read_settings(path: &Path) -> Result<SettingsSnapshot, ConnectError> {
     let target = target(path)?;
-    if !target.is_file() {
+    let is_file = match std::fs::metadata(&target) {
+        Ok(about) => about.is_file(),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => false,
+        // It may well be there: taking it for missing would write a new file over it.
+        Err(error) => return Err(error.into()),
+    };
+    if !is_file {
         return Ok(SettingsSnapshot {
             path: path.to_path_buf(),
             exists: false,
@@ -252,24 +260,26 @@ pub fn plan_connect(
     // chain to it, and keep what the config already saved, so
     // Disconnect still restores the user's own status line.
     let already_a_bridge = is_bridge(old_command.as_deref());
-    if !already_a_bridge
+    // A command of the user's own that wraps or pipes a bridge is not chained either, but with
+    // nothing saved yet it is saved, or Disconnect could not put it back.
+    let save_previous =
+        !already_a_bridge || (config.previous.is_none() && !is_bare_bridge(old_command.as_deref()));
+    if save_previous
         && let Some(before) = before
         && json_reader::read(before, Dialect::Strict).is_err()
     {
         return Err(ConnectError::StatusLineNotExact);
     }
 
-    let new_config = if already_a_bridge {
-        config.clone()
-    } else {
-        AppConfig {
-            chained_command: old_command.clone(),
-            previous: Some(PreviousStatusLine {
-                raw_json: before.map(str::to_string),
-            }),
-            ..config.clone()
-        }
-    };
+    let mut new_config = config.clone();
+    if !already_a_bridge {
+        new_config.chained_command = old_command.clone();
+    }
+    if save_previous {
+        new_config.previous = Some(PreviousStatusLine {
+            raw_json: before.map(str::to_string),
+        });
+    }
 
     Ok(ConnectionPlan {
         connect: true,
@@ -324,7 +334,9 @@ pub fn plan_disconnect(
 }
 
 /// Writes the plan, after checking that `settings.json` has not changed since it was read.
-/// The old file is copied beside it first; the copy's path comes back, or `None` when there
+/// `config.json` is read again, and only the saved status line and the chained command in it
+/// change: what else it holds may have changed while the question was shown. One that cannot
+/// be read is an error, with nothing written. The old file is copied beside it first; the copy's path comes back, or `None` when there
 /// was no file. A symbolic link is written through, with the backup beside the link.
 ///
 /// `local_now` is the date and time on the user's clock, which names the backup.
@@ -343,23 +355,28 @@ pub fn apply(
         return Err(ConnectError::Changed);
     }
 
-    let config_text = plan.new_config.to_json()?; // build everything before touching the disk
+    let mut config = AppConfig::load(config_path)?;
+    config
+        .chained_command
+        .clone_from(&plan.new_config.chained_command);
+    config.previous.clone_from(&plan.new_config.previous);
+    let config_text = config.to_json()?; // build everything before touching the disk
 
     let mut backup = None;
     if current.exists {
         let copy = backup_path(path, local_now);
-        std::fs::copy(&target, &copy)?;
+        atomic_file::copy_synced(&target, &copy)?;
         backup = Some(copy);
     }
 
     // Connect saves the user's status line before it replaces it, and Disconnect puts it
     // back before it forgets it: whichever write fails, the status line is not lost.
     if plan.connect {
-        atomic_file::write_all_text(config_path, &config_text)?;
+        atomic_file::write_all_text_synced(config_path, &config_text)?;
         write_settings(&target, plan)?;
     } else {
         write_settings(&target, plan)?;
-        atomic_file::write_all_text(config_path, &config_text)?;
+        atomic_file::write_all_text_synced(config_path, &config_text)?;
     }
     Ok(backup)
 }
@@ -369,7 +386,7 @@ fn write_settings(target: &Path, plan: &ConnectionPlan) -> io::Result<()> {
     if plan.settings.bom {
         atomic_file::write_all_text_with_bom(target, &plan.new_settings_text)
     } else {
-        atomic_file::write_all_text(target, &plan.new_settings_text)
+        atomic_file::write_all_text_synced(target, &plan.new_settings_text)
     }
 }
 

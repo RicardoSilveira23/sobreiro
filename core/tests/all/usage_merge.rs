@@ -402,7 +402,7 @@ fn an_authoritative_reading_replaces_a_higher_one_in_the_same_period() {
 }
 
 #[test]
-fn an_authoritative_reading_still_ignores_an_earlier_period() {
+fn an_authoritative_reading_replaces_a_later_period() {
     let later = t() + TimeDelta::hours(8);
     let before = stored(
         Some(window_seen(5.0, Some(later), five_minutes_ago())),
@@ -410,12 +410,24 @@ fn an_authoritative_reading_still_ignores_an_earlier_period() {
         None,
     );
 
+    // The stored windows are another account's: its reset is later than this one's.
     let merged = merge_live(
         &before,
-        &incoming(Some(window(70.0, Some(session_reset()))), None, None),
+        &incoming(
+            Some(window(70.0, Some(session_reset()))),
+            Some(window(1.0, Some(t() + TimeDelta::days(1)))),
+            None,
+        ),
     );
 
-    assert_eq!(merged.limits.five_hour, before.limits.five_hour);
+    assert_eq!(
+        merged.limits.five_hour,
+        Some(window_seen(70.0, Some(session_reset()), t()))
+    );
+    assert_eq!(
+        merged.limits.seven_day,
+        Some(window_seen(1.0, Some(t() + TimeDelta::days(1)), t()))
+    );
 }
 
 #[test]

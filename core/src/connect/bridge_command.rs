@@ -112,6 +112,29 @@ pub fn is_bridge(command: Option<&str>) -> bool {
     command.is_some_and(|command| command.to_ascii_lowercase().contains(BRIDGE_NAME))
 }
 
+/// True for a command that is a bridge's path and nothing else: between one pair of double
+/// quotes, or with no space and nothing a shell acts on. Arguments, a pipe or a command in
+/// front make it false.
+pub fn is_bare_bridge(command: Option<&str>) -> bool {
+    let Some(trimmed) = command.map(str::trim) else {
+        return false;
+    };
+    let path = match trimmed
+        .strip_prefix('"')
+        .and_then(|rest| rest.strip_suffix('"'))
+    {
+        Some(quoted) if !quoted.contains('"') => quoted,
+        Some(_) => return false,
+        None if trimmed.contains(|c: char| c.is_whitespace() || "\"'|&;<>()$`".contains(c)) => {
+            return false;
+        }
+        None => trimmed,
+    };
+    let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    let name = name.to_ascii_lowercase();
+    name.strip_suffix(".exe").unwrap_or(&name) == BRIDGE_NAME
+}
+
 /// A `statusLine` object running `command`, laid out for a top-level key of `settings.json`:
 /// its own keys set in by four spaces, its closing brace by two. The other keys of the
 /// existing object (`padding`, say) are kept, after `command`.

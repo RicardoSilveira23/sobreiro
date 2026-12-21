@@ -51,6 +51,18 @@ impl AlertState {
         AlertState::default()
     }
 
+    /// These marks, with those of `kinds` taken from `next`: the alerts of those limits were shown.
+    pub fn with_marks_of(&self, next: &AlertState, kinds: &[LimitKind]) -> AlertState {
+        let mut marks = self.marks.clone();
+        marks.extend(
+            next.marks
+                .iter()
+                .filter(|(kind, _)| kinds.contains(kind))
+                .map(|(kind, mark)| (*kind, *mark)),
+        );
+        AlertState { marks }
+    }
+
     /// Missing, corrupt or wrong-shaped files give [`AlertState::empty`]. So does a file with a
     /// reset time that is no date: the whole file is then left unread, as 1.x did.
     pub fn load(path: &Path) -> AlertState {

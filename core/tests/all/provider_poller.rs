@@ -16,7 +16,7 @@ use sobreiro_core::live::{LiveOutcome, LiveResult};
 use sobreiro_core::polling::provider_poller::{Done, PollRun, ProviderPoller};
 use sobreiro_core::polling::{Provider, ProviderPoll, ProviderState};
 
-use crate::{M, NONE, S, at_ticks, maybe_at, time};
+use crate::{M, NONE, S, as_a_row_holds, at_ticks, maybe_at, time};
 
 fn now() -> DateTime<Utc> {
     time("2026-11-13T12:00:00Z")
@@ -363,6 +363,31 @@ fn a_poll_given_up_without_a_stop_counts_as_a_bad_answer() {
 
 // The poll is under way on another thread when the poller is stopped, as it is in the app.
 #[test]
+fn a_poll_that_could_not_start_waits_and_polls_again() {
+    let mut poller = ProviderPoller::new(Arc::new(FakeProvider::new()));
+    let run = poller.start(now()).unwrap();
+    let lost = run.if_not_started();
+    drop(run);
+    let done = poller.done(lost, now());
+    assert!(done.next.is_none());
+    assert!(done.log.is_none());
+    assert_eq!(poller.state(), ProviderState::Ok);
+    assert_eq!(poller.misses(), 1);
+    assert!(poller.tick(now() + seconds(119)).is_none());
+    assert!(poller.tick(now() + minutes(2)).is_some());
+}
+
+#[test]
+fn a_poll_that_ran_is_not_also_counted_as_not_started() {
+    let mut poller = ProviderPoller::new(Arc::new(FakeProvider::new()));
+    let run = poller.start(now()).unwrap();
+    let lost = run.if_not_started();
+    assert!(poller.done(run.run(), now()).changed);
+    assert!(!poller.done(lost, now()).changed);
+    assert_eq!(poller.misses(), 0);
+}
+
+#[test]
 fn stop_cancels_the_poll_and_turns_it_off() {
     let mut h = Harness::new();
     let (reached, wait_until_reached) = mpsc::channel::<()>();
@@ -615,7 +640,7 @@ fn answer_named(
 + 'static {
     let name = name.to_string();
     let kept = kept.clone();
-    move |schedule, now, cancelled| {
+    let answer = move |schedule: &LiveSchedule, now, cancelled: &AtomicBool| {
         let poll = |schedule, state, log: &str| ProviderPoll {
             schedule,
             state,
@@ -662,6 +687,14 @@ fn answer_named(
             "ok unless stopped" => Ok(ok()),
             other => panic!("a row names an answer this test does not know: {other}"),
         }
+    };
+    // The C# kept no moment a wait was set from, and its walks set the clock back and expect
+    // the wait to hold. These answers hold none either.
+    move |schedule, now, cancelled| {
+        answer(schedule, now, cancelled).map(|poll: ProviderPoll| ProviderPoll {
+            schedule: as_a_row_holds(poll.schedule),
+            ..poll
+        })
     }
 }
 
@@ -955,17 +988,19 @@ fn walks_of_calls_answer_as_the_csharp_did() {
             ("run", "gave up", 2309 * S + 1, 3, P::Refused, 2, 2, 0, NONE, 2, "fake refused"),
             ("tick", "", -1291 * S + 1, 3, P::Refused, 2, 2, 0, NONE, 2, "fake refused"),
             ("done", "", -1290 * S + 1, 3, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
-            ("tick", "", -1290 * S + 1, 3, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
-            ("tick", "", 510 * S + 1, 3, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
-            ("tick", "", 810 * S + 1, 3, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
-            ("tick", "", 14 * M + 1, 3, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
-            ("tick", "", 15 * M + 2, 3, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
-            ("tick", "", 17 * M + 2, 3, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
-            ("tick", "", 22 * M + 2, 3, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
-            ("tick", "", 23 * M + 2, 3, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
-            ("open", "", 1410 * S + 2, 3, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
-            ("open", "", 1420 * S + 2, 3, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
-            ("tick", "", 1421 * S + 2, 3, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
+            // The poll that gave up was counted from its start, and the clock now stands before
+            // that: one is due at once. The C# waited, and ran one poll fewer from here.
+            ("tick", "", -1290 * S + 1, 4, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
+            ("tick", "", 510 * S + 1, 4, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
+            ("tick", "", 810 * S + 1, 4, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
+            ("tick", "", 14 * M + 1, 4, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
+            ("tick", "", 15 * M + 2, 4, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
+            ("tick", "", 17 * M + 2, 4, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
+            ("tick", "", 22 * M + 2, 4, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
+            ("tick", "", 23 * M + 2, 4, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
+            ("open", "", 1410 * S + 2, 4, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
+            ("open", "", 1420 * S + 2, 4, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
+            ("tick", "", 1421 * S + 2, 4, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
             ("tick", "", 3221 * S + 2, 4, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
             ("open", "", 3231 * S + 2, 4, P::BadAnswer, 3, 3, 0, NONE, 3, "Fake poll was cancelled"),
             ("done", "failed", 3531 * S + 2, 4, P::BadAnswer, 4, 4, 0, NONE, 4, "fake failed"),

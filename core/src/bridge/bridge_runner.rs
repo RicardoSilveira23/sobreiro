@@ -6,8 +6,9 @@ use chrono::{DateTime, Utc};
 
 use crate::bridge::BridgeConfig;
 use crate::display::status_line_text;
+use crate::usage::rate_limits_json;
+use crate::usage::usage_file::{self, ForMerge};
 use crate::usage::usage_merge::{self, ReadingFrom};
-use crate::usage::{rate_limits_json, usage_file};
 
 /// What the user's previous status line command gave back.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,8 +37,11 @@ impl BridgeRunner<'_> {
     /// Of all that stdin holds, only the `rate_limits` fields are kept, with a timestamp.
     pub fn run(&self, stdin: &str, stdout: &mut dyn Write, now: DateTime<Utc>) -> i32 {
         let limits = rate_limits_json::parse_status_line(stdin);
-        if let Some(limits) = &limits {
-            let stored = usage_file::read(self.usage_path);
+        // A `usage.json` that cannot be read now is left alone: writing over it would drop
+        // what it holds. The next status line brings the limits again.
+        if let Some(limits) = &limits
+            && let ForMerge::SafeToWrite(stored) = usage_file::read_for_merge(self.usage_path)
+        {
             let merged = usage_merge::merge(stored.as_ref(), limits, now, ReadingFrom::StatusLine);
             // A failed write must not blank the user's status line.
             let _ = usage_file::write(self.usage_path, &merged);

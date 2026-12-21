@@ -410,23 +410,29 @@ fn usage_live_usage_window_replaced() {
     assert_eq!(merged.limits.spend, stored().limits.spend);
 }
 
+// The fixture pair pins 1.1's rule, which kept the stored window over an earlier period. Core
+// takes Live usage's: after an account switch the stored one is the old account's.
 #[test]
 fn usage_live_usage_window_kept() {
-    let merged = merge_pair(
-        "usage-live-usage-window-kept",
-        usage_api_json::parse,
-        ReadingFrom::LiveUsage,
-        NOW,
-    );
-    // The reading's session period is an earlier one than the stored: the stored stays.
+    let name = "usage-live-usage-window-kept";
+    let before = usage_file::read(&fixture_path(&format!("{name}.before.json"))).unwrap();
+    let reading = usage_api_json::parse(&fixture_text(&format!("{name}.reading.json"))).unwrap();
+
+    let merged = usage_merge::merge(Some(&before), &reading, unix(NOW), ReadingFrom::LiveUsage);
+
     assert_eq!(
         merged.limits.five_hour,
-        Some(window_seen(60.0, Some(unix(FIVE_RESET)), unix(T0 - 100)))
+        Some(window_seen(15.0, Some(unix(1_789_992_000)), unix(NOW)))
     );
-    assert_eq!(
-        merged.limits.seven_day,
-        Some(window_seen(33.0, Some(unix(SEVEN_RESET)), unix(NOW)))
+    // All else is what 1.1 wrote, to the byte.
+    let folder = TestFolder::new(&format!("from-1-1-{name}"));
+    let path = folder.file("usage.json");
+    usage_file::write(&path, &merged).unwrap();
+    let expected = fixture_text(&format!("{name}.after.json")).replace(
+        r#""used_percentage":60,"resets_at":1790010000,"observed_at":1789999900"#,
+        r#""used_percentage":15,"resets_at":1789992000,"observed_at":1790000600"#,
     );
+    assert_same_bytes(&std::fs::read(&path).unwrap(), expected.as_bytes());
 }
 
 // ---------------------------------------------------------------- alerts.json
