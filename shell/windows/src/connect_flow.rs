@@ -4,6 +4,7 @@
 //! box and leaves them as they were.
 use crate::carried_bridge;
 use crate::clock;
+use crate::pill_menu::config_writer;
 use crate::providers::Locations;
 use crate::win::{local_zone, message_box};
 use chrono::NaiveDateTime;
@@ -189,7 +190,10 @@ fn attempt(
     if let (Some(bridge), Some(opener)) = (bridge, carried) {
         bridge_install::ensure(opener, bridge)?;
     }
-    let backup = connection::apply(&plan, &files.config, local_now)?;
+    let backup = {
+        let _writer = config_writer();
+        connection::apply(&plan, &files.config, local_now)?
+    };
     Ok(Some(Done {
         backup,
         reconnects: plan.reconnects,
