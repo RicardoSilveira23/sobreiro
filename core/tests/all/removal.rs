@@ -207,11 +207,11 @@ fn running(command: &str) -> String {
 
 #[test]
 fn any_status_line_that_names_a_bridge_needs_the_data_folder() {
-    let bridge = Path::new(r"C:\Users\A B\AppData\Local\Sobreiro\sobreiro-bridge.exe");
+    let bridge = Path::new(r"C:\My Data\Sobreiro\sobreiro-bridge.exe");
     for command in [
         command_for(bridge).unwrap().as_str(),
-        r"C:/Users/A\ B/AppData/Local/Sobreiro/sobreiro-bridge.exe",
-        r#"cd "C:/Users/A B/AppData/Local" && Sobreiro/sobreiro-bridge.exe"#,
+        r"C:/My\ Data/Sobreiro/sobreiro-bridge.exe",
+        r#"cd "C:/My Data" && Sobreiro/sobreiro-bridge.exe"#,
         r"%LOCALAPPDATA%\Sobreiro\Sobreiro-Bridge.exe | more",
         r#""C:/other/sobreiro-bridge.exe""#,
         "sobreiro-bridge",
