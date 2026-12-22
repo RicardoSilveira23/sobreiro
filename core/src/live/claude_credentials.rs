@@ -139,6 +139,9 @@ fn token_in(text: &str, mended: bool, now: DateTime<Utc>) -> CredentialRead {
     let Some(value) = json_reader::text_of(token) else {
         return Unreadable;
     };
+    // Held as a token from here on, so that every way out of this function wipes it.
+    let token = AccessToken::new(value, None);
+    let value = token.value();
     // A token with bytes in it that were not text is not the token Claude Code was given.
     if value.is_empty() || (mended && value.contains(UNKNOWN_CHARACTER)) {
         return Unreadable;
@@ -156,7 +159,7 @@ fn token_in(text: &str, mended: bool, now: DateTime<Utc>) -> CredentialRead {
     if expires_at.is_some_and(|at| at <= now) {
         return CredentialRead::Expired;
     }
-    CredentialRead::Ok(AccessToken::new(value, expires_at))
+    CredentialRead::Ok(token.expiring(expires_at))
 }
 
 /// The first and the last millisecond 1.x could hold as a time: the start of the year 1 and

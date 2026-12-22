@@ -21,8 +21,10 @@ use crate::usage::RateLimits;
 pub enum LiveOutcome {
     /// An answer with limits in it.
     Ok,
-    /// The token was refused (401 or 403).
+    /// The token was refused (401).
     Unauthorized,
+    /// The request was refused (403): the token, or a passing refusal on the way.
+    Forbidden,
     /// Too many requests (429).
     RateLimited,
     /// An answer that is no use: another status, or a body with no limits in it.
@@ -149,7 +151,8 @@ pub(crate) fn fits_a_header(value: &str) -> bool {
 /// What an answer means.
 fn interpret(answer: &Answer, now: DateTime<Utc>) -> LiveResult {
     match answer.status {
-        401 | 403 => LiveResult::of(LiveOutcome::Unauthorized),
+        401 => LiveResult::of(LiveOutcome::Unauthorized),
+        403 => LiveResult::of(LiveOutcome::Forbidden),
         429 => LiveResult {
             outcome: LiveOutcome::RateLimited,
             limits: None,

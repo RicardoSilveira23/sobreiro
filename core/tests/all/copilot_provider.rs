@@ -79,6 +79,7 @@ fn poll_result(
         state,
         reading,
         log: log.to_string(),
+        signed_out: false,
     }
 }
 
@@ -519,4 +520,31 @@ fn read_cache_returns_what_the_cache_closure_gives() {
     let held = cache(now());
     *rig.cache.lock().unwrap() = Some(held.clone());
     assert_eq!(rig.provider.read_cache(), Some(held));
+}
+
+#[test]
+fn a_sign_out_takes_the_live_reading_away_and_a_failure_does_not() {
+    let rig = Rig::new();
+    rig.kept();
+    for state in [
+        ProviderState::Offline,
+        ProviderState::Refused,
+        ProviderState::NoSignIn,
+    ] {
+        // No sign-in found, but not for certain: a place failed.
+        rig.returns(poll_result(state, None, OK_LOG), None);
+        rig.kept();
+        assert!(rig.provider.shown().is_some(), "{state:?}");
+    }
+
+    rig.returns(
+        CopilotPollResult {
+            signed_out: true,
+            ..poll_result(ProviderState::NoSignIn, None, OK_LOG)
+        },
+        None,
+    );
+    rig.kept();
+    assert!(rig.provider.shown().is_none());
+    assert!(rig.provider.limits(now()).is_empty());
 }

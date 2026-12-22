@@ -3,6 +3,8 @@ use std::fmt;
 
 use chrono::{DateTime, Utc};
 
+use crate::io::wipe::wipe_string;
+
 /// Claude Code's OAuth access token, and the moment it stops working when the sign-in file
 /// names one.
 ///
@@ -24,6 +26,17 @@ impl AccessToken {
         AccessToken { value, expires_at }
     }
 
+    /// The same token, with the moment it stops working.
+    pub(crate) fn expiring(mut self, expires_at: Option<DateTime<Utc>>) -> AccessToken {
+        self.expires_at = expires_at;
+        self
+    }
+
+    /// Overwrites the token; dropping it does this.
+    fn erase(&mut self) {
+        wipe_string(&mut self.value);
+    }
+
     /// The token itself. Only the request asks for it, to put it in its `Authorization` header.
     pub fn value(&self) -> &str {
         &self.value
@@ -32,6 +45,12 @@ impl AccessToken {
     /// When the token stops working. `None` when the sign-in file does not say.
     pub fn expires_at(&self) -> Option<DateTime<Utc>> {
         self.expires_at
+    }
+}
+
+impl Drop for AccessToken {
+    fn drop(&mut self) {
+        self.erase();
     }
 }
 
@@ -47,5 +66,17 @@ impl fmt::Display for AccessToken {
 impl fmt::Debug for AccessToken {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(REDACTED)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::AccessToken;
+
+    #[test]
+    fn erasing_leaves_no_token() {
+        let mut token = AccessToken::new("secret".to_string(), None);
+        token.erase();
+        assert_eq!(token.value(), "");
     }
 }

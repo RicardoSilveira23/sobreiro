@@ -109,6 +109,15 @@ fn a_non_zero_exit_gives_no_token() {
 }
 
 #[test]
+fn only_a_run_that_ended_with_0_or_1_gave_an_answer() {
+    assert!(gh_cli::answered(Some(0)));
+    assert!(gh_cli::answered(Some(1)));
+    for code in [None, Some(-1), Some(2), Some(-1_073_741_819)] {
+        assert!(!gh_cli::answered(code), "{code:?}");
+    }
+}
+
+#[test]
 fn a_run_that_gave_no_exit_code_gives_no_token() {
     assert!(gh_cli::tokens_from_run(None, fake().as_bytes()).is_empty());
 }
@@ -142,4 +151,24 @@ fn output_that_is_not_valid_utf_8_ends_a_token_where_the_bad_byte_is() {
         values(gh_cli::tokens_from_run(Some(0), &output)),
         ["ghp_abc".to_string()]
     );
+}
+
+#[test]
+fn the_stamp_takes_the_time_of_hosts_yml_where_gh_keeps_it() {
+    let folder = TestFolder::new("gh_cli-stamp");
+    let home = folder.path().to_str().unwrap().to_string();
+    for (variable, under) in [
+        ("GH_CONFIG_DIR", ""),
+        ("XDG_CONFIG_HOME", "gh"),
+        ("APPDATA", "GitHub CLI"),
+    ] {
+        let get_env = |name: &str| (name == variable).then(|| home.clone());
+        let config = folder.path().join(under);
+        std::fs::create_dir_all(&config).unwrap();
+        let _ = std::fs::remove_file(config.join("hosts.yml"));
+        assert_eq!(gh_cli::stamp(get_env), (None, None), "{variable}");
+
+        std::fs::write(config.join("hosts.yml"), "github.com:\n").unwrap();
+        assert!(gh_cli::stamp(get_env).1.is_some(), "{variable}");
+    }
 }

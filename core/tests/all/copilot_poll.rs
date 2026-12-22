@@ -5,8 +5,10 @@
 //! says, one answer after the other in the order the requests come. Every token is made up.
 //! A place that fails is one whose function gives `SignInFailed`; the C# threw an exception
 //! there.
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::time::{Duration, UNIX_EPOCH};
 
 use chrono::{DateTime, TimeDelta, Utc};
 use sobreiro_core::copilot::GitHubToken;
@@ -15,6 +17,7 @@ use sobreiro_core::copilot::copilot_sign_in::{
     CopilotSignIn, CopilotSourceKind, SignInFailed, TokenSearch,
 };
 use sobreiro_core::copilot::copilot_usage_client::CopilotUsageClient;
+use sobreiro_core::copilot::gh_wait::GhWait;
 use sobreiro_core::diagnostics::catalogue::copilot_state;
 use sobreiro_core::io::http::{Answer, NoAnswer};
 use sobreiro_core::live::live_schedule::LiveSchedule;
@@ -714,4 +717,140 @@ fn a_poll_answers_as_the_csharp_did() {
         );
         assert_eq!(result.reading.is_some(), reads, "{row}: reading");
     }
+}
+
+#[test]
+fn signed_out_only_when_every_place_surely_holds_no_sign_in() {
+    let entry_without_token = CopilotSignIn {
+        kind: CredentialManager,
+        tokens: Box::new(|| Ok(search(&[], true))),
+    };
+    let cases = [
+        (vec![source(Env, &[]), source(Gh, &[])], true),
+        (vec![source(Env, &[]), failing(Gh)], false),
+        (vec![entry_without_token, source(Gh, &[])], false),
+        (vec![source(Env, &["A"])], false),
+    ];
+    for (sign_ins, signed_out) in cases {
+        let (result, _) = run(|| reply(401, ""), sign_ins);
+        assert_eq!(result.signed_out, signed_out, "{}", result.log);
+    }
+}
+
+/// A `gh` place that counts how often it is asked, with what each look at its files gives.
+struct GhRig {
+    sign_ins: Vec<CopilotSignIn>,
+    asked: Arc<AtomicUsize>,
+    written: Arc<AtomicUsize>,
+    wait: GhWait,
+    client: CopilotUsageClient,
+}
+
+impl GhRig {
+    fn new(tokens: &'static [&'static str], status: u16, body: &'static str) -> GhRig {
+        let asked = Arc::new(AtomicUsize::new(0));
+        let written = Arc::new(AtomicUsize::new(0));
+        let count = asked.clone();
+        let stamp = written.clone();
+        let sender = Arc::new(FakeSender::new(move || reply(status, body)));
+        GhRig {
+            sign_ins: vec![CopilotSignIn {
+                kind: Gh,
+                tokens: Box::new(move || {
+                    count.fetch_add(1, Ordering::SeqCst);
+                    Ok(search(tokens, false))
+                }),
+            }],
+            asked,
+            written,
+            wait: GhWait::new(move || {
+                let second = stamp.load(Ordering::SeqCst) as u64;
+                (
+                    Some(PathBuf::from("gh.exe")),
+                    Some(UNIX_EPOCH + Duration::from_secs(second)),
+                )
+            }),
+            client: CopilotUsageClient::new(sender, "Sobreiro/0.7.0"),
+        }
+    }
+
+    /// A poll at `at`: the result, and how often `gh` has been asked by now.
+    fn poll(&self, at: DateTime<Utc>) -> (CopilotPollResult, usize) {
+        let result = copilot_poll::run_with_wait(
+            &self.sign_ins,
+            &self.client,
+            &start(),
+            at,
+            &AtomicBool::new(false),
+            Some(&self.wait),
+        )
+        .unwrap();
+        (result, self.asked.load(Ordering::SeqCst))
+    }
+}
+
+#[test]
+fn gh_that_gave_nothing_to_show_is_left_alone_for_half_an_hour() {
+    let cases: [(&[&str], u16, &str, ProviderState); 2] = [
+        (&["C"], 401, "", ProviderState::Refused),
+        (&["C"], 200, FREE, ProviderState::NoBudget),
+    ];
+    for (tokens, status, body, state) in cases {
+        let gh = GhRig::new(tokens, status, body);
+        let (first, _) = gh.poll(now());
+        let (later, asked) = gh.poll(now() + minutes(29));
+        assert_eq!(asked, 1, "{state:?}");
+        // The poll comes to what it came to when `gh` was asked.
+        assert_eq!(later.state, state);
+        assert_eq!(later.log, first.log);
+        assert_eq!(later.signed_out, first.signed_out);
+
+        let (_, asked) = gh.poll(now() + minutes(30));
+        assert_eq!(asked, 2, "{state:?}");
+    }
+}
+
+#[test]
+fn gh_has_to_say_twice_that_it_has_no_sign_in() {
+    let gh = GhRig::new(&[], 200, "");
+    let (first, _) = gh.poll(now());
+    assert_eq!(first.state, ProviderState::NoSignIn);
+    assert!(!first.signed_out);
+    // Asked again at the next poll, and then left alone.
+    let (second, asked) = gh.poll(now() + minutes(5));
+    assert_eq!((second.signed_out, asked), (true, 2));
+    let (held, asked) = gh.poll(now() + minutes(34));
+    assert_eq!((held.signed_out, asked), (true, 2));
+    let (later, asked) = gh.poll(now() + minutes(35));
+    assert_eq!((later.signed_out, asked), (true, 3));
+}
+
+#[test]
+fn two_answers_of_no_sign_in_count_only_when_they_belong_together() {
+    // A sign-in was made between them.
+    let gh = GhRig::new(&[], 200, "");
+    gh.poll(now());
+    gh.written.store(1, Ordering::SeqCst);
+    assert!(!gh.poll(now() + minutes(5)).0.signed_out);
+    // They are far apart.
+    let gh = GhRig::new(&[], 200, "");
+    gh.poll(now());
+    assert!(!gh.poll(now() + minutes(60)).0.signed_out);
+}
+
+#[test]
+fn gh_is_asked_at_once_when_its_sign_in_may_have_changed() {
+    let gh = GhRig::new(&["C"], 401, "");
+    gh.poll(now());
+    gh.written.store(1, Ordering::SeqCst);
+    assert_eq!(gh.poll(now() + minutes(5)).1, 2);
+    // And after a clock set back.
+    assert_eq!(gh.poll(now() - minutes(5)).1, 3);
+}
+
+#[test]
+fn gh_that_gave_a_reading_is_asked_at_every_poll() {
+    let gh = GhRig::new(&["C"], 200, BUSINESS);
+    gh.poll(now());
+    assert_eq!(gh.poll(now() + minutes(5)).1, 2);
 }

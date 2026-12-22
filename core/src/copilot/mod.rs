@@ -14,6 +14,7 @@ pub mod copilot_token;
 pub mod copilot_usage_client;
 pub mod copilot_user_json;
 pub mod gh_cli;
+pub mod gh_wait;
 
 pub use copilot_reading::{CopilotReading, CopilotSource};
 pub use copilot_token::GitHubToken;

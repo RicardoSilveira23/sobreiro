@@ -4,4 +4,4 @@ pub mod atomic_file;
 pub mod bounded_read;
 pub mod http;
 pub mod retry_after;
-pub(crate) mod wipe;
+pub mod wipe;

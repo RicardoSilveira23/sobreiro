@@ -12,6 +12,7 @@ use chrono::{DateTime, Utc};
 use super::copilot_poll::{self, CopilotPollResult};
 use super::copilot_sign_in::CopilotSignIn;
 use super::copilot_usage_client::CopilotUsageClient;
+use super::gh_wait::{GhWait, Stamp};
 use super::{CopilotReading, CopilotSource, copilot_cache, copilot_shown};
 use crate::diagnostics::catalogue;
 use crate::diagnostics::log_quiet::LogQuiet;
@@ -79,10 +80,34 @@ impl CopilotProvider {
         cache_path: &Path,
         log: Trace,
     ) -> CopilotProvider {
+        CopilotProvider::asking(client, sign_ins, None, cache_path, log)
+    }
+
+    /// As [`CopilotProvider::new`], and leaves `gh` alone for a while after it gave nothing to
+    /// show. `gh_stamp` tells whether its sign-in may have changed: see [`GhWait`].
+    pub fn with_gh_wait(
+        client: CopilotUsageClient,
+        sign_ins: Vec<CopilotSignIn>,
+        gh_stamp: impl Fn() -> Stamp + Send + Sync + 'static,
+        cache_path: &Path,
+        log: Trace,
+    ) -> CopilotProvider {
+        let gh_wait = Some(GhWait::new(gh_stamp));
+        CopilotProvider::asking(client, sign_ins, gh_wait, cache_path, log)
+    }
+
+    fn asking(
+        client: CopilotUsageClient,
+        sign_ins: Vec<CopilotSignIn>,
+        gh_wait: Option<GhWait>,
+        cache_path: &Path,
+        log: Trace,
+    ) -> CopilotProvider {
         let cache_path = cache_path.to_path_buf();
         CopilotProvider::with_poll(
             move |schedule, now, cancelled| {
-                copilot_poll::run(&sign_ins, &client, schedule, now, cancelled)
+                let gh_wait = gh_wait.as_ref();
+                copilot_poll::run_with_wait(&sign_ins, &client, schedule, now, cancelled, gh_wait)
             },
             move || copilot_cache::read(&cache_path),
             log,
@@ -155,12 +180,17 @@ impl Provider for CopilotProvider {
             state,
             reading,
             log,
+            signed_out,
         } = result;
         let told = log.clone();
         let told_state = state;
         let kept = self.kept.clone();
         let log_to = self.log.clone();
-        let keep: Keep = Box::new(move |_| keep(&kept, &log_to, told_state, reading, cache, &told));
+        let keep: Keep = Box::new(move |_| {
+            keep(
+                &kept, &log_to, told_state, signed_out, reading, cache, &told,
+            )
+        });
         Ok(ProviderPoll {
             schedule,
             state,
@@ -176,16 +206,21 @@ impl Provider for CopilotProvider {
 
 /// Takes a poll in: the live reading when there is one, the cache read unless it found
 /// nothing (the one held before stays), and a line for the log when it is not the last told.
+/// With `signed_out` the live reading goes, as a fresh start would not have it.
 fn keep(
     kept: &Mutex<Kept>,
     log: &Trace,
     state: ProviderState,
+    signed_out: bool,
     reading: Option<CopilotReading>,
     cache: Option<CopilotReading>,
     poll_log: &str,
 ) {
     let line = {
         let mut kept = locked(kept);
+        if signed_out {
+            kept.live = None;
+        }
         if let Some(reading) = reading {
             kept.live = Some(reading);
         }

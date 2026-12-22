@@ -9,12 +9,15 @@ use super::{LiveOutcome, LiveResult};
 
 /// The sign-in Anthropic refused, known by the moment it runs out. That moment is no secret.
 /// `None` when the sign-in file named none: such a refusal cannot tell a new sign-in from the
-/// old one, so it holds for half an hour only.
+/// old one, so it holds for half an hour only. So does a 403, which may be a passing refusal by
+/// a proxy or the service's edge rather than of the sign-in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RefusedSignIn {
     pub expires_at: Option<DateTime<Utc>>,
     /// When it was refused.
     pub at: DateTime<Utc>,
+    /// Refused with a 403: the same sign-in is asked with again after half an hour.
+    pub for_a_while: bool,
 }
 
 /// What [`LiveSchedule::after_fetch`] gives for a refused sign-in. The refusal has to be
@@ -48,7 +51,8 @@ pub struct LiveSchedule {
     /// Set while a wait after a 429 or a failure runs. Until then, opening the flyout does
     /// not ask early.
     pub wait_until: Option<DateTime<Utc>>,
-    /// The sign-in a 401 or 403 turned down. It is not sent again; the file is read every
+    /// The sign-in a 401 or 403 turned down. It is not sent again (after a 403, not for half an
+    /// hour); the file is read every
     /// minute until it gives another one.
     pub refused: Option<RefusedSignIn>,
     /// The polls in a row that brought no reading. A success puts it back to zero.
@@ -69,8 +73,8 @@ const NO_CREDENTIALS_INTERVAL: TimeDelta = TimeDelta::minutes(1);
 /// How far the clock may step back before a wait no longer counts.
 const CLOCK_SLACK: TimeDelta = TimeDelta::minutes(1);
 
-/// How long a refusal of a sign-in with no expiry holds.
-const UNDATED_REFUSAL: TimeDelta = TimeDelta::minutes(30);
+/// How long a refusal with a 403, or of a sign-in with no expiry, holds.
+const PASSING_REFUSAL: TimeDelta = TimeDelta::minutes(30);
 
 /// Opening the flyout asks early when the last success is older than this.
 const OPEN_FRESHNESS: TimeDelta = TimeDelta::minutes(1);
@@ -119,13 +123,13 @@ impl LiveSchedule {
 
     /// True when the sign-in file still gives the sign-in Anthropic refused: send nothing.
     /// `expires_at` is the expiry the file gives now. With no expiry to tell sign-ins apart,
-    /// this stops being true half an hour after the refusal.
+    /// this stops being true half an hour after the refusal, and so it does after a 403.
     pub fn refuses(&self, expires_at: Option<DateTime<Utc>>, now: DateTime<Utc>) -> bool {
         self.refused.is_some_and(|refused| {
             refused.expires_at == expires_at
-                && (expires_at.is_some()
+                && ((expires_at.is_some() && !refused.for_a_while)
                     || (!set_back(refused.at, now)
-                        && now.signed_duration_since(refused.at) < UNDATED_REFUSAL))
+                        && now.signed_duration_since(refused.at) < PASSING_REFUSAL))
         })
     }
 
@@ -146,7 +150,7 @@ impl LiveSchedule {
                 misses: 0,
                 set_at: now,
             }),
-            LiveOutcome::Unauthorized => Err(RefusalNeedsItsExpiry),
+            LiveOutcome::Unauthorized | LiveOutcome::Forbidden => Err(RefusalNeedsItsExpiry),
             LiveOutcome::RateLimited => Ok(self.after_rate_limit(result.retry_after, now)),
             LiveOutcome::Failed | LiveOutcome::Unreachable => Ok(self.after_failure(now)),
         }
@@ -191,7 +195,7 @@ impl LiveSchedule {
         }
     }
 
-    /// After a 401 or 403 for the sign-in with this expiry: nothing is sent until the file
+    /// After a 401 for the sign-in with this expiry: nothing is sent until the file
     /// gives another one.
     pub fn after_refused(
         &self,
@@ -202,6 +206,23 @@ impl LiveSchedule {
             refused: Some(RefusedSignIn {
                 expires_at,
                 at: now,
+                for_a_while: false,
+            }),
+            ..self.after_no_credentials(now)
+        }
+    }
+
+    /// After a 403: as after a 401, but the same sign-in is sent again half an hour on.
+    pub fn after_forbidden(
+        &self,
+        expires_at: Option<DateTime<Utc>>,
+        now: DateTime<Utc>,
+    ) -> LiveSchedule {
+        LiveSchedule {
+            refused: Some(RefusedSignIn {
+                expires_at,
+                at: now,
+                for_a_while: true,
             }),
             ..self.after_no_credentials(now)
         }

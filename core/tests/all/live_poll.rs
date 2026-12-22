@@ -286,7 +286,8 @@ fn a_refused_sign_in_is_not_sent_again_until_the_file_gives_a_new_one() {
             result.schedule.refused,
             Some(RefusedSignIn {
                 expires_at: Some(now() + hours(2)),
-                at: now()
+                at: now(),
+                for_a_while: status == 403,
             }),
             "{status}"
         );
@@ -344,7 +345,8 @@ fn a_refused_sign_in_without_an_expiry_waits_for_a_file_with_one() {
         result.schedule.refused,
         Some(RefusedSignIn {
             expires_at: None,
-            at: now()
+            at: now(),
+            for_a_while: false,
         })
     );
 
@@ -588,4 +590,21 @@ fn every_outcome_has_the_name_the_csharp_logged() {
             "Unreachable"
         ]
     );
+}
+
+#[test]
+fn a_403_is_asked_again_after_half_an_hour_and_a_401_is_not() {
+    for (status, sent) in [(403, 1), (401, 0)] {
+        let folder = TestFolder::new(&format!("live_poll-asked-again-{status}"));
+        let path = credentials_expiring(&folder, Some(now() + hours(2)));
+        let (result, _) = run(&path, move || reply(status, ""), &start(), now());
+
+        let (_, seen) = run(
+            &path,
+            || reply(200, BODY),
+            &result.schedule,
+            now() + minutes(30),
+        );
+        assert_eq!(seen.len(), sent, "{status}");
+    }
 }
