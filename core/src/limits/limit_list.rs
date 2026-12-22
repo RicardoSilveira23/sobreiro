@@ -4,6 +4,7 @@ use chrono::{DateTime, Months, TimeDelta, Utc};
 use crate::connect::ConnectionState;
 use crate::copilot::CopilotReading;
 use crate::limits::{Limit, LimitKind, providers};
+use crate::live::usage_api_json::ModelLimit;
 use crate::usage::UsageSnapshot;
 
 /// Claude Code's limits, in the order they are shown: session, weekly, spend. Those the snapshot
@@ -60,6 +61,37 @@ pub fn from(snapshot: Option<&UsageSnapshot>, now: DateTime<Utc>) -> Vec<Limit> 
         });
     }
     list
+}
+
+/// Puts the models' weekly limits into Claude Code's list, under Weekly and above Spend, in the
+/// order given. `observed_at` is when they were read.
+pub fn add_models(
+    list: &mut Vec<Limit>,
+    models: &[ModelLimit],
+    observed_at: DateTime<Utc>,
+    now: DateTime<Utc>,
+) {
+    let at = list
+        .iter()
+        .position(|limit| limit.kind == LimitKind::Spend)
+        .unwrap_or(list.len());
+    let rows = models.iter().map(|model| {
+        let window = &model.window;
+        let limit = claude_limit(
+            LimitKind::ModelWeekly,
+            "Weekly",
+            window.used_percentage,
+            window.resets_at,
+            observed_at,
+            now,
+        );
+        Limit {
+            label: format!("Weekly · {}", model.model).into(),
+            window: Some(TimeDelta::days(7)),
+            ..limit
+        }
+    });
+    list.splice(at..at, rows);
 }
 
 /// GitHub Copilot's one limit: the month's AI credits. Empty without a reading.

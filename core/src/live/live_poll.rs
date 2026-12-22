@@ -16,6 +16,7 @@ use chrono::{DateTime, Utc};
 
 use super::live_schedule::LiveSchedule;
 use super::live_usage_client::{Cancelled, LiveUsageClient};
+use super::usage_api_json::ModelLimit;
 use super::{CredentialRead, LiveOutcome, claude_credentials};
 use crate::polling::ProviderState;
 use crate::usage::RateLimits;
@@ -68,6 +69,8 @@ pub struct LivePollResult {
     pub schedule: LiveSchedule,
     pub state: ProviderState,
     pub limits: Option<RateLimits>,
+    /// The models' own weekly limits, after a success.
+    pub models: Vec<ModelLimit>,
     pub outcome: PollOutcome,
 }
 
@@ -103,6 +106,7 @@ pub fn run_with(
         schedule: schedule.after_no_credentials(now),
         state,
         limits: None,
+        models: Vec::new(),
         outcome,
     };
 
@@ -143,9 +147,11 @@ pub fn run_with(
             },
             state: ProviderState::Refused,
             limits: None,
+            models: Vec::new(),
             outcome: PollOutcome::Unauthorized,
         });
     };
+    let models = result.models;
     let (state, outcome, limits) = match result.outcome {
         LiveOutcome::Ok => (ProviderState::Ok, PollOutcome::Ok, result.limits),
         LiveOutcome::RateLimited => (ProviderState::RateLimited, PollOutcome::RateLimited, None),
@@ -158,6 +164,7 @@ pub fn run_with(
         schedule: next,
         state,
         limits,
+        models,
         outcome,
     })
     // `token` goes out of use here, and Rust frees it: the next poll reads the file again.

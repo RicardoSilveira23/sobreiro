@@ -1,7 +1,11 @@
 //! What the flyout shows: one view per limit, Copilot's section and the footer.
+use std::borrow::Cow;
+
 use chrono::{DateTime, TimeDelta, Utc};
 
-use super::limit_status::{self, LimitStatus, StatusKind};
+use super::limit_status::{self, LimitStatus, StatusKind, forecast_percent};
+
+pub use super::limit_status::NEAR_END_FROM;
 use super::tooltip_text::{credits_figures, grouped};
 use super::{ClockFormat, PaceDays, Zone, duration, pace, when};
 use crate::limits::providers;
@@ -14,7 +18,7 @@ use crate::polling::ProviderState;
 #[derive(Debug, Clone, PartialEq)]
 pub struct LimitView {
     pub kind: LimitKind,
-    pub label: &'static str,
+    pub label: Cow<'static, str>,
     pub has_data: bool,
     pub used_figure: String,
     /// How much of the bar is used, from 0 to 1.
@@ -34,14 +38,11 @@ pub struct LimitView {
 pub struct Forecast {
     /// The projected used percentage, rounded half away from zero.
     pub percent: u32,
-    /// True when the shown used figure is 90 or more.
+    /// True when `percent` is [`NEAR_END_FROM`] or more.
     pub near_end: bool,
     /// "~86% by then".
     pub used_words: String,
 }
-
-/// From this used percentage on, a forecast is near the end of the limit.
-pub const NEAR_END_FROM: u32 = 90;
 
 /// Copilot's block of the flyout: the credits and a note about where they come from.
 #[derive(Debug, Clone, PartialEq)]
@@ -56,6 +57,8 @@ pub struct FlyoutModel {
     pub title: &'static str,
     pub session: LimitView,
     pub weekly: LimitView,
+    /// The models' weekly limits, drawn under Weekly, in the order Anthropic gave them.
+    pub models: Vec<LimitView>,
     pub spend: Option<LimitView>,
     pub footer: String,
     pub copilot: Option<CopilotSection>,
@@ -109,6 +112,11 @@ impl FlyoutModel {
             title: providers::CLAUDE,
             session: view(of_kind(LimitKind::Session), LimitKind::Session, "Session"),
             weekly: view(of_kind(LimitKind::Weekly), LimitKind::Weekly, "Weekly"),
+            models: limits
+                .iter()
+                .filter(|limit| limit.kind == LimitKind::ModelWeekly)
+                .map(|limit| view(Some(*limit), LimitKind::ModelWeekly, "Weekly"))
+                .collect(),
             spend: of_kind(LimitKind::Spend)
                 .map(|spend| view(Some(spend), LimitKind::Spend, "Spend")),
             footer: footer_text(&footer_limits, now, zone, clock, options),
@@ -151,7 +159,7 @@ fn view(
     let Some(limit) = limit else {
         return LimitView {
             kind,
-            label,
+            label: label.into(),
             has_data: false,
             used_figure: "–".to_string(),
             used_fraction: 0.0,
@@ -175,7 +183,7 @@ fn view(
     };
     LimitView {
         kind: limit.kind,
-        label: limit.label,
+        label: limit.label.clone(),
         has_data: true,
         used_figure: format!("{used}%"),
         used_fraction: (limit.percent / 100.0).clamp(0.0, 1.0),
@@ -194,11 +202,7 @@ fn view(
 
 /// The forecast for a projected used percentage, or none when it is not a number.
 fn forecast_of(projected: f64) -> Option<Forecast> {
-    if projected.is_nan() {
-        return None;
-    }
-    // `f64::round` goes half away from zero.
-    let percent = projected.round().clamp(0.0, 100.0) as u32;
+    let percent = forecast_percent(projected)?;
     Some(Forecast {
         percent,
         near_end: percent >= NEAR_END_FROM,

@@ -209,11 +209,11 @@ test("the manual names no part of the old C# app", () => {
 const badges = all(manual, "span.badge");
 const badgeOf = (cls) => badges.filter((b) => classes(b).includes(cls)).map(text);
 
-test("badges: On track is b-ok, Runs out and Likely used up are b-warn, only Used up is b-hot", () => {
-  assert.deepEqual([...new Set(badgeOf("b-ok"))], ["On track"]);
+test("badges: On track and Close to limit are b-ok, Runs out and Likely used up are b-warn, only Used up is b-hot", () => {
+  assert.deepEqual([...new Set(badgeOf("b-ok"))], ["On track", "Close to limit"]);
   assert.deepEqual(badgeOf("b-warn"), ["Runs out 4:40 PM", "Likely used up"]);
   assert.deepEqual(badgeOf("b-hot"), ["Used up"]);
-  assert.deepEqual([...new Set(badgeOf("b-grey"))], ["Not used yet", "Too early", "Resetting"], "the other states are grey");
+  assert.deepEqual([...new Set(badgeOf("b-grey"))], ["Not used yet", "Just started", "Too early", "Resetting"], "the other states are grey");
   for (const b of badges) assert.equal(classes(b).filter((c) => /^b-/.test(c)).length, 1, "one state each");
   for (const b of badges) assert.ok(text(b).length > 0, "a badge always has its word");
   assert.deepEqual(badges.map(text).filter((t) => /^Ends/.test(t)), [], "no badge reads Ends");
@@ -242,7 +242,7 @@ test("the forecast line .fc: the picture's Session forecast, regular weight, amb
   const fc = all(manual, "span.fc");
   assert.deepEqual(fc.map(text), ["~28% by then", "~93% by then"], "28% as the Session row of flyout-both draws it");
   assert.ok(classes(fc[1]).includes("fc-near"));
-  assert.deepEqual(badges.filter((b) => classes(b).includes("near")).map(text), ["On track"], "the near-end dot is shown");
+  assert.deepEqual(badges.filter((b) => classes(b).includes("near")).map(text), ["Close to limit", "Close to limit"], "the near-end dot is shown");
   assert.match(rule(css, ".fc"), /color:\s*var\(--badge-soft\)/);
   assert.match(rule(css, ".fc"), /font-weight:\s*400/, "regular, as the app draws it");
   assert.match(rule(css, ".fc-near"), /color:\s*var\(--badge-warn\)/);
@@ -331,7 +331,7 @@ test("Bar colour shows the Session row cropped, purple beside the accent", () =>
 });
 
 test("an inline badge and its forecast never break apart", () => {
-  assert.equal((raw.match(/<span class="nw"><span class="badge b-ok[^"]*">On track<\/span> <span class="fc/g) || []).length, all(manual, "span.fc").length);
+  assert.equal((raw.match(/<span class="nw"><span class="badge b-ok[^"]*">(?:On track|Close to limit)<\/span> <span class="fc/g) || []).length, all(manual, "span.fc").length);
 });
 
 test("the error codes' lede says what each letter is", () => {

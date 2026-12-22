@@ -2,11 +2,15 @@
 //! file only draws; every decision about what it draws (which colour a bar takes, whether a pace
 //! tick shows, what a badge says and in which colours) is made here, where it is tested.
 use crate::ui::{BarData, CardColours, FlyoutData};
-use slint::{Color, SharedString};
+use slint::{Color, ModelRc, SharedString, VecModel};
 use sobreiro_core::colours::{NightPalette, Rgb};
 use sobreiro_core::display::flyout_model::{CopilotSection, FlyoutModel, LimitView};
 use sobreiro_core::display::limit_status::StatusKind;
 use sobreiro_core::limits::providers::COPILOT;
+use sobreiro_core::live::usage_api_json::MOST_MODELS;
+
+// flyout.slint holds a static row for each.
+const _: () = assert!(MOST_MODELS == 4);
 
 fn colour(rgb: Rgb) -> Color {
     Color::from_rgb_u8(rgb.r, rgb.g, rgb.b)
@@ -41,7 +45,7 @@ pub fn spoken(limit: &LimitView) -> String {
         .as_ref()
         .map(|forecast| format!("about {}% by then", forecast.percent));
     let parts = [
-        Some(limit.label),
+        Some(limit.label.as_ref()),
         Some(figure.as_str()),
         badge,
         limit.resets_in.as_deref(),
@@ -61,7 +65,7 @@ pub fn spoken(limit: &LimitView) -> String {
 /// the bar's end at 100%.
 fn bar(limit: &LimitView, note: Option<&String>, palette: &NightPalette, fill: Rgb) -> BarData {
     let mut data = BarData {
-        label: SharedString::from(limit.label),
+        label: SharedString::from(limit.label.as_ref()),
         figure: SharedString::from(limit.used_figure.as_str()),
         fraction: fraction(limit.used_fraction),
         tick: -1.0,
@@ -144,6 +148,9 @@ pub fn flyout_data(model: &FlyoutModel, palette: &NightPalette, fill: Rgb) -> Fl
         copilot_title: SharedString::from(COPILOT),
         session: row(&model.session),
         weekly: row(&model.weekly),
+        models: ModelRc::new(VecModel::from(
+            model.models.iter().map(row).collect::<Vec<_>>(),
+        )),
         footer: SharedString::from(model.footer.as_str()),
         colours: CardColours {
             ground: colour(palette.ground),
@@ -169,6 +176,7 @@ pub fn flyout_data(model: &FlyoutModel, palette: &NightPalette, fill: Rgb) -> Fl
 mod tests {
     use super::super::states::states;
     use super::*;
+    use slint::Model;
     use sobreiro_core::colours::bar_colour::pick;
     use sobreiro_core::colours::{BarColourOption, WINDOWS_BLUE};
 
@@ -218,13 +226,14 @@ mod tests {
     }
 
     #[test]
-    fn the_seven_badges_say_what_core_says_in_the_palette_s_colours() {
+    fn the_badges_say_what_core_says_in_the_palette_s_colours() {
         let words = [
             ("badge-on-track", "On track"),
             ("badge-runs-out", "Runs out 9:15 PM"),
             ("badge-likely-used-up", "Likely used up"),
             ("badge-used-up", "Used up"),
             ("badge-not-used-yet", "Not used yet"),
+            ("badge-just-started", "Just started"),
             ("badge-too-early", "Too early"),
             ("badge-resetting", "Resetting"),
         ];
@@ -371,7 +380,12 @@ mod tests {
             assert_eq!(used.badge_colour, colour(palette.error));
             assert_eq!(used.badge_text, colour(on_colour));
             assert_eq!(used.mark, 0);
-            for state in ["badge-not-used-yet", "badge-too-early", "badge-resetting"] {
+            for state in [
+                "badge-not-used-yet",
+                "badge-just-started",
+                "badge-too-early",
+                "badge-resetting",
+            ] {
                 let (grey, _) = row(state, dark);
                 assert_eq!(grey.badge_kind, 4, "{state}");
                 assert_eq!(grey.badge_colour, colour(palette.track));
@@ -407,7 +421,7 @@ mod tests {
     fn on_track_to_exactly_100_percent_draws_the_tick_at_the_end() {
         for dark in [true, false] {
             let (full, _) = row("on-track-100", dark);
-            assert_eq!(full.badge, "On track");
+            assert_eq!(full.badge, "Close to limit");
             assert_eq!(full.forecast, "~100% by then");
             assert_eq!((full.mark, full.badge_kind), (1, 1));
             assert!((full.tick - 1.0).abs() < 1e-6, "{}", full.tick);
@@ -438,18 +452,33 @@ mod tests {
             assert_eq!(near.forecast_colour, colour(palette.warning));
             assert_eq!(near.badge_colour, colour(palette.warning));
             assert_eq!(near.badge_text, colour(palette.soft));
-            assert_eq!(near.badge, "On track");
-            // Only On track carries a forecast.
+            assert_eq!(near.badge, "Close to limit");
+            // Only an On track limit, "Close to limit" among them, carries a forecast.
             assert_eq!(row("badge-runs-out", dark).0.forecast, "");
             assert_eq!(row("badge-used-up", dark).0.forecast, "");
         }
     }
 
     #[test]
+    fn each_model_s_week_is_a_row_of_its_own() {
+        let card = data("per-model", true);
+        assert_eq!(card.weekly.label, "Weekly");
+        assert_eq!(card.models.row_count(), 1);
+        let row = card.models.row_data(0).unwrap();
+        assert_eq!(row.label, "Weekly · Fable");
+        assert_eq!(row.figure, "72%");
+        assert!(
+            row.spoken
+                .starts_with("Weekly · Fable, 72% used, Runs out ")
+        );
+        assert_eq!(data("claude-only", true).models.row_count(), 0);
+    }
+
+    #[test]
     fn the_forecast_is_read_after_the_resets_in_text_as_a_used_percent() {
         assert_eq!(
             lines("near-end")[1],
-            "Weekly, 62% used, On track, resets in 2d 8h, about 93% by then"
+            "Weekly, 62% used, Close to limit, resets in 2d 8h, about 93% by then"
         );
         assert_eq!(
             lines("with-spend")[2],

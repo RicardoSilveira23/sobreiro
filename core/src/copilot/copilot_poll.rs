@@ -91,6 +91,7 @@ pub fn run_with_wait(
                 &LiveResult {
                     outcome,
                     limits: None,
+                    models: Vec::new(),
                     retry_after,
                 },
                 now,
@@ -159,6 +160,7 @@ pub fn run_with_wait(
                             &LiveResult {
                                 outcome: LiveOutcome::Ok,
                                 limits: None,
+                                models: Vec::new(),
                                 retry_after: None,
                             },
                             now,

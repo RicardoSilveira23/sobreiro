@@ -29,7 +29,7 @@ scripts/          packaging, the site's checks, the comparison generator
 | Source | What it gives | When |
 |---|---|---|
 | The status line bridge | `rate_limits` from Claude Code's status line JSON, written to `usage.json` | Each status line refresh in the terminal CLI |
-| `GET https://api.anthropic.com/api/oauth/usage` | Session and weekly windows ("Live usage") | Every 5 minutes, and when the flyout opens on a reading over a minute old |
+| `GET https://api.anthropic.com/api/oauth/usage` | Session and weekly windows, and each model's weekly one ("Live usage") | Every 5 minutes, and when the flyout opens on a reading over a minute old |
 | `GET https://api.github.com/copilot_internal/user` | Copilot's monthly AI credits | Every 5 minutes, with the sign-in the Copilot CLI would use |
 | The Copilot CLI's cache file | The same figure when no sign-in is usable | Read from disk |
 
@@ -57,6 +57,10 @@ Readings merge by window: from the status line, the higher used percentage stays
 reset period, and a new period replaces the old one. Live usage replaces the session and weekly
 windows whatever their reset. A new spend cap always replaces the old one. Several sessions
 all write `usage.json`.
+
+A model's own weekly limit comes from Live usage alone. It is held in memory, replaced by each
+answer that brings a reading and dropped on sign-out, and is never in `usage.json`. `alerts.json`
+keeps its alert mark under `model:` and its label.
 
 ## Invariants
 

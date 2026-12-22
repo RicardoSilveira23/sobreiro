@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 const EXE: &str = env!("CARGO_BIN_EXE_Sobreiro");
 const SCALES: [(&str, f32); 3] = [("1", 1.0), ("1.5", 1.5), ("2", 2.0)];
-const STATES: [&str; 22] = [
+const STATES: [&str; 25] = [
     "claude-only",
     "copilot-only",
     "both",
@@ -25,6 +25,7 @@ const STATES: [&str; 22] = [
     "badge-likely-used-up",
     "badge-used-up",
     "badge-not-used-yet",
+    "badge-just-started",
     "badge-too-early",
     "badge-resetting",
     "far-runs-out",
@@ -36,6 +37,8 @@ const STATES: [&str; 22] = [
     "week-75",
     "week-93",
     "on-track-100",
+    "per-model",
+    "long-model",
 ];
 const THEMES: [(&str, bool); 2] = [("light", false), ("dark", true)];
 const COLOURS: [&str; 2] = ["purple", "accent"];
@@ -50,6 +53,8 @@ const FORECAST: u32 = 20;
 const CLAUDE_ONLY: (u32, u32) = (330, 289 + 2 * FORECAST);
 const COPILOT_ONLY: (u32, u32) = (330, 219 + FORECAST);
 const BOTH: (u32, u32) = (330, 452 + 3 * FORECAST);
+/// Claude's two rows and a model's under them, 94 DIPs with no forecast line: it runs out.
+const PER_MODEL: (u32, u32) = (330, CLAUDE_ONLY.1 + 94);
 /// A row of the card is 94 DIPs tall, the first starts at 54 and its meter lies 42 under its top.
 const FIRST_ROW: f32 = 54.0;
 
@@ -238,6 +243,7 @@ fn each_state_is_the_size_of_1_1s_card_at_every_scale() {
         ("claude-only", CLAUDE_ONLY),
         ("copilot-only", COPILOT_ONLY),
         ("both", BOTH),
+        ("per-model", PER_MODEL),
     ] {
         for (theme, _) in THEMES {
             for colour in COLOURS {
@@ -788,6 +794,15 @@ fn shapes() -> &'static Path {
 }
 
 #[test]
+fn a_long_model_name_stops_before_the_figure() {
+    let card = picture("long-model", "light", "purple", "1");
+    let palette = NightPalette::for_dark(false);
+    // The model's label band: the name on the left, then the gap before "72%".
+    assert!(card.differs((150, 195), (297, 312), palette.ground, 2));
+    assert!(!card.differs((205, 210), (297, 312), palette.ground, 2));
+}
+
+#[test]
 fn a_shapes_picture_has_no_text() {
     let palette = NightPalette::for_dark(false);
     let card = decode(&shapes().join(name("claude-only", "light", "purple", "1")));
@@ -847,7 +862,7 @@ fn flyout_ink_in(picture: &Picture, shapes: &Picture, x: (usize, usize), y: (usi
 type Ink = (&'static str, &'static str, [(u64, u64); 3]);
 
 #[rustfmt::skip]
-const INK: [Ink; 44] = [
+const INK: [Ink; 50] = [
     ("claude-only", "light", [(2_101_926, 428_214), (4_684_611, 970_068), (8_048_712, 1_641_006)]),
     ("claude-only", "dark", [(1_953_579, 404_829), (4_386_075, 920_616), (7_543_941, 1_557_279)]),
     ("copilot-only", "light", [(1_424_184, 393_669), (3_155_505, 891_603), (5_441_817, 1_509_633)]),
@@ -868,8 +883,10 @@ const INK: [Ink; 44] = [
     ("badge-likely-used-up", "dark", [(1_914_369, 443_379), (4_291_615, 1_010_235), (7_394_183, 1_709_919)]),
     ("badge-used-up", "light", [(2_079_744, 545_808), (4_646_453, 1_243_887), (7_982_627, 2_107_272)]),
     ("badge-used-up", "dark", [(1_939_180, 516_723), (4_358_977, 1_181_409), (7_493_847, 2_001_363)]),
-    ("badge-not-used-yet", "light", [(1_963_854, 301_200), (4_362_063, 684_063), (7_521_528, 1_153_914)]),
-    ("badge-not-used-yet", "dark", [(1_826_448, 284_139), (4_087_116, 648_348), (7_055_208, 1_093_629)]),
+    ("badge-not-used-yet", "light", [(1_988_229, 325_575), (4_420_518, 742_518), (7_622_415, 1_254_801)]),
+    ("badge-not-used-yet", "dark", [(1_849_509, 307_200), (4_142_691, 703_923), (7_151_121, 1_189_542)]),
+    ("badge-just-started", "light", [(1_952_076, 301_200), (4_340_253, 684_063), (7_477_116, 1_153_914)]),
+    ("badge-just-started", "dark", [(1_815_330, 284_139), (4_066_557, 648_348), (7_013_448, 1_093_629)]),
     ("badge-too-early", "light", [(2_060_949, 446_025), (4_596_843, 1_015_605), (7_900_638, 1_718_325)]),
     ("badge-too-early", "dark", [(1_919_424, 421_647), (4_311_549, 963_798), (7_417_770, 1_630_482)]),
     ("badge-resetting", "light", [(2_100_549, 446_025), (4_678_959, 1_015_605), (8_051_481, 1_718_325)]),
@@ -884,14 +901,18 @@ const INK: [Ink; 44] = [
     ("spend-no-reset", "dark", [(2_717_889, 404_829), (6_110_919, 920_616), (10_494_549, 1_557_279)]),
     ("copilot-note", "light", [(1_720_872, 393_669), (3_824_997, 891_603), (6_573_474, 1_509_633)]),
     ("copilot-note", "dark", [(1_585_881, 372_054), (3_556_131, 846_054), (6_122_526, 1_432_266)]),
-    ("near-end", "light", [(2_142_884, 428_214), (4_774_821, 970_068), (8_211_298, 1_641_006)]),
-    ("near-end", "dark", [(1_979_549, 404_829), (4_441_619, 920_616), (7_646_991, 1_557_279)]),
+    ("near-end", "light", [(2_182_550, 428_214), (4_860_975, 970_068), (8_361_952, 1_641_006)]),
+    ("near-end", "dark", [(2_015_687, 404_829), (4_520_990, 920_616), (7_786_338, 1_557_279)]),
     ("week-75", "light", [(2_057_649, 428_214), (4_584_897, 970_068), (7_878_546, 1_641_006)]),
     ("week-75", "dark", [(1_912_458, 404_829), (4_292_886, 920_616), (7_384_635, 1_557_279)]),
-    ("week-93", "light", [(2_120_853, 428_214), (4_726_970, 970_068), (8_125_910, 1_641_006)]),
-    ("week-93", "dark", [(1_958_922, 404_829), (4_396_681, 920_616), (7_566_618, 1_557_279)]),
-    ("on-track-100", "light", [(2_170_231, 452_649), (4_846_560, 1_032_465), (8_316_386, 1_741_986)]),
-    ("on-track-100", "dark", [(2_003_616, 427_956), (4_506_388, 980_073), (7_741_073, 1_653_228)]),
+    ("week-93", "light", [(2_160_519, 428_214), (4_813_124, 970_068), (8_276_564, 1_641_006)]),
+    ("week-93", "dark", [(1_995_060, 404_829), (4_476_052, 920_616), (7_705_965, 1_557_279)]),
+    ("on-track-100", "light", [(2_209_897, 452_649), (4_932_714, 1_032_465), (8_467_040, 1_741_986)]),
+    ("on-track-100", "dark", [(2_039_754, 427_956), (4_585_759, 980_073), (7_880_420, 1_653_228)]),
+    ("per-model", "light", [(3_152_028, 428_214), (7_002_668, 970_068), (12_082_434, 1_641_006)]),
+    ("per-model", "dark", [(2_911_766, 404_829), (6_515_437, 920_616), (11_248_388, 1_557_279)]),
+    ("long-model", "light", [(3_359_493, 428_214), (7_446_608, 970_068), (12_878_859, 1_641_006)]),
+    ("long-model", "dark", [(3_107_651, 404_829), (6_936_151, 920_616), (12_003_899, 1_557_279)]),
 ];
 
 #[test]

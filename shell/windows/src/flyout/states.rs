@@ -68,6 +68,19 @@ fn weekly(percent: f64, resets_in: TimeDelta) -> Limit {
     )
 }
 
+/// One model's weekly limit.
+fn model_week(name: &str, percent: f64, resets_in: TimeDelta) -> Limit {
+    let mut limit = limit(
+        LimitKind::ModelWeekly,
+        "Weekly",
+        percent,
+        resets_in,
+        TimeDelta::days(7),
+    );
+    limit.label = format!("Weekly · {name}").into();
+    limit
+}
+
 /// The AI credits at a percent of a budget of 15,000 in a 30 day month, with the figures for the
 /// detail line.
 fn credits(percent: f64, resets_in: TimeDelta) -> Limit {
@@ -139,6 +152,10 @@ pub fn states() -> Vec<(&'static str, FlyoutModel)> {
     let copilot = credits(17.0, TimeDelta::hours(490));
     let mut both = calm();
     both.push(copilot.clone());
+    let mut per_model = calm();
+    per_model.push(model_week("Fable", 72.0, TimeDelta::hours(74)));
+    let mut long_model = calm();
+    long_model.push(model_week(&"W".repeat(24), 72.0, TimeDelta::hours(74)));
     let mut with_spend = calm();
     with_spend.push(spend());
     // A spend reading that has no reset time: no badge and no resets-in line above the detail.
@@ -154,6 +171,9 @@ pub fn states() -> Vec<(&'static str, FlyoutModel)> {
         ),
         ("both", model(&both, true, None)),
         ("with-spend", model(&with_spend, true, None)),
+        ("per-model", model(&per_model, true, None)),
+        // The longest name a model's row can carry, in the widest letter.
+        ("long-model", model(&long_model, true, None)),
         ("no-reading", model(&[], true, None)),
         // Nothing used and everything used: the bars empty and full.
         (
@@ -209,7 +229,8 @@ pub fn states() -> Vec<(&'static str, FlyoutModel)> {
         ("badge-runs-out", badge(70.0, two_hours)),
         ("badge-likely-used-up", badge(99.5, two_hours)),
         ("badge-used-up", badge(100.0, two_hours)),
-        ("badge-not-used-yet", badge(1.0, TimeDelta::minutes(141))),
+        ("badge-not-used-yet", badge(0.0, TimeDelta::minutes(141))),
+        ("badge-just-started", badge(1.0, TimeDelta::minutes(141))),
         ("badge-too-early", badge(30.0, TimeDelta::minutes(290))),
         ("badge-resetting", badge(30.0, TimeDelta::seconds(20))),
         // 41% at 11 of 30 days runs out in the first days of December, over 17 days on: the

@@ -1,4 +1,6 @@
 //! One limit, as the pill and the flyout show it.
+use std::borrow::Cow;
+
 use chrono::{DateTime, TimeDelta, Utc};
 
 /// Which limit it is.
@@ -8,6 +10,8 @@ pub enum LimitKind {
     Session,
     /// Claude Code's seven-day window.
     Weekly,
+    /// One model's own seven-day window, from Live usage. There may be several.
+    ModelWeekly,
     /// Claude Code's extra usage, paid in dollars.
     Spend,
     /// GitHub Copilot's AI credits for the month.
@@ -19,8 +23,9 @@ pub struct Limit {
     /// The service's name, one of those in [`providers`](super::providers).
     pub provider: &'static str,
     pub kind: LimitKind,
-    /// The name shown beside the figure: "Session", "Weekly", "Spend" or "AI credits".
-    pub label: &'static str,
+    /// The name shown beside the figure: "Session", "Weekly", "Weekly · <model>", "Spend" or
+    /// "AI credits".
+    pub label: Cow<'static, str>,
     /// How much is used, in percent. Zero once the reset time has passed.
     pub percent: f64,
     pub resets_at: Option<DateTime<Utc>>,
@@ -54,7 +59,7 @@ impl Limit {
         Limit {
             provider,
             kind,
-            label,
+            label: label.into(),
             percent,
             resets_at,
             observed_at,

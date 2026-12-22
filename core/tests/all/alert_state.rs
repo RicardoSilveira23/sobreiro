@@ -11,6 +11,7 @@ use crate::{TestFolder, unix};
 
 fn state_of(marks: &[(LimitKind, AlertMark)]) -> AlertState {
     AlertState {
+        models: Default::default(),
         marks: marks.iter().copied().collect::<BTreeMap<_, _>>(),
     }
 }
@@ -273,6 +274,7 @@ type OracleMark = (&'static str, Option<i64>, i32);
 
 fn state_of_rows(rows: &[OracleMark]) -> AlertState {
     AlertState {
+        models: Default::default(),
         marks: rows
             .iter()
             .map(|&(kind, resets, threshold)| {

@@ -10,7 +10,8 @@ use std::time::Duration;
 
 use chrono::{DateTime, TimeDelta, Utc};
 
-use super::{AccessToken, usage_api_json};
+use super::AccessToken;
+use super::usage_api_json::{self, ModelLimit};
 use crate::io::http::{Answer, NetworkSender, NoAnswer, Sender};
 use crate::io::retry_after::retry_after;
 use crate::io::wipe::wipe;
@@ -40,6 +41,8 @@ pub enum LiveOutcome {
 pub struct LiveResult {
     pub outcome: LiveOutcome,
     pub limits: Option<RateLimits>,
+    /// The models' own weekly limits, when it is [`LiveOutcome::Ok`].
+    pub models: Vec<ModelLimit>,
     pub retry_after: Option<TimeDelta>,
 }
 
@@ -49,6 +52,7 @@ impl LiveResult {
         LiveResult {
             outcome,
             limits: None,
+            models: Vec::new(),
             retry_after: None,
         }
     }
@@ -156,16 +160,24 @@ fn interpret(answer: &Answer, now: DateTime<Utc>) -> LiveResult {
         429 => LiveResult {
             outcome: LiveOutcome::RateLimited,
             limits: None,
+            models: Vec::new(),
             retry_after: retry_after(answer.retry_after.as_deref(), now),
         },
-        200..=299 => match usage_api_json::parse(&text_of(&answer.body)) {
-            Some(limits) => LiveResult {
-                outcome: LiveOutcome::Ok,
-                limits: Some(usage_api_json::drop_far_resets(limits, now)),
-                retry_after: None,
-            },
-            None => LiveResult::of(LiveOutcome::Failed),
-        },
+        200..=299 => {
+            let body = text_of(&answer.body);
+            match usage_api_json::parse(&body) {
+                Some(limits) => LiveResult {
+                    outcome: LiveOutcome::Ok,
+                    limits: Some(usage_api_json::drop_far_resets(limits, now)),
+                    models: usage_api_json::drop_far_model_resets(
+                        usage_api_json::models(&body),
+                        now,
+                    ),
+                    retry_after: None,
+                },
+                None => LiveResult::of(LiveOutcome::Failed),
+            }
+        }
         // Among these is every redirect (301, 302 and the like).
         _ => LiveResult::of(LiveOutcome::Failed),
     }

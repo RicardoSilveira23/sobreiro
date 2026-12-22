@@ -9,9 +9,10 @@ use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 
-use super::live_poll::{self, LivePollResult};
+use super::live_poll::{self, LivePollResult, PollOutcome};
 use super::live_schedule::LiveSchedule;
 use super::live_usage_client::{Cancelled, LiveUsageClient};
+use super::usage_api_json::ModelLimit;
 use crate::diagnostics::catalogue::{self, ErrorCode};
 use crate::diagnostics::log_quiet::LogQuiet;
 use crate::limits::{Limit, limit_list, providers};
@@ -42,6 +43,9 @@ pub struct ClaudeProvider {
     /// the thread that gathers what is drawn and others, and Rust lets a shared value be
     /// changed only through something like this. Only [`Provider::limits`] changes it.
     last: Mutex<Option<UsageSnapshot>>,
+    /// The models' weekly limits of the last answer that brought a reading, and when it was
+    /// taken in. They are in no file.
+    models: Arc<Mutex<Models>>,
     /// What the last keep came to, so that a failure that repeats poll after poll is written
     /// once, and written again after a keep that succeeded.
     stored: Arc<Mutex<LogQuiet<Stored>>>,
@@ -82,6 +86,7 @@ impl ClaudeProvider {
             usage_path: usage_path.to_path_buf(),
             trace,
             last: Mutex::new(None),
+            models: Arc::default(),
             stored: Arc::new(Mutex::new(LogQuiet::new())),
         }
     }
@@ -115,6 +120,15 @@ impl Provider for ClaudeProvider {
         cancelled: &AtomicBool,
     ) -> Result<ProviderPoll, Cancelled> {
         let result = (self.poll)(schedule, now, cancelled)?;
+        // With no sign-in left, the models of the one that was there go. The file can outlive it:
+        // Claude Code keeps other sign-ins in it too.
+        if matches!(
+            result.outcome,
+            PollOutcome::Missing | PollOutcome::Unreadable
+        ) {
+            *locked(&self.models) = Models::default();
+        }
+        let (models, kept_models) = (result.models, self.models.clone());
         // A poll that brought a reading gives the caller a way to keep it. The reading, the
         // path and the trace move into that function, which is all it needs.
         let keep = result.limits.map(|limits| -> Keep {
@@ -122,6 +136,10 @@ impl Provider for ClaudeProvider {
             let trace = self.trace.clone();
             let quiet = self.stored.clone();
             Box::new(move |at| {
+                *locked(&kept_models) = Models {
+                    limits: models,
+                    observed_at: Some(at),
+                };
                 let stored = store(&usage_path, &limits, at);
                 let mut quiet = match quiet.lock() {
                     Ok(quiet) => quiet,
@@ -148,7 +166,28 @@ impl Provider for ClaudeProvider {
         if let Some(read) = usage_file::read(&self.usage_path) {
             *last = Some(read);
         }
-        limit_list::from(last.as_ref(), now)
+        let mut list = limit_list::from(last.as_ref(), now);
+        let models = locked(&self.models);
+        if let Some(observed_at) = models.observed_at
+            && last.is_some()
+        {
+            limit_list::add_models(&mut list, &models.limits, observed_at, now);
+        }
+        list
+    }
+}
+
+/// What is held of the models' limits.
+#[derive(Default)]
+struct Models {
+    limits: Vec<ModelLimit>,
+    observed_at: Option<DateTime<Utc>>,
+}
+
+fn locked(models: &Mutex<Models>) -> MutexGuard<'_, Models> {
+    match models.lock() {
+        Ok(models) => models,
+        Err(poisoned) => poisoned.into_inner(),
     }
 }
 
