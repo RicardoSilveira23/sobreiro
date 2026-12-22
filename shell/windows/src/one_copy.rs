@@ -55,6 +55,10 @@ pub fn start() -> Start {
     }
     match NamedMutex::take(&mutex_name(&id)) {
         Taken::Held => {
+            // No folder: the first copy is removing Sobreiro, and a log line would make it anew.
+            if !places.app.data_directory().is_dir() {
+                crate::diagnostics::silence(&places.app.log_file());
+            }
             named_objects::allow_any_foreground();
             if let Some(event) = &event
                 && !event.set()

@@ -55,16 +55,16 @@ impl Boxes for Native {
 }
 
 /// Lets one flow in at a time. Taking it gives a guard that lets go on drop.
-struct Gate(AtomicBool);
+pub struct Gate(AtomicBool);
 
-struct Guard<'a>(&'a Gate);
+pub struct Guard<'a>(&'a Gate);
 
 impl Gate {
-    const fn new() -> Gate {
+    pub const fn new() -> Gate {
         Gate(AtomicBool::new(false))
     }
 
-    fn take(&self) -> Option<Guard<'_>> {
+    pub fn take(&self) -> Option<Guard<'_>> {
         self.0
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
             .ok()
@@ -78,7 +78,9 @@ impl Drop for Guard<'_> {
     }
 }
 
-static OPEN: Gate = Gate::new();
+/// The one place of a flow that edits `settings.json`: Connect, Disconnect and Remove
+/// Sobreiro, which takes it too.
+pub static OPEN: Gate = Gate::new();
 
 /// Where the status line stands now, for the menu. No folders, or a `settings.json` that cannot
 /// be read, count as not connected.

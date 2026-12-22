@@ -24,11 +24,51 @@ use sobreiro_core::live::claude_sign_in::{
 };
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
-/// Set while a sign-in or a sign-out is under way.
-static RUNNING: AtomicBool = AtomicBool::new(false);
+/// Who runs Claude Code, or keeps it from being run.
+static RUNNING: Slot = Slot::new();
+
+const IDLE: u8 = 0;
+const SIGNING: u8 = 1;
+const REMOVING: u8 = 2;
+
+/// One place, taken by a sign-in or a sign-out while it runs, and by Remove Sobreiro, which
+/// never gives it back once it goes ahead: a run makes the data folder and works in it.
+pub struct Slot(AtomicU8);
+
+/// Lets the next one take the place when it is dropped: when a run returns, and when it panics.
+pub struct Running<'a>(&'a Slot);
+
+impl Drop for Running<'_> {
+    fn drop(&mut self) {
+        self.0.0.store(IDLE, Ordering::SeqCst);
+    }
+}
+
+impl Slot {
+    pub const fn new() -> Slot {
+        Slot(AtomicU8::new(IDLE))
+    }
+
+    /// Takes the place for `who`, or says who holds it.
+    fn take(&self, who: u8) -> Result<Running<'_>, u8> {
+        self.0
+            .compare_exchange(IDLE, who, Ordering::SeqCst, Ordering::SeqCst)
+            .map(|_| Running(self))
+    }
+
+    /// None while a sign-in or a sign-out is under way.
+    pub fn take_for_removal(&self) -> Option<Running<'_>> {
+        self.take(REMOVING).ok()
+    }
+}
+
+/// The place the app's sign-ins and sign-outs take.
+pub fn slot() -> &'static Slot {
+    &RUNNING
+}
 
 /// How often a sign-out is looked at while it runs.
 const SIGN_OUT_CHECK: Duration = Duration::from_millis(100);
@@ -79,37 +119,38 @@ pub fn sign_out(places: Places) {
     spawn(places, "claude-sign-out", run_sign_out);
 }
 
-/// Lets the next run start when it is dropped: when the run returns, and when it panics.
-struct Running;
-
-impl Drop for Running {
-    fn drop(&mut self) {
-        RUNNING.store(false, Ordering::SeqCst);
-    }
-}
-
 /// Runs `work` on a thread named `name`, unless a run is under way.
 fn spawn(places: Places, name: &str, work: impl FnOnce(&Places) + Send + 'static) {
-    if RUNNING.swap(true, Ordering::SeqCst) {
-        places.diagnostics.warn(
-            &catalogue::C108,
-            "sign-in: a sign-in or sign-out is already under way",
-        );
-        // On a thread of its own, as every box of the menu's is: the event loop goes on.
-        let _ = std::thread::Builder::new()
-            .name("claude-under-way".to_string())
-            .spawn(|| message_box::tell(SIGN_IN_TITLE, UNDER_WAY));
-        return;
-    }
+    let running = match RUNNING.take(SIGNING) {
+        Ok(running) => running,
+        Err(REMOVING) => {
+            places.diagnostics.warn(
+                &catalogue::C108,
+                "sign-in: not started while Sobreiro is being removed",
+            );
+            return;
+        }
+        Err(_) => {
+            places.diagnostics.warn(
+                &catalogue::C108,
+                "sign-in: a sign-in or sign-out is already under way",
+            );
+            // On a thread of its own, as every box of the menu's is: the event loop goes on.
+            let _ = std::thread::Builder::new()
+                .name("claude-under-way".to_string())
+                .spawn(|| message_box::tell(SIGN_IN_TITLE, UNDER_WAY));
+            return;
+        }
+    };
     let diagnostics = places.diagnostics.clone();
     let started = std::thread::Builder::new()
         .name(name.to_string())
         .spawn(move || {
-            let _running = Running;
+            let _running = running;
             work(&places);
         });
+    // A thread that did not start dropped its closure, and the place with it.
     if started.is_err() {
-        RUNNING.store(false, Ordering::SeqCst);
         diagnostics.warn(&catalogue::S102, "sign-in: its thread could not start");
     }
 }
@@ -233,5 +274,22 @@ fn run_sign_out(places: &Places) {
             "sign-out: claude auth logout failed or did not end in time",
         );
         message_box::error(NOT_SIGNED_OUT);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_run_is_refused_while_sobreiro_is_being_removed_and_the_other_way_round() {
+        let slot = Slot::new();
+        let removal = slot.take_for_removal();
+        assert_eq!(slot.take(SIGNING).err(), Some(REMOVING));
+        drop(removal);
+        let run = slot.take(SIGNING);
+        assert!(run.is_ok());
+        assert!(slot.take_for_removal().is_none());
+        assert_eq!(slot.take(SIGNING).err(), Some(SIGNING));
     }
 }

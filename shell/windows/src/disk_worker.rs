@@ -116,10 +116,9 @@ pub fn save(job: impl FnOnce() + Send + 'static) {
 }
 
 /// Waits for the saves handed in, a second at most over all calls. For the end of the app only.
-pub fn finish_saves() {
-    if let Some(worker) = WORKER.get() {
-        worker.finish_saves();
-    }
+/// False when some are still to be done.
+pub fn finish_saves() -> bool {
+    WORKER.get().is_none_or(DiskWorker::finish_saves)
 }
 
 #[cfg(test)]

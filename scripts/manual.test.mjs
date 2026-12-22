@@ -149,6 +149,15 @@ test("the steps are numbered lists, each step with its title", () => {
   assert.match(text(up.parent), /Quit it.*Save the new Sobreiro\.exe over the old one.*Start it/);
 });
 
+test("uninstall leads with the menu item, by the app's own words", () => {
+  const title = /MENU_TITLE: &str = "([^"]+)"/.exec(read("core/src/removal.rs"))[1].replace("\\u{2026}", "…");
+  const s = sections.find((x) => x.attrs.id === "uninstall");
+  const [first, byHand] = all(s, "ol.steps");
+  const step = text(all(first, "p.step-t")[0]).replace("&hellip;", "…");
+  assert.equal(step, `Choose ${title}`);
+  assert.ok(classes(byHand).includes("steps-sm"), "the by-hand steps come after, shortened");
+});
+
 test("the error codes: one table, one row per catalogue code, in the catalogue's order", () => {
   const catalogue = [...read("core/src/diagnostics/catalogue.rs").matchAll(/pub const ([A-Z]\d{3}): ErrorCode/g)].map((m) => m[1]);
   assert.ok(catalogue.length > 40);

@@ -28,6 +28,7 @@ use crate::disk_worker;
 use crate::pill_feed::{self, ClaudeRead, Feed, Run, Service, Snapshot, Surroundings};
 use crate::pill_host;
 use crate::providers::{self, Locations};
+use crate::remove_flow;
 use crate::theme::Theme;
 use crate::tray_icons;
 use crate::usage_watch;
@@ -68,6 +69,7 @@ pub fn run() -> Result<ExitCode, &'static str> {
     let made = providers::make(&places, &diagnostics);
     disk_worker::start(&diagnostics);
     let claude = made.claude.clone();
+    let saver = made.claude.clone();
     let copilot = made.copilot.clone();
     let feed = Feed::new(made.claude, made.copilot);
     taskbar::become_dpi_aware();
@@ -127,7 +129,11 @@ pub fn run() -> Result<ExitCode, &'static str> {
     pill_host::stop();
     tray_icons::stop();
     usage_watch::stop();
-    disk_worker::finish_saves();
+    let saved = disk_worker::finish_saves();
+    // Remove Sobreiro may delete the data folder next (`main` decides): from here no reading is
+    // saved, and whether the other saves finished is kept.
+    saver.stop_saving();
+    remove_flow::saves_finished(saved);
     let host = HOST
         .try_with(|cell| cell.try_borrow_mut().map(|mut host| host.take()))
         .ok()

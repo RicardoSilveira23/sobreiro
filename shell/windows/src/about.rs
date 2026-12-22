@@ -83,6 +83,21 @@ fn explorer_argument(folder: &Path) -> OsString {
     quoted
 }
 
+/// Opens the folder of `file` in Explorer with the file selected, without waiting for it.
+/// False when that failed.
+pub fn show_file(file: &Path) -> bool {
+    known_folders::windows().is_some_and(|windows| select_command(&windows, file).spawn().is_ok())
+}
+
+/// Explorer by its full path, as [`explorer_command`], with `/select,` and the quoted file.
+fn select_command(windows: &Path, file: &Path) -> Command {
+    let mut argument = OsString::from("/select,");
+    argument.push(explorer_argument(file));
+    let mut command = Command::new(windows.join("explorer.exe"));
+    command.raw_arg(argument);
+    command
+}
+
 /// Makes the data folder when it is missing and opens it in Explorer, without waiting for it.
 /// False when any step failed; the caller logs one fixed line.
 pub fn open_data_folder() -> bool {
@@ -145,6 +160,20 @@ mod tests {
             OsStr::new(r"C:\Windows\explorer.exe")
         );
         assert!(Path::new(command.get_program()).is_absolute());
+    }
+
+    #[test]
+    fn a_file_is_selected_by_its_quoted_path() {
+        let command = select_command(
+            Path::new(r"C:\Windows"),
+            Path::new(r"D:\My, Programs\Sobreiro.exe"),
+        );
+        assert_eq!(
+            command.get_program(),
+            OsStr::new(r"C:\Windows\explorer.exe")
+        );
+        let arguments: Vec<_> = command.get_args().collect();
+        assert_eq!(arguments, [r#"/select,"D:\My, Programs\Sobreiro.exe""#]);
     }
 
     #[test]

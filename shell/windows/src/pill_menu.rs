@@ -8,7 +8,7 @@
 //! shown, comes Sign in to Claude Code when Live usage stopped for want of a sign-in, and Sign out
 //! of Claude Code otherwise (`claude_sign_in` runs Claude Code for both). Open data folder, Copy
 //! diagnostics and About Sobreiro follow Start with Windows; `about` does the work of the first and
-//! last, `copy_diagnostics` of the middle one.
+//! last, `copy_diagnostics` of the middle one. Remove Sobreiro… comes under About (`remove_flow`).
 use crate::win::menu::{Entry, Item};
 use sobreiro_core::colours::BarColourOption;
 use sobreiro_core::config::{AppConfig, ConfigError, ShowOption};
@@ -16,6 +16,7 @@ use sobreiro_core::connect::connect_message::{self, RECONNECT_TITLE};
 use sobreiro_core::connect::connection::ConnectionState;
 use sobreiro_core::display::PaceDays;
 use sobreiro_core::live::claude_sign_in::{self, Offer};
+use sobreiro_core::removal;
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -35,6 +36,7 @@ const ABOUT: u32 = 13;
 const SIGN_IN: u32 = 14;
 const SIGN_OUT: u32 = 15;
 const COPY_DIAGNOSTICS: u32 = 16;
+const REMOVE: u32 = 17;
 
 /// The one key of `config.json` a choice in the menu changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,6 +61,8 @@ pub enum Command {
     /// Puts a report that is safe to paste in a public issue on the clipboard.
     CopyDiagnostics,
     About,
+    /// Asks, then undoes what Sobreiro did on the PC and quits.
+    Remove,
     Quit,
 }
 
@@ -136,6 +140,7 @@ pub fn entries(
         Entry::Item(item(OPEN_DATA_FOLDER, "Open data folder", false)),
         Entry::Item(item(COPY_DIAGNOSTICS, "Copy diagnostics", false)),
         Entry::Item(item(ABOUT, "About Sobreiro", false)),
+        Entry::Item(item(REMOVE, removal::MENU_TITLE, false)),
         Entry::Separator,
         Entry::Item(item(QUIT, "Quit", false)),
     ]);
@@ -160,6 +165,7 @@ pub fn command(id: u32) -> Option<Command> {
         OPEN_DATA_FOLDER => Some(Command::OpenDataFolder),
         COPY_DIAGNOSTICS => Some(Command::CopyDiagnostics),
         ABOUT => Some(Command::About),
+        REMOVE => Some(Command::Remove),
         QUIT => Some(Command::Quit),
         _ => None,
     }
@@ -365,6 +371,7 @@ mod tests {
                 "Open data folder",
                 "Copy diagnostics",
                 "About Sobreiro",
+                "Remove Sobreiro\u{2026}",
                 "-",
                 "Quit",
             ]);
@@ -375,9 +382,9 @@ mod tests {
     #[test]
     fn the_menu_is_in_1_1s_order_with_its_texts() {
         let menu = connected(&AppConfig::default(), false);
-        assert_eq!(menu.len(), 11);
+        assert_eq!(menu.len(), 12);
         assert_eq!(menu[4], Entry::Separator);
-        assert_eq!(menu[9], Entry::Separator);
+        assert_eq!(menu[10], Entry::Separator);
         let titles: Vec<_> = (1..4).map(|at| submenu(&menu, at).0).collect();
         assert_eq!(titles, ["Bar colour", "Pace", "Show"]);
         let names = |at: usize| {
@@ -395,7 +402,8 @@ mod tests {
         assert_eq!(item(&menu, 6).0, "Open data folder");
         assert_eq!(item(&menu, 7).0, "Copy diagnostics");
         assert_eq!(item(&menu, 8).0, "About Sobreiro");
-        assert_eq!(item(&menu, 10).0, "Quit");
+        assert_eq!(item(&menu, 9).0, "Remove Sobreiro\u{2026}");
+        assert_eq!(item(&menu, 11).0, "Quit");
     }
 
     #[test]
@@ -449,7 +457,7 @@ mod tests {
                 Entry::Submenu { items, .. } => ids.extend(items.iter().map(|item| item.id)),
             }
         }
-        assert_eq!(ids.len(), 15);
+        assert_eq!(ids.len(), 16);
         assert!(ids.iter().all(|id| *id != 0 && command(*id).is_some()));
         let mut unique = ids.clone();
         unique.sort_unstable();
@@ -478,6 +486,8 @@ mod tests {
         assert_eq!(command(OPEN_DATA_FOLDER), Some(Command::OpenDataFolder));
         assert_eq!(command(COPY_DIAGNOSTICS), Some(Command::CopyDiagnostics));
         assert_eq!(command(ABOUT), Some(Command::About));
+        assert_eq!(command(REMOVE), Some(Command::Remove));
+        assert_eq!(REMOVE, 17);
         assert_eq!(command(QUIT), Some(Command::Quit));
         assert_eq!(command(0), None);
         assert_eq!(command(99), None);

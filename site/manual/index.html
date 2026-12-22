@@ -271,7 +271,7 @@
           <div><dt><span class="ui">Connect to Claude Code</span></dt><dd>Or <span class="ui">Disconnect from Claude Code</span> once connected, or both <span class="ui">Reconnect</span> and <span class="ui">Disconnect</span> when the status line runs a bridge elsewhere. See <a href="#connect">Connect to Claude Code</a>.</dd></div>
           <div><dt><span class="ui">Bar colour</span>, <span class="ui">Pace</span>, <span class="ui">Show</span></dt><dd>See <a href="#bar-colour">Bar colour</a>, <a href="#pace">Pace</a> and <a href="#show">Show</a> below. All three are kept in <code>config.json</code>.</dd></div>
           <div><dt><span class="ui">Start with Windows</span></dt><dd>Starts Sobreiro when you sign in to Windows.</dd></div>
-          <div><dt><span class="ui">Open data folder</span>, <span class="ui">Copy diagnostics</span>, <span class="ui">About Sobreiro</span>, <span class="ui">Quit</span></dt><dd>Copy diagnostics copies a report that is safe to paste in an issue.</dd></div>
+          <div><dt><span class="ui">Open data folder</span>, <span class="ui">Copy diagnostics</span>, <span class="ui">About Sobreiro</span>, <span class="ui">Remove Sobreiro&hellip;</span>, <span class="ui">Quit</span></dt><dd>Copy diagnostics copies a report that is safe to paste in an issue. Remove Sobreiro&hellip; <a href="#uninstall">uninstalls it</a>.</dd></div>
         </dl>
       </div>
 
@@ -434,11 +434,17 @@
     <div class="wrap">
       <h2 id="uninstall-h">Uninstall</h2>
       <ol class="steps">
-        <li><p class="step-t">Disconnect from Claude Code</p><p>If you connected it, right-click the tray icon and choose <span class="ui">Disconnect from Claude Code</span>, so your status line is back as it was.</p></li>
-        <li><p class="step-t">Untick Start with Windows</p><p>In the same menu. It removes the entry that starts Sobreiro.exe when you sign in.</p></li>
-        <li><p class="step-t">Quit</p><p>Choose <span class="ui">Quit</span> in the menu.</p></li>
-        <li><p class="step-t">Delete the files</p><p>Delete Sobreiro.exe and the <code>%LOCALAPPDATA%\Sobreiro</code> folder, which holds its data and the bridge copy. The backups Connect and Disconnect made, <code>settings.json.sobreiro-&lt;date&gt;-&lt;time&gt;.bak</code>, stay in the Claude config folder beside <code>settings.json</code>; delete them too if you like.</p></li>
+        <li><p class="step-t">Choose Remove Sobreiro&hellip;</p><p>Right-click the tray icon. It asks first, then puts your status line back, turns off <span class="ui">Start with Windows</span>, quits and deletes its files.</p></li>
+        <li><p class="step-t">Delete Sobreiro.exe</p><p>Explorer opens with it selected. The settings backups, <code>settings.json.sobreiro-&lt;date&gt;-&lt;time&gt;.bak</code> in the Claude config folder, stay; delete them too if you like.</p></li>
       </ol>
+      <div class="topic">
+        <h3 id="removing-by-hand">If the app doesn&rsquo;t start</h3>
+        <ol class="steps steps-sm">
+          <li><p>If you connected it, put your own <code>statusLine</code> back in <code>settings.json</code>, in the Claude config folder, from the newest backup there whose <code>statusLine</code> does not name <code>sobreiro-bridge</code>; if you had none, remove the key.</p></li>
+          <li><p>Turn Sobreiro off in <span class="ui">Settings</span> &rsaquo; <span class="ui">Apps</span> &rsaquo; <span class="ui">Startup</span>, if it is listed.</p></li>
+          <li><p>Delete Sobreiro.exe and the <code>%LOCALAPPDATA%\Sobreiro</code> folder.</p></li>
+        </ol>
+      </div>
       <p class="to-toc"><a href="#contents">Back to contents<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></a></p>
     </div>
   </section>
@@ -485,7 +491,7 @@
         <thead><tr><th scope="col">Code</th><th scope="col">What happened</th><th scope="col">What to do</th></tr></thead>
         <tbody>
           <tr class="grp"><th scope="rowgroup" colspan="3" id="codes-b" tabindex="-1"><span class="grp-l">B</span> the bridge and Connect</th></tr>
-          <tr id="B101" tabindex="-1"><th scope="row"><span class="code-id">B101</span> <span class="lvl lvl-warn">Warning</span></th><td>The Connect or Disconnect flow was not started, because another one is open or its thread did not start.</td><td>Finish or close the open Connect box, then try again.</td></tr>
+          <tr id="B101" tabindex="-1"><th scope="row"><span class="code-id">B101</span> <span class="lvl lvl-warn">Warning</span></th><td>Connect, Disconnect or Remove Sobreiro was not started, because one of them is open, Claude Code is signing in or out, or its thread did not start.</td><td>Finish or close what is open, then try again.</td></tr>
           <tr id="B102" tabindex="-1"><th scope="row"><span class="code-id">B102</span> <span class="lvl lvl-warn">Warning</span></th><td>The bridge in the data folder could not be checked or brought up to date.</td><td>Choose <span class="ui">Reconnect to Claude Code</span>, or <span class="ui">Disconnect from Claude Code</span> and <span class="ui">Connect to Claude Code</span> again.</td></tr>
         </tbody>
         <tbody>
@@ -497,7 +503,7 @@
           <tr id="C105" tabindex="-1"><th scope="row"><span class="code-id">C105</span> <span class="lvl lvl-warn">Warning</span></th><td>Sobreiro can't reach Anthropic.</td><td>Check the internet connection; Sobreiro tries again every <span class="n">2</span> minutes.</td></tr>
           <tr id="C106" tabindex="-1"><th scope="row"><span class="code-id">C106</span> <span class="lvl lvl-err">Error</span></th><td>Anthropic's usage address refused the request, or sent an answer this Sobreiro can't read.</td><td>If it keeps happening, install a newer Sobreiro.</td></tr>
           <tr id="C107" tabindex="-1"><th scope="row"><span class="code-id">C107</span> <span class="lvl lvl-warn">Warning</span></th><td>Sobreiro could not find the folders it needs to start Claude Code's sign-in.</td><td>Restart Sobreiro, and if it keeps happening, report it with the diagnostics.</td></tr>
-          <tr id="C108" tabindex="-1"><th scope="row"><span class="code-id">C108</span> <span class="lvl lvl-warn">Warning</span></th><td>A Claude Code sign-in or sign-out is already under way.</td><td>Finish the one that is open, then try again.</td></tr>
+          <tr id="C108" tabindex="-1"><th scope="row"><span class="code-id">C108</span> <span class="lvl lvl-warn">Warning</span></th><td>A Claude Code sign-in or sign-out, or Remove Sobreiro, is already open.</td><td>Finish the one that is open, then try again.</td></tr>
           <tr id="C109" tabindex="-1"><th scope="row"><span class="code-id">C109</span> <span class="lvl lvl-warn">Warning</span></th><td>Sobreiro could not find Claude Code to sign in with.</td><td>Install Claude Code, or run it once from a terminal so Sobreiro can find it.</td></tr>
           <tr id="C110" tabindex="-1"><th scope="row"><span class="code-id">C110</span> <span class="lvl lvl-warn">Warning</span></th><td>Sobreiro could not start Claude Code.</td><td>Run <code>claude</code> from a terminal to sign in, then Sobreiro will see it.</td></tr>
           <tr id="C111" tabindex="-1"><th scope="row"><span class="code-id">C111</span> <span class="lvl lvl-warn">Warning</span></th><td>Claude Code's sign-in window could not be shown, so the sign-in was ended.</td><td>Run <code>claude</code> from a terminal to sign in.</td></tr>
