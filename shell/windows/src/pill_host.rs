@@ -434,11 +434,15 @@ impl Host {
         self.place_now();
     }
 
-    /// Notes whether a full-screen app covers the taskbar. When it is gone a question is owed: the
-    /// next tick asks it.
+    /// Notes whether a full-screen app covers the taskbar. When it is gone the pill takes what
+    /// changed meanwhile, and a question is owed: the next tick asks it.
     fn look_for_full_screen(&mut self) -> bool {
         let covered = taskbar::notification_state().is_some_and(is_full_screen);
+        let was_covered = self.watch.holds(Unseen::FullScreen);
         let resumed = self.watch.set(Unseen::FullScreen, covered);
+        if was_covered && !covered {
+            self.draw();
+        }
         if resumed {
             self.schedule = self.schedule.foreground_switched();
         }
@@ -541,11 +545,15 @@ impl Host {
     ///
     /// The toolkit never draws a hidden window, and after a change to one it asks for the drawing
     /// again at every frame until it is shown. So a hidden pill that changed is shown and hidden
-    /// once, off the screen, which ends that.
+    /// once, off the screen, which ends that. Not under a full-screen app, which showing any window
+    /// of the taskbar's could bring the taskbar over: the pill takes its figures when that is gone.
     fn draw(&self) -> bool {
         let (Some(model), Some(pill)) = (self.model.as_ref(), self.pill.as_ref()) else {
             return false;
         };
+        if pill.hidden && self.watch.holds(Unseen::FullScreen) {
+            return true;
+        }
         let data = face_data(model, &self.colours, self.hovered);
         let name = slint::SharedString::from(self.tooltip_text.as_str());
         let changed = pill.component.get_data() != data || pill.component.get_name() != name;
@@ -555,7 +563,7 @@ impl Host {
         pill.component.set_data(data);
         pill.component.set_name(name);
         if pill.hidden
-            && let Some(window) = pill.window
+            && let Some(window) = self.live_window()
         {
             taskbar::move_hidden(window, OFF_SCREEN, OFF_SCREEN);
             let _ = pill.component.show();

@@ -535,13 +535,20 @@ impl Run {
     /// known title, at the top left of the screen, on top); its pid is the child's. It is ended
     /// with the run's other children.
     fn start_other_window(&mut self) -> u32 {
+        self.start_window(
+            "$f.StartPosition = 'Manual'; \
+             $f.Location = New-Object System.Drawing.Point(40, 40); \
+             $f.Size = New-Object System.Drawing.Size(320, 200); $f.TopMost = $true",
+        )
+    }
+
+    /// Starts such a window with the shape that `shape` gives the form `$f`.
+    fn start_window(&mut self, shape: &str) -> u32 {
         const NO_WINDOW: u32 = 0x0800_0000;
         let script = format!(
             "Add-Type -AssemblyName System.Windows.Forms; \
              $f = New-Object System.Windows.Forms.Form; $f.Text = '{OTHER_TITLE}'; \
-             $f.StartPosition = 'Manual'; \
-             $f.Location = New-Object System.Drawing.Point(40, 40); \
-             $f.Size = New-Object System.Drawing.Size(320, 200); $f.TopMost = $true; \
+             {shape}; \
              [System.Windows.Forms.Application]::Run($f)"
         );
         let child = Command::new("powershell")
@@ -555,6 +562,12 @@ impl Run {
         let pid = child.id();
         self.children.push(child);
         pid
+    }
+
+    /// Ends the child with this pid.
+    fn end(&mut self, pid: u32) {
+        let child = self.children.iter_mut().find(|child| child.id() == pid);
+        child.unwrap().kill().unwrap();
     }
 
     /// Whether the child with this pid has ended.
@@ -693,9 +706,14 @@ fn open_flyout(pid: u32, pill: HWND) -> HWND {
     })
 }
 
-/// Starts the window of another process and waits for it; returns it and its pid.
+/// Starts the window of another process and waits for it.
 fn open_other_window(run: &mut Run) -> HWND {
     let other = run.start_other_window();
+    other_window(other)
+}
+
+/// The window of the other process with this pid, once it shows.
+fn other_window(other: u32) -> HWND {
     wait_for(Duration::from_secs(20), || {
         windows_of(other)
             .into_iter()
@@ -864,7 +882,7 @@ fn cycles(pid: u32) -> u64 {
 #[ignore = "drives the real desktop; run with --ignored --test-threads=1 on an idle desktop"]
 fn a_hidden_pill_rests_after_its_figures_change() {
     let (mut run, holder, pill) = start_with_pill();
-    let height = rect_of(pill).bottom - rect_of(pill).top;
+    let first = rect_of(pill);
     run.data = fresh_folder(&run.data.with_file_name("data-hidden"));
     let pid = run.start();
     let log = run.data.join("log.txt");
@@ -893,12 +911,55 @@ fn a_hidden_pill_rests_after_its_figures_change() {
         "a hidden pill used {used} million cycles in 10 s, over {HIDDEN_LIMIT}"
     );
 
-    let first = run.children.iter_mut().find(|child| child.id() == holder);
-    first.unwrap().kill().unwrap();
+    run.end(holder);
     let back = wait_for(Duration::from_secs(25), || pill_of(pid))
         .expect("the pill did not come back within 25 s");
-    let rect = rect_of(back);
-    assert_eq!(rect.bottom - rect.top, height, "the pill came back cut");
+    assert_whole_and_wider(first, rect_of(back));
+}
+
+/// The pill at 100% of the session, where it was at 23%: as high, and wider for the third digit.
+fn assert_whole_and_wider(before: RECT, after: RECT) {
+    let size = |rect: RECT| (rect.right - rect.left, rect.bottom - rect.top);
+    let ((old_width, old_height), (width, height)) = (size(before), size(after));
+    assert_eq!(height, old_height, "the pill came back cut");
+    assert!(
+        width > old_width,
+        "the pill came back {width} wide, as before its figures changed"
+    );
+}
+
+/// A figure that changes under a full-screen app leaves the taskbar under it, and is on the pill
+/// once the app is gone.
+#[test]
+#[ignore = "drives the real desktop; run with --ignored --test-threads=1 on an idle desktop"]
+fn a_full_screen_app_stays_over_the_taskbar_when_figures_change() {
+    let (mut run, pid, pill) = start_with_pill();
+    let first = rect_of(pill);
+    let app = run.start_window("$f.FormBorderStyle = 'None'; $f.WindowState = 'Maximized'");
+    let other = other_window(app);
+    take_foreground(other);
+    wait_for(Duration::from_secs(20), || (!visible(pill)).then_some(()))
+        .expect("the pill did not hide under a full-screen app");
+
+    let usage = run.data.join("usage.json");
+    let text = std::fs::read_to_string(&usage).unwrap();
+    std::fs::write(&usage, text.replace("23.5", "100")).unwrap();
+    let end = Instant::now() + Duration::from_secs(5);
+    while Instant::now() < end {
+        // SAFETY: asks which window is at a point.
+        let on_top = unsafe { WindowFromPoint(centre(taskbar_rect())) };
+        assert!(
+            belongs_to(on_top, other),
+            "a {} window came over the full-screen app",
+            class_of(on_top)
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+
+    run.end(app);
+    let back = wait_for(Duration::from_secs(25), || pill_of(pid))
+        .expect("the pill did not come back within 25 s");
+    assert_whole_and_wider(first, rect_of(back));
 }
 
 // ---- Other apps stay untouched -------------------------------------------------------------
