@@ -511,8 +511,7 @@ test("the lede takes the hero column, not its own text width, so Safari keeps it
 
 test("the caveat says how to take it off, linking the manual", () => {
   const cav = one(home, "div.caveat");
-  assert.match(text(cav), /Disconnect from Claude Code puts your status line back/);
-  assert.match(text(cav), /untick Start with Windows, quit, and delete the file and its data folder/);
+  assert.match(text(cav), /choose Remove Sobreiro(…|&hellip;) in the menu: it puts your status line back as it was and deletes its data\. Then delete the file/);
   assert.ok(all(cav, "a").some((a) => a.attrs.href === "manual/#uninstall"));
 });
 
