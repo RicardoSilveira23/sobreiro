@@ -41,6 +41,7 @@ pub mod io;
 pub mod limits;
 pub mod live;
 pub mod polling;
+pub mod removal;
 pub mod startup;
 pub mod taskbar;
 pub mod usage;

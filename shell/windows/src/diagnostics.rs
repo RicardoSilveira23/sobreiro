@@ -9,7 +9,7 @@ use sobreiro_core::diagnostics::diagnostics_log::DiagnosticsLog;
 use sobreiro_core::diagnostics::log_budget::LogBudget;
 use sobreiro_core::diagnostics::log_entry::{self, LogLevel};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 /// How many lines one run writes, the last of them saying that later ones are left out. Polls
 /// are logged when their line changes, so a run that behaves stays far below it.
@@ -18,6 +18,19 @@ const LINES_PER_RUN: u32 = 500;
 /// The log of this run, for the code that has no handle to it: the run's start and exit, and the
 /// panic hook.
 static RUN_LOG: OnceLock<Arc<Diagnostics>> = OnceLock::new();
+
+/// The log files that are written no more, for any handle to them. Held while a line is
+/// written.
+static SILENCED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+
+/// Ends the writing of the log at `path`, for good: a line being written is waited for, and no
+/// later one makes the file or its folder again. For the removal of Sobreiro's files.
+pub fn silence(path: &Path) {
+    SILENCED
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .push(path.to_path_buf());
+}
 
 /// Keeps the log of this run. Only the first call holds.
 pub fn install(diagnostics: Arc<Diagnostics>) {
@@ -105,6 +118,10 @@ impl Diagnostics {
         event: &str,
         kind: Option<&str>,
     ) -> bool {
+        let silenced = SILENCED.lock().unwrap_or_else(PoisonError::into_inner);
+        if silenced.contains(&self.path) {
+            return false;
+        }
         let now = clock::now();
         let Some(offset) = local_zone::offset_at(now).or_else(|| FixedOffset::east_opt(0)) else {
             return false;

@@ -145,3 +145,17 @@ fn temp_beside(path: &Path) -> PathBuf {
     name.push(format!(".{process:08x}{nanoseconds:08x}{count:08x}.tmp"));
     PathBuf::from(name)
 }
+
+/// True when `name` is a temporary file's name for the target named `target`, as
+/// [`temp_beside`] makes it: exactly 24 small hex digits between the target's name and `.tmp`.
+pub fn is_temp_of(name: &str, target: &str) -> bool {
+    name.strip_prefix(target)
+        .and_then(|rest| rest.strip_prefix('.'))
+        .and_then(|rest| rest.strip_suffix(".tmp"))
+        .is_some_and(|digits| {
+            digits.len() == 24
+                && digits
+                    .bytes()
+                    .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+        })
+}

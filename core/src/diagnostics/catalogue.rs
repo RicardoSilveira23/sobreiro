@@ -53,8 +53,8 @@ const fn entry(
 pub const B101: ErrorCode = entry(
     "B101",
     Level::Warn,
-    "The Connect or Disconnect flow was not started, because another one is open or its thread did not start.",
-    "Finish or close the open Connect box, then try again.",
+    "Connect, Disconnect or Remove Sobreiro was not started, because one of them is open, Claude Code is signing in or out, or its thread did not start.",
+    "Finish or close what is open, then try again.",
 );
 pub const B102: ErrorCode = entry(
     "B102",
@@ -108,7 +108,7 @@ pub const C107: ErrorCode = entry(
 pub const C108: ErrorCode = entry(
     "C108",
     Level::Warn,
-    "A Claude Code sign-in or sign-out is already under way.",
+    "A Claude Code sign-in or sign-out, or Remove Sobreiro, is already open.",
     "Finish the one that is open, then try again.",
 );
 pub const C109: ErrorCode = entry(

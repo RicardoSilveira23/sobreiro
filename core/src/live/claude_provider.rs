@@ -49,6 +49,8 @@ pub struct ClaudeProvider {
     /// What the last keep came to, so that a failure that repeats poll after poll is written
     /// once, and written again after a keep that succeeded.
     stored: Arc<Mutex<LogQuiet<Stored>>>,
+    /// True once no reading is to be saved any more. Held while one is saved.
+    stopped: Arc<Mutex<bool>>,
 }
 
 impl ClaudeProvider {
@@ -88,7 +90,17 @@ impl ClaudeProvider {
             last: Mutex::new(None),
             models: Arc::default(),
             stored: Arc::new(Mutex::new(LogQuiet::new())),
+            stopped: Arc::default(),
         }
+    }
+
+    /// Ends the saving of readings, for good: a save under way is waited for, and a poll that
+    /// answers later writes nothing. For the removal of Sobreiro's files.
+    pub fn stop_saving(&self) {
+        *self
+            .stopped
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = true;
     }
 
     /// Whether `usage.json` holds something else than the limits were last made from, or cannot be
@@ -135,7 +147,14 @@ impl Provider for ClaudeProvider {
             let usage_path = self.usage_path.clone();
             let trace = self.trace.clone();
             let quiet = self.stored.clone();
+            let stopped = self.stopped.clone();
             Box::new(move |at| {
+                let stopped = stopped
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if *stopped {
+                    return;
+                }
                 *locked(&kept_models) = Models {
                     limits: models,
                     observed_at: Some(at),

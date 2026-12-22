@@ -28,6 +28,7 @@ mod pill_feed;
 mod pill_host;
 mod pill_menu;
 mod providers;
+mod remove_flow;
 mod specimen;
 mod theme;
 mod tooltip;
@@ -63,9 +64,18 @@ fn main() -> ExitCode {
         // Main is the UI thread: the message window is made on it and hears the session's end.
         win::taskbar::on_session_ending(on_session_ending);
         // After the check: only the first copy refreshes the bridge.
-        carried_bridge::start();
+        let refresh = carried_bridge::start();
         return match app_host::run() {
             Ok(code) => {
+                if let Some(removal) = remove_flow::take_pending() {
+                    // The last writer of the data folder; then, with the mutex still held so
+                    // that no new copy starts meanwhile, the removal ends the run. (A second
+                    // launch writes no line once the folder is gone.)
+                    if let Some(refresh) = refresh {
+                        let _ = refresh.join();
+                    }
+                    remove_flow::finish(removal);
+                }
                 // The mutex first; the tray icons went with the run.
                 drop(guard);
                 info_line(&exit_line(code == ExitCode::SUCCESS));

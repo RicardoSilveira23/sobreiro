@@ -29,6 +29,7 @@ use crate::pill_face::face_data;
 use crate::pill_feed::{self, Snapshot};
 use crate::pill_menu::{self, Command, ConfigChange};
 use crate::providers::Locations;
+use crate::remove_flow;
 use crate::tooltip::{self, Hover, Remake, Step};
 use crate::tooltip_window::TooltipWindow;
 use crate::ui::Pill;
@@ -1148,6 +1149,7 @@ impl Host {
             Some(Command::OpenDataFolder) => self.open_data_folder(),
             Some(Command::CopyDiagnostics) => self.copy_diagnostics(),
             Some(Command::About) => about::show_about(),
+            Some(Command::Remove) => self.remove(),
             Some(Command::Quit) => {
                 let _ = slint::quit_event_loop();
             }
@@ -1188,6 +1190,22 @@ impl Host {
             self.diagnostics.warn(
                 &catalogue::B101,
                 "the connect flow was not started: one is open, or its thread did not start",
+            );
+        }
+    }
+
+    /// Runs Remove Sobreiro on its own thread. A Yes that got through quits the event loop, and
+    /// the rest is done as the process ends.
+    fn remove(&self) {
+        let started = remove_flow::start(|| {
+            let _ = slint::invoke_from_event_loop(|| {
+                let _ = slint::quit_event_loop();
+            });
+        });
+        if !started {
+            self.diagnostics.warn(
+                &catalogue::B101,
+                "removal was not started: a flow or a sign-in is open, or its thread did not start",
             );
         }
     }

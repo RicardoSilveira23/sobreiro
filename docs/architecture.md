@@ -77,6 +77,9 @@ keeps its alert mark under `model:` and its label.
   what will change, and only the `statusLine` key. Connect saves an existing
   `statusLine.command` as the chained command; Disconnect restores the previous `statusLine`
   exactly.
+- **Remove Sobreiro…** asks first and disconnects before it deletes: while the status line
+  still runs a bridge, wherever it lies, nothing is deleted. It deletes only files with the
+  names Sobreiro writes there, follows no link, and removes the folder only when it is empty.
 - **Data stays under `%LOCALAPPDATA%\Sobreiro\`** (`usage.json`, `config.json`, `alerts.json`,
   `log.txt`). A log line is `<time> pid=<n> <LEVEL> [<code>] <words>`: the level is `INFO`,
   `WARN` or `ERROR`, and a warn or error line carries a code from the catalogue in

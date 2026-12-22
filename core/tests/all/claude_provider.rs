@@ -803,3 +803,13 @@ fn keep_leaves_usage_json_as_the_csharp_left_it() {
         assert!(fixture.traced().is_empty(), "{row}");
     }
 }
+
+#[test]
+fn once_saving_is_stopped_a_late_reading_writes_nothing() {
+    let fixture = Fixture::new("stopped");
+    let provider = fixture.provider(ok());
+    let poll = provider.poll(&start(), now(), &not_cancelled()).unwrap();
+    provider.stop_saving();
+    (poll.keep.unwrap())(now());
+    assert!(!fixture.usage_path().exists());
+}
