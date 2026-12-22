@@ -25,8 +25,20 @@ pub struct LimitStatus {
 /// Under this far from the reset, a limit that is not yet reset reads "Resetting".
 pub const RESETTING_WITHIN: TimeDelta = TimeDelta::seconds(30);
 
-/// Below this percentage the limit reads "Not used yet".
+/// Below this percentage there is no pace to judge: the limit reads "Not used yet" while it shows
+/// 0%, and "Just started" once it shows more.
 pub const NOT_USED_BELOW: f64 = 2.0;
+
+/// From this forecast on (the projected used percentage, as [`forecast_percent`] rounds it), an
+/// On track limit reads "Close to limit".
+pub const NEAR_END_FROM: u32 = 90;
+
+/// The projected used percentage as the forecast shows it: rounded half away from zero and kept
+/// within 0 to 100, or none when it is not a number.
+pub fn forecast_percent(projected: f64) -> Option<u32> {
+    // `f64::round` goes half away from zero.
+    (!projected.is_nan()).then(|| projected.round().clamp(0.0, 100.0) as u32)
+}
 
 fn status(kind: StatusKind, text: &str) -> Option<LimitStatus> {
     Some(LimitStatus {
@@ -51,8 +63,12 @@ pub fn for_limit(
     if !limit.is_reset && resets_at.signed_duration_since(now) < RESETTING_WITHIN {
         return status(StatusKind::Resetting, "Resetting");
     }
-    if limit.is_reset || limit.percent < NOT_USED_BELOW {
+    // Under 1 shows as 0%. A figure that is not a number is not under it.
+    if limit.is_reset || limit.percent < 1.0 {
         return status(StatusKind::NotUsedYet, "Not used yet");
+    }
+    if limit.percent < NOT_USED_BELOW {
+        return status(StatusKind::NotUsedYet, "Just started");
     }
     if limit.percent >= 100.0 {
         return status(StatusKind::UsedUp, "Used up");
@@ -71,5 +87,14 @@ pub fn for_limit(
             )
         };
     }
-    status(StatusKind::OnTrack, "On track")
+    let near_end = forecast_percent(projection.projected_percent)
+        .is_some_and(|percent| percent >= NEAR_END_FROM);
+    status(
+        StatusKind::OnTrack,
+        if near_end {
+            "Close to limit"
+        } else {
+            "On track"
+        },
+    )
 }

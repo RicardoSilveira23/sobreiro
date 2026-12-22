@@ -29,7 +29,9 @@ use super::toggle::{Click, Toggle};
 use crate::pill_feed::Snapshot;
 use crate::ui::{FlyoutData, FlyoutWindow};
 use crate::win::{born, monitor, taskbar};
-use slint::{ComponentHandle, PhysicalPosition, PhysicalSize, Timer, TimerMode};
+use slint::{
+    ComponentHandle, Model, ModelRc, PhysicalPosition, PhysicalSize, Timer, TimerMode, VecModel,
+};
 use sobreiro_core::colours::NightPalette;
 use sobreiro_core::display::flyout_placement::place;
 use std::cell::RefCell;
@@ -124,7 +126,38 @@ fn margin_at(dpi: u32) -> i32 {
     (MARGIN_UNITS * f64::from(dpi) / 96.0).round_ties_even() as i32
 }
 
+/// The card's data with as many of the models' rows as `room` holds, at the height in pixels that
+/// `height` gives it. The last go first: the rows and the words around them matter more, and the
+/// pill's tooltip has the models too.
+fn fitted(mut data: FlyoutData, room: i32, height: impl Fn(&FlyoutData) -> i32) -> FlyoutData {
+    while data.models.row_count() > 0 && height(&data) > room {
+        let fewer = data.models.row_count() - 1;
+        let rows: Vec<_> = data.models.iter().take(fewer).collect();
+        data.models = ModelRc::new(VecModel::from(rows));
+    }
+    data
+}
+
 impl Flyout {
+    /// Gives the card its newest data, cut to what the monitor it opens on has room for.
+    fn fill(&mut self) {
+        let data = self.data();
+        let Some(component) = &self.component else {
+            return;
+        };
+        let (x, y) = self.point;
+        let Some(screen) = monitor::at_point(x, y) else {
+            component.set_data(data);
+            return;
+        };
+        let room = screen.work_area.height() - 2 * margin_at(screen.dpi);
+        let data = fitted(data, room, |data| {
+            component.set_data(data.clone());
+            pixels_at(component.get_card_height(), screen.dpi)
+        });
+        component.set_data(data);
+    }
+
     /// The card's data from the newest snapshot; the default until the first one.
     fn data(&mut self) -> FlyoutData {
         if let Some(snapshot) = take_incoming() {
@@ -220,11 +253,10 @@ impl Flyout {
             self.close();
             return;
         };
-        let data = self.data();
+        self.fill();
         let Some(component) = &self.component else {
             return;
         };
-        component.set_data(data);
         if !component.window().is_visible() {
             if scale_tries > 0 && taskbar::dpi_of(window) != target.dpi {
                 taskbar::move_hidden(window, target.left, target.top);
@@ -450,9 +482,8 @@ pub fn show(snapshot: Rc<Snapshot>) {
         if !flyout.toggle.is_open() {
             return;
         }
-        let data = flyout.data();
+        flyout.fill();
         if let Some(component) = &flyout.component {
-            component.set_data(data);
             component.window().request_redraw();
         }
     });
@@ -508,6 +539,30 @@ pub fn on_tray_click(x: i32, y: i32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui::BarData;
+
+    #[test]
+    fn the_last_models_go_when_the_monitor_has_no_room() {
+        let named = |label: &str| BarData {
+            label: label.into(),
+            ..BarData::default()
+        };
+        let card = FlyoutData {
+            models: ModelRc::new(VecModel::from(vec![named("a"), named("b"), named("c")])),
+            ..FlyoutData::default()
+        };
+        // 500 of card and 100 for each model.
+        let height = |data: &FlyoutData| 500 + 100 * data.models.row_count() as i32;
+        let left = |room: i32| -> Vec<String> {
+            let data = fitted(card.clone(), room, height);
+            data.models.iter().map(|row| row.label.into()).collect()
+        };
+        assert_eq!(left(800), ["a", "b", "c"]);
+        assert_eq!(left(799), ["a", "b"]);
+        assert_eq!(left(600), ["a"]);
+        assert!(left(599).is_empty());
+        assert!(left(100).is_empty());
+    }
 
     #[test]
     fn the_card_is_rounded_up_to_whole_pixels() {

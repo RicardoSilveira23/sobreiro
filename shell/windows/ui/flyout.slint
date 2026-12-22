@@ -61,6 +61,8 @@ export struct FlyoutData {
     copilot-title: string,
     session: BarData,
     weekly: BarData,
+    // The models' weekly limits, one row each under Weekly.
+    models: [BarData],
     spend: BarData,
     credits: BarData,
     footer: string,
@@ -131,6 +133,7 @@ component Placed inherits Text {
         horizontal-alignment: root.horizontal-alignment;
         vertical-alignment: root.vertical-alignment;
         wrap: root.wrap;
+        overflow: root.overflow;
         color: root.color.transparentize(1 - root.pass);
         accessible-role: none;
     }
@@ -261,6 +264,9 @@ component BarRow inherits Rectangle {
         font-size: 15px;
         color: root.colours.ink;
         baseline: 32px;
+        // A long model name ends in an ellipsis, 8 before the figure.
+        width: figure.x - 8px;
+        overflow: elide;
     }
 
     unit := Placed {
@@ -273,7 +279,7 @@ component BarRow inherits Rectangle {
         x: M.inner - self.width;
     }
 
-    Placed {
+    figure := Placed {
         accessible-role: none;
         text: root.bar.figure;
         font-family: "Unbounded Tabular";
@@ -426,6 +432,11 @@ component BarRow inherits Rectangle {
     }
 }
 
+// A model's row, which takes no room when there is no model for it.
+component ModelRow inherits BarRow {
+    out property <length> taken: self.visible ? self.row-height : 0px;
+}
+
 // The card: a border, the Claude Code block, the GitHub Copilot block and the footer, each as the
 // model says. Heights follow what the rows hold.
 export component FlyoutCard inherits Rectangle {
@@ -440,7 +451,8 @@ export component FlyoutCard inherits Rectangle {
 
     private property <length> session-top: M.edge + M.heading;
     private property <length> weekly-top: root.session-top + session-row.row-height;
-    private property <length> spend-top: root.session-top + session-row.row-height + weekly-row.row-height;
+    private property <length> models-top: root.weekly-top + weekly-row.row-height;
+    private property <length> spend-top: model-4.y + model-4.taken;
     private property <length> claude-end: root.spend-top + (root.data.show-spend ? spend-row.row-height : 0px);
     // Copilot's heading is 10 under the rows above it when Claude shows.
     private property <length> copilot-top: root.data.show-claude ? root.claude-end + 10px : M.edge;
@@ -471,6 +483,44 @@ export component FlyoutCard inherits Rectangle {
         x: M.edge;
         y: root.weekly-top;
         bar: root.data.weekly;
+        colours: root.data.colours;
+    }
+
+    // Four static rows, as many as Core reads: a `for` would be filled only when drawn, after
+    // the card's height has been read.
+    model-1 := ModelRow {
+        visible: root.data.show-claude && root.data.models.length > 0;
+        announced: root.data.show-claude && root.data.models.length > 0;
+        x: M.edge;
+        y: root.models-top;
+        bar: root.data.models[0];
+        colours: root.data.colours;
+    }
+
+    model-2 := ModelRow {
+        visible: root.data.show-claude && root.data.models.length > 1;
+        announced: root.data.show-claude && root.data.models.length > 1;
+        x: M.edge;
+        y: model-1.y + model-1.taken;
+        bar: root.data.models[1];
+        colours: root.data.colours;
+    }
+
+    model-3 := ModelRow {
+        visible: root.data.show-claude && root.data.models.length > 2;
+        announced: root.data.show-claude && root.data.models.length > 2;
+        x: M.edge;
+        y: model-2.y + model-2.taken;
+        bar: root.data.models[2];
+        colours: root.data.colours;
+    }
+
+    model-4 := ModelRow {
+        visible: root.data.show-claude && root.data.models.length > 3;
+        announced: root.data.show-claude && root.data.models.length > 3;
+        x: M.edge;
+        y: model-3.y + model-3.taken;
+        bar: root.data.models[3];
         colours: root.data.colours;
     }
 

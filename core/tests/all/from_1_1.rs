@@ -439,6 +439,7 @@ fn usage_live_usage_window_kept() {
 
 fn state_of(marks: &[(LimitKind, Option<i64>, i32)]) -> AlertState {
     AlertState {
+        models: Default::default(),
         marks: marks
             .iter()
             .map(|(kind, resets_at, threshold)| {

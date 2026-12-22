@@ -71,6 +71,7 @@ mod log_codes;
 mod log_entry;
 mod log_quiet;
 mod manual_codes;
+mod model_limits;
 mod pace;
 mod pill_model;
 mod pill_placement;

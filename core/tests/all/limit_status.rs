@@ -101,7 +101,7 @@ fn used_up() {
 fn not_used_yet_under_two_percent() {
     assert_eq!(
         for_limit(&make(1.0, Some(five()), Some(TimeDelta::hours(2)), false)),
-        status(StatusKind::NotUsedYet, "Not used yet")
+        status(StatusKind::NotUsedYet, "Just started")
     );
 }
 
@@ -242,7 +242,7 @@ fn weekdays_turn_a_midweek_alarm_into_on_track() {
     let l = weekly(58.0, "2026-11-16T09:00:00Z", "2026-11-12T09:00:00Z");
     let now = "2026-11-12T09:00:00Z";
     assert_eq!(at(&l, now, PaceDays::EveryDay).kind, StatusKind::RunsOut);
-    assert_eq!(at(&l, now, PaceDays::Weekdays).text, "On track");
+    assert_eq!(at(&l, now, PaceDays::Weekdays).text, "Close to limit");
 }
 
 #[test]
@@ -250,7 +250,7 @@ fn weekdays_show_a_run_out_on_a_working_day() {
     // Reset Fri 09:00, read Mon 09:00 at 40%: 24 weekday hours gone, 36 more to run out.
     let l = weekly(40.0, "2026-11-13T09:00:00Z", "2026-11-09T09:00:00Z");
     let now = "2026-11-09T09:00:00Z";
-    assert_eq!(at(&l, now, PaceDays::EveryDay).text, "On track");
+    assert_eq!(at(&l, now, PaceDays::EveryDay).text, "Close to limit");
     assert_eq!(at(&l, now, PaceDays::Weekdays).text, "Runs out Tue 9:00 PM");
 }
 
@@ -410,7 +410,7 @@ const ROWS: &[Row] = &[
         300000000,
         -36000000000,
         false,
-        Some(("NotUsedYet", "Not used yet")),
+        Some(("NotUsedYet", "Just started")),
     ),
     (
         "UTC",
@@ -554,7 +554,7 @@ const ROWS: &[Row] = &[
         600000000,
         -36000000000,
         false,
-        Some(("NotUsedYet", "Not used yet")),
+        Some(("NotUsedYet", "Just started")),
     ),
     (
         "UTC",
@@ -590,7 +590,7 @@ const ROWS: &[Row] = &[
         72000000000,
         -36000000000,
         false,
-        Some(("NotUsedYet", "Not used yet")),
+        Some(("NotUsedYet", "Just started")),
     ),
     (
         "UTC",
@@ -602,7 +602,7 @@ const ROWS: &[Row] = &[
         72000000000,
         -36000000000,
         false,
-        Some(("NotUsedYet", "Not used yet")),
+        Some(("NotUsedYet", "Just started")),
     ),
     (
         "UTC",
@@ -842,7 +842,7 @@ const ROWS: &[Row] = &[
         8248318562094,
         6105717714471,
         false,
-        Some(("OnTrack", "On track")),
+        Some(("OnTrack", "Close to limit")),
     ),
     (
         "UTC",
@@ -878,7 +878,7 @@ const ROWS: &[Row] = &[
         -1894505820629,
         -1942503422335,
         false,
-        Some(("OnTrack", "On track")),
+        Some(("OnTrack", "Close to limit")),
     ),
     (
         "UTC",
@@ -950,7 +950,7 @@ const ROWS: &[Row] = &[
         -291815008281,
         -409533009923,
         false,
-        Some(("OnTrack", "On track")),
+        Some(("OnTrack", "Close to limit")),
     ),
     (
         "UTC",
@@ -1322,7 +1322,7 @@ const ROWS: &[Row] = &[
         25781029427531,
         6001283165769,
         false,
-        Some(("OnTrack", "On track")),
+        Some(("OnTrack", "Close to limit")),
     ),
     (
         "UTC",
@@ -1466,7 +1466,7 @@ const ROWS: &[Row] = &[
         5237403456995,
         4008392982579,
         false,
-        Some(("OnTrack", "On track")),
+        Some(("OnTrack", "Close to limit")),
     ),
     (
         "Australia/Lord_Howe",
@@ -1478,7 +1478,7 @@ const ROWS: &[Row] = &[
         24711705196753,
         12893400816481,
         false,
-        Some(("OnTrack", "On track")),
+        Some(("OnTrack", "Close to limit")),
     ),
     (
         "+05:45",
@@ -1946,7 +1946,7 @@ const ROWS: &[Row] = &[
         7560000000000,
         -5918400000000,
         false,
-        Some(("OnTrack", "On track")),
+        Some(("OnTrack", "Close to limit")),
     ),
     (
         "-05:00",
@@ -1958,7 +1958,7 @@ const ROWS: &[Row] = &[
         7740000000000,
         4716000000000,
         false,
-        Some(("OnTrack", "On track")),
+        Some(("OnTrack", "Close to limit")),
     ),
     (
         "+05:45",
@@ -2030,7 +2030,7 @@ const ROWS: &[Row] = &[
         8820000000000,
         6521760000000,
         false,
-        Some(("OnTrack", "On track")),
+        Some(("OnTrack", "Close to limit")),
     ),
     (
         "+09:00",
@@ -2066,7 +2066,7 @@ const ROWS: &[Row] = &[
         9360000000000,
         1065600000000,
         false,
-        Some(("OnTrack", "On track")),
+        Some(("OnTrack", "Close to limit")),
     ),
     (
         "Europe/Lisbon",
@@ -2243,4 +2243,45 @@ fn the_rows_hold_every_kind_of_badge_and_none() {
         ROWS.iter()
             .any(|row| row.9.is_some_and(|answer| answer.1 == "Likely used up"))
     );
+}
+
+#[test]
+fn under_two_percent_says_just_started_once_one_percent_shows() {
+    let said = |percent, is_reset| {
+        let limit = make(percent, Some(five()), Some(TimeDelta::hours(2)), is_reset);
+        for_limit(&limit).unwrap()
+    };
+    for (percent, is_reset, words) in [
+        (0.0, false, "Not used yet"),
+        (0.9, false, "Not used yet"),
+        (1.0, false, "Just started"),
+        (1.99, false, "Just started"),
+        (1.0, true, "Not used yet"),
+    ] {
+        assert_eq!(
+            Some(said(percent, is_reset)),
+            status(StatusKind::NotUsedYet, words),
+            "{percent} {is_reset}"
+        );
+    }
+}
+
+#[test]
+fn a_forecast_of_90_or_more_is_close_to_limit() {
+    // Half way through the window, so the forecast is twice what is used.
+    let said = |percent| {
+        let limit = make(percent, Some(five()), Some(TimeDelta::minutes(150)), false);
+        for_limit(&limit).unwrap()
+    };
+    for (percent, words) in [
+        (44.7, "On track"),
+        (44.75, "Close to limit"),
+        (50.0, "Close to limit"),
+    ] {
+        assert_eq!(
+            Some(said(percent)),
+            status(StatusKind::OnTrack, words),
+            "{percent}"
+        );
+    }
 }

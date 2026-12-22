@@ -26,6 +26,7 @@ fn label(kind: LimitKind) -> &'static str {
     match kind {
         LimitKind::Session => "Session",
         LimitKind::Weekly => "Weekly",
+        LimitKind::ModelWeekly => "Weekly · Model",
         LimitKind::Spend => "Spend",
         LimitKind::Credits => "Credits",
     }

@@ -10,6 +10,89 @@ use crate::connect::json_reader::{self, Dialect, Kind, Member};
 use crate::copilot::copilot_user_json::FURTHEST_RESET;
 use crate::usage::{LimitWindow, RateLimits};
 
+/// The most models whose limits are taken from one reply.
+pub const MOST_MODELS: usize = 4;
+
+/// The most characters of a model's name that are kept.
+pub const LONGEST_MODEL_NAME: usize = 24;
+
+/// One model's own weekly limit. It is kept in memory only: `usage.json` has no place for it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ModelLimit {
+    /// The model as Anthropic names it, cut and cleaned for showing.
+    pub model: String,
+    pub window: LimitWindow,
+}
+
+/// The weekly limits of single models in a reply: the entries of the `limits` list of the group
+/// `weekly` whose `scope` names a model, in the reply's order. The first of a name counts. An
+/// entry that does not read is left out, and so are those past [`MOST_MODELS`].
+pub fn models(json: &str) -> Vec<ModelLimit> {
+    let mut models: Vec<ModelLimit> = Vec::new();
+    let Ok(root) = json_reader::read(json, Dialect::Strict) else {
+        return models;
+    };
+    let Kind::Object(root) = &root.kind else {
+        return models;
+    };
+    let Some(Kind::List(list)) = json_reader::member(root, "limits") else {
+        return models;
+    };
+    for entry in list {
+        if models.len() == MOST_MODELS {
+            break;
+        }
+        if let Kind::Object(entry) = &entry.kind
+            && let Some(model) = model_limit(entry)
+            && !models.iter().any(|known| known.model == model.model)
+        {
+            models.push(model);
+        }
+    }
+    models
+}
+
+/// The entry as one model's weekly limit, when it is one.
+fn model_limit(entry: &[Member]) -> Option<ModelLimit> {
+    let Some(Kind::Text(group)) = json_reader::member(entry, "group") else {
+        return None;
+    };
+    if json_reader::text_of(group)? != "weekly" {
+        return None;
+    }
+    let Some(Kind::Object(scope)) = json_reader::member(entry, "scope") else {
+        return None;
+    };
+    // The model is a text, or an object that has its name to show.
+    let written = match json_reader::member(scope, "model")? {
+        Kind::Text(name) => name,
+        Kind::Object(model) => match json_reader::member(model, "display_name")? {
+            Kind::Text(name) => name,
+            _ => return None,
+        },
+        _ => return None,
+    };
+    let model = shown_name(&json_reader::text_of(written)?)?;
+    let window = window(entry, "percent").ok()??;
+    Some(ModelLimit { model, window })
+}
+
+/// A model's name fit to draw and to log: without control characters and those that reorder or
+/// hide text, at most [`LONGEST_MODEL_NAME`] characters, or none when nothing is left.
+fn shown_name(name: &str) -> Option<String> {
+    let clean: String = name
+        .chars()
+        .filter(|c| {
+            !c.is_control()
+                && !matches!(c, '\u{AD}' | '\u{61C}' | '\u{180E}' | '\u{200B}'..='\u{200F}'
+                    | '\u{2028}'..='\u{202E}' | '\u{2060}'..='\u{206F}' | '\u{FEFF}')
+        })
+        .collect();
+    let cut: String = clean.trim().chars().take(LONGEST_MODEL_NAME).collect();
+    let cut = cut.trim_end();
+    (!cut.is_empty()).then(|| cut.to_string())
+}
+
 /// The limits in a reply. `None` when it is not JSON or holds neither window.
 pub fn parse(json: &str) -> Option<RateLimits> {
     let root = json_reader::read(json, Dialect::Strict).ok()?;
@@ -41,11 +124,25 @@ pub(crate) fn drop_far_resets(mut limits: RateLimits, now: DateTime<Utc>) -> Rat
         .into_iter()
         .flatten()
     {
-        window.resets_at = window
-            .resets_at
-            .filter(|reset| (*reset - now).abs() <= FURTHEST_RESET);
+        window.resets_at = near(window.resets_at, now);
     }
     limits
+}
+
+/// The same for the models' windows.
+pub(crate) fn drop_far_model_resets(
+    mut models: Vec<ModelLimit>,
+    now: DateTime<Utc>,
+) -> Vec<ModelLimit> {
+    for model in &mut models {
+        model.window.resets_at = near(model.window.resets_at, now);
+    }
+    models
+}
+
+/// The reset time, unless it is more than [`FURTHEST_RESET`] from `now`.
+fn near(reset: Option<DateTime<Utc>>, now: DateTime<Utc>) -> Option<DateTime<Utc>> {
+    reset.filter(|reset| (*reset - now).abs() <= FURTHEST_RESET)
 }
 
 /// A text in the reply spells out half a character (`\ud800` with no second half after it),

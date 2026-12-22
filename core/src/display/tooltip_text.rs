@@ -66,9 +66,22 @@ pub fn render(limits: &[Limit], now: DateTime<Utc>, zone: &Zone, clock: &ClockFo
             Some(limit) => lines.push(line(limit, now, zone, clock)),
         }
     }
+    // The models go under Weekly, those that fit with every other line whole.
+    let first = 2.min(lines.len());
     let newest = limits.iter().map(|limit| limit.observed_at).max();
     if let Some(newest) = newest {
         lines.push(format!("as of {}", when::format(newest, now, zone, clock)));
+    }
+    let models = limits
+        .iter()
+        .filter(|limit| limit.kind == LimitKind::ModelWeekly);
+    for (at, model) in (first..).zip(models) {
+        let model = line(model, now, zone, clock);
+        let length = lines.join("\n").encode_utf16().count() + 1 + model.encode_utf16().count();
+        if length > MAX_LENGTH {
+            break;
+        }
+        lines.insert(at, model);
     }
     cut(lines.join("\n"))
 }

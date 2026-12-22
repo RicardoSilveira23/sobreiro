@@ -56,6 +56,7 @@ fn ok() -> LivePollResult {
         schedule: start(),
         state: ProviderState::Ok,
         limits: Some(reading()),
+        models: Vec::new(),
         outcome: PollOutcome::Ok,
     }
 }
@@ -146,6 +147,7 @@ fn a_poll_without_a_reading_has_nothing_to_keep() {
             schedule: start(),
             state: ProviderState::Expired,
             limits: None,
+            models: Vec::new(),
             outcome: PollOutcome::Expired,
         })
         .poll(&start(), now(), &not_cancelled())

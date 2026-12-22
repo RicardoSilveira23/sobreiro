@@ -31,6 +31,7 @@ fn result(outcome: LiveOutcome) -> LiveResult {
     LiveResult {
         outcome,
         limits: None,
+        models: Vec::new(),
         retry_after: None,
     }
 }
@@ -48,6 +49,7 @@ fn limited(after: Option<TimeDelta>) -> LiveResult {
     LiveResult {
         outcome: LiveOutcome::RateLimited,
         limits: None,
+        models: Vec::new(),
         retry_after: after,
     }
 }
@@ -468,6 +470,7 @@ fn apply(schedule: &LiveSchedule, event: E, with: i64, now: DateTime<Utc>) -> Op
         let result = LiveResult {
             outcome,
             limits: None,
+            models: Vec::new(),
             retry_after: (with != NONE).then(|| TimeDelta::nanoseconds(with * 100)),
         };
         schedule.after_fetch(&result, now).ok()

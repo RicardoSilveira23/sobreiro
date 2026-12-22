@@ -6,7 +6,7 @@ use std::path::Path;
 
 use chrono::{DateTime, Utc};
 
-use crate::connect::json_reader::{self, Dialect, Kind};
+use crate::connect::json_reader::{self, Dialect, Kind, Member};
 use crate::io::{atomic_file, bounded_read};
 use crate::limits::limit::LimitKind;
 
@@ -25,6 +25,10 @@ const KINDS: [LimitKind; 4] = [
     LimitKind::Credits,
 ];
 
+/// What the key of a model's mark starts with, before its label. Earlier releases read the keys
+/// they know and pass over these.
+const MODEL_KEY: &str = "model:";
+
 const BYTE_ORDER_MARK: [u8; 3] = [0xEF, 0xBB, 0xBF];
 
 /// The first and the last second that 1.x's `FromUnixTimeSeconds` takes: years 1 to 9999.
@@ -35,6 +39,8 @@ fn key(kind: LimitKind) -> &'static str {
     match kind {
         LimitKind::Session => "session",
         LimitKind::Weekly => "weekly",
+        // Models' marks are kept by name, under [`MODEL_KEY`].
+        LimitKind::ModelWeekly => "model",
         LimitKind::Credits => "copilot_credits",
         LimitKind::Spend => "spend",
     }
@@ -43,6 +49,8 @@ fn key(kind: LimitKind) -> &'static str {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AlertState {
     pub marks: BTreeMap<LimitKind, AlertMark>,
+    /// One mark for each model's weekly limit, by the limit's label.
+    pub models: BTreeMap<String, AlertMark>,
 }
 
 impl AlertState {
@@ -60,7 +68,13 @@ impl AlertState {
                 .filter(|(kind, _)| kinds.contains(kind))
                 .map(|(kind, mark)| (*kind, *mark)),
         );
-        AlertState { marks }
+        // Whole, as `next` started from these and left out those whose week is over.
+        let models = if kinds.contains(&LimitKind::ModelWeekly) {
+            next.models.clone()
+        } else {
+            self.models.clone()
+        };
+        AlertState { marks, models }
     }
 
     /// Missing, corrupt or wrong-shaped files give [`AlertState::empty`]. So does a file with a
@@ -72,21 +86,18 @@ impl AlertState {
     /// Writes the file as 1.x did: two-space indent, `\r\n` line ends, no byte order mark and
     /// no end of line after the last brace.
     pub fn save(&self, path: &Path) -> io::Result<()> {
-        let entries: Vec<String> = KINDS
+        let mut entries: Vec<String> = KINDS
             .iter()
             .filter_map(|kind| {
                 let mark = self.marks.get(kind)?;
-                let resets_at = match mark.resets_at {
-                    Some(at) => at.timestamp().to_string(),
-                    None => "null".to_string(),
-                };
-                Some(format!(
-                    "  \"{}\": {{\r\n    \"resets_at\": {resets_at},\r\n    \"threshold\": {}\r\n  }}",
-                    key(*kind),
-                    mark.threshold
-                ))
+                Some(entry(&format!("\"{}\"", key(*kind)), mark))
             })
             .collect();
+        entries.extend(self.models.iter().filter_map(|(label, mark)| {
+            // Written as JSON writes a text, whatever the model is called.
+            let name = serde_json::to_string(&format!("{MODEL_KEY}{label}")).ok()?;
+            Some(entry(&name, mark))
+        }));
         let text = if entries.is_empty() {
             "{}".to_string()
         } else {
@@ -95,6 +106,42 @@ impl AlertState {
         atomic_file::write_all_text(path, &text)
     }
 }
+
+/// One mark as the file holds it, under `name`, which is written with its quotes.
+fn entry(name: &str, mark: &AlertMark) -> String {
+    let resets_at = match mark.resets_at {
+        Some(at) => at.timestamp().to_string(),
+        None => "null".to_string(),
+    };
+    format!(
+        "  {name}: {{\r\n    \"resets_at\": {resets_at},\r\n    \"threshold\": {}\r\n  }}",
+        mark.threshold
+    )
+}
+
+/// The mark in an entry, none when it has no threshold. `Err` for a reset time that is no date.
+fn mark_in(entry: &[Member]) -> Result<Option<AlertMark>, NoDate> {
+    let Some(threshold) =
+        whole_number(json_reader::member(entry, "threshold")).and_then(|n| i32::try_from(n).ok())
+    else {
+        return Ok(None);
+    };
+    // A number that is no whole number of seconds leaves the reset time out of the mark; one
+    // that is no date at all empties the file.
+    let resets_at = match whole_number(json_reader::member(entry, "resets_at")) {
+        Some(seconds) if (FIRST_SECOND..=LAST_SECOND).contains(&seconds) => {
+            Some(DateTime::from_timestamp(seconds, 0).ok_or(NoDate)?)
+        }
+        Some(_) => return Err(NoDate),
+        None => None,
+    };
+    Ok(Some(AlertMark {
+        resets_at,
+        threshold,
+    }))
+}
+
+struct NoDate;
 
 /// A number as `TryGetInt32` and `TryGetInt64` read it: written as digits with an optional
 /// minus, no fraction and no exponent, and small enough. `-0` is 0.
@@ -120,27 +167,23 @@ fn read(path: &Path) -> Option<AlertState> {
         let Some(Kind::Object(entry)) = json_reader::member(&root, key(kind)) else {
             continue;
         };
-        let Some(threshold) = whole_number(json_reader::member(entry, "threshold"))
-            .and_then(|n| i32::try_from(n).ok())
+        if let Some(mark) = mark_in(entry).ok()? {
+            marks.insert(kind, mark);
+        }
+    }
+    let mut models = BTreeMap::new();
+    for member in &root {
+        let Some(label) = json_reader::text_of(member.name)
+            .and_then(|name| name.strip_prefix(MODEL_KEY).map(str::to_string))
         else {
             continue;
         };
-        // A number that is no whole number of seconds leaves the reset time out of the mark; one
-        // that is no date at all empties the file.
-        let resets_at = match whole_number(json_reader::member(entry, "resets_at")) {
-            Some(seconds) if (FIRST_SECOND..=LAST_SECOND).contains(&seconds) => {
-                Some(DateTime::from_timestamp(seconds, 0)?)
-            }
-            Some(_) => return None,
-            None => None,
+        let Kind::Object(entry) = &member.value.kind else {
+            continue;
         };
-        marks.insert(
-            kind,
-            AlertMark {
-                resets_at,
-                threshold,
-            },
-        );
+        if let Some(mark) = mark_in(entry).ok()? {
+            models.insert(label, mark);
+        }
     }
-    Some(AlertState { marks })
+    Some(AlertState { marks, models })
 }

@@ -190,6 +190,7 @@ fn token_never_appears_in_to_string_or_results() {
     let failed = LiveResult {
         outcome: LiveOutcome::Failed,
         limits: None,
+        models: Vec::new(),
         retry_after: None,
     };
     assert!(!format!("{failed:?}").contains(SECRET));

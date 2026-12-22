@@ -38,6 +38,7 @@ fn result(outcome: LiveOutcome) -> LiveResult {
     LiveResult {
         outcome,
         limits: None,
+        models: Vec::new(),
         retry_after: None,
     }
 }

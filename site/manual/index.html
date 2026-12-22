@@ -222,7 +222,7 @@
             <li>Under the Claude Code heading, <b class="ui">Session</b> and <b class="ui">Weekly</b> (and <b class="ui">Spend</b>, when your plan has a spend limit) each show the figure, a bar, a badge and a line like <b class="ui">resets in <span class="n">2</span>h <span class="n">21</span>m</b>.</li>
             <li>Under the GitHub Copilot heading, which comes second when both show, one <b class="ui">AI credits</b> row shows the figure, a badge, <b class="ui">resets in <span class="n">20</span>d <span class="n">10</span>h</b> and <b class="ui"><span class="n">2,550</span> of <span class="n">15,000</span> credits</b>.</li>
             <li>When Copilot&rsquo;s reading isn&rsquo;t live and fresh, a line says why, for example that it comes from the Copilot CLI&rsquo;s cache.</li>
-            <li>Each bar fills with what is used. While a limit is on track, a grey tick on the bar marks where it will be at the reset at this pace, and a line under the badge says it in words, as in the Session row: <span class="nw"><span class="badge b-ok">On track</span> <span class="fc">~<span class="n">28</span>% by then</span></span>. When the forecast reaches <span class="n">90%</span> or more, the line and the badge&rsquo;s dot turn amber: <span class="nw"><span class="badge b-ok near">On track</span> <span class="fc fc-near">~<span class="n">93</span>% by then</span></span>. When the limit would run out first, an amber mark at the bar&rsquo;s end takes the tick&rsquo;s place.</li>
+            <li>Each bar fills with what is used. While a limit is on track, a grey tick on the bar marks where it will be at the reset at this pace, and a line under the badge says it in words, as in the Session row: <span class="nw"><span class="badge b-ok">On track</span> <span class="fc">~<span class="n">28</span>% by then</span></span>. When the forecast reaches <span class="n">90%</span> or more, the badge reads <b class="ui">Close to limit</b> and the line and its dot turn amber: <span class="nw"><span class="badge b-ok near">Close to limit</span> <span class="fc fc-near">~<span class="n">93</span>% by then</span></span>. When the limit would run out first, an amber mark at the bar&rsquo;s end takes the tick&rsquo;s place.</li>
             <li>A reset later today reads as a time, <b class="ui"><span class="n">6:05</span> PM</b>; within six days with the day, <b class="ui">Sat <span class="n">9:15</span> PM</b>; further out with the date, <b class="ui"><span class="n">1</span> Dec <span class="n">11:59</span> PM</b>. Times follow your Windows clock format.</li>
           </ul>
         </div>
@@ -237,13 +237,15 @@
 
       <div class="topic">
         <h3 id="what-the-badge-says">What the badge says</h3>
-        <p>Each limit shows one of seven badges, from how much is used and how far its period has gone: the session, the week or Copilot&rsquo;s month. Amber outlines are forecasts, red is used up, and grey means there is nothing to judge yet.</p>
+        <p>Each limit shows one of nine badges, from how much is used and how far its period has gone: the session, the week or Copilot&rsquo;s month. Amber outlines are forecasts, red is used up, and grey means there is nothing to judge yet.</p>
         <dl class="badges">
           <div><dt><span class="badge b-ok">On track</span></dt><dd>At this pace the limit lasts until the reset. The forecast sits under it.</dd></div>
+          <div><dt><span class="badge b-ok near">Close to limit</span></dt><dd>The limit lasts until the reset, but the forecast is <span class="n">90%</span> or more.</dd></div>
           <div><dt><span class="badge b-warn">Runs out <span class="n">4:40</span> PM</span></dt><dd>At this pace the limit runs out at that time, before the reset.</dd></div>
           <div><dt><span class="badge b-warn">Likely used up</span></dt><dd>The reading is old and its run-out time has passed, so the limit is probably used up.</dd></div>
           <div><dt><span class="badge b-hot">Used up</span></dt><dd>The limit is at <span class="n">100%</span>.</dd></div>
-          <div><dt><span class="badge b-grey">Not used yet</span></dt><dd>Under <span class="n">2%</span> used, or the limit has just reset.</dd></div>
+          <div><dt><span class="badge b-grey">Not used yet</span></dt><dd>Nothing used yet (<span class="n">0%</span>), or the limit has just reset.</dd></div>
+          <div><dt><span class="badge b-grey">Just started</span></dt><dd>Something is used, but under <span class="n">2%</span>.</dd></div>
           <div><dt><span class="badge b-grey">Too early</span></dt><dd>Less than <span class="n">5%</span> of the period has passed, or there is not yet enough to judge the pace.</dd></div>
           <div><dt><span class="badge b-grey">Resetting</span></dt><dd>The reset is under <span class="n">30</span> seconds away. Shown in place of any other badge.</dd></div>
         </dl>
@@ -251,7 +253,7 @@
 
       <div class="topic">
         <h3 id="toasts-at-80-and-95">Toasts at 80% and 95%</h3>
-        <p>Once per reset period for each limit, a toast comes from that service&rsquo;s tray icon. Copilot&rsquo;s is titled <b class="ui">Copilot AI credits <span class="n">80%</span> used</b>. Claude Code&rsquo;s is titled <b class="ui">Session <span class="n">82%</span> used</b>, with <b class="ui">Runs out <span class="n">4:40</span> PM · resets in <span class="n">2</span>h</b> under it.</p>
+        <p>Once per reset period for each limit, a toast comes from that service&rsquo;s tray icon. Copilot&rsquo;s is titled <b class="ui">Copilot AI credits <span class="n">80%</span> used</b>. Claude Code&rsquo;s is titled <b class="ui">Session <span class="n">82%</span> used</b>, with <b class="ui">Runs out <span class="n">4:40</span> PM · resets in <span class="n">2</span>h</b> under it. A model&rsquo;s weekly limit has toasts of its own, titled like <b class="ui">Weekly · Fable <span class="n">82%</span> used</b>.</p>
         <p>They need Windows notifications on: see <a href="#limits">Known limits</a>.</p>
       </div>
       <p class="to-toc"><a href="#contents">Back to contents<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></a></p>
@@ -461,8 +463,8 @@
         <p>Claude Code&rsquo;s limits appear only on Pro, Max and Ultra plans, or behind a gateway with a spend limit. Copilot&rsquo;s credits appear only with a monthly credit budget (Pro, Business or Enterprise), so Copilot Free isn&rsquo;t shown.</p>
       </div>
       <div class="topic">
-        <h3 id="no-per-model-limits">No per-model limits</h3>
-        <p>Per-model weekly limits and plan details aren&rsquo;t shown. The status line doesn&rsquo;t have them, and Live usage leaves them out for now.</p>
+        <h3 id="no-per-model-limits">Per-model limits</h3>
+        <p>When Anthropic gives a model a weekly limit of its own, the details show it as <b class="ui">Weekly · </b> and the model&rsquo;s name, under <b class="ui">Weekly</b>. It comes from Live usage only, as the status line doesn&rsquo;t have it, and is kept in memory only. The pill and the tray icons don&rsquo;t show it. Plan details aren&rsquo;t shown.</p>
       </div>
       <div class="topic">
         <h3 id="the-pill">The pill</h3>

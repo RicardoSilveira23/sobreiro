@@ -78,16 +78,19 @@ bar fills with what is used, and a badge says how it is going:
 
 - **On track** means the limit lasts until it resets, at this rate. The line under it is how much
   you'll have used by then, and a grey tick on the bar marks the same place.
-- When that forecast reaches 90% or more, the line and the badge's dot turn amber.
+- **Close to limit** takes its place when that forecast reaches 90% or more, and the line and the
+  badge's dot turn amber.
 - **Runs out 9:15 PM** means it would run out first, at that time; an amber mark at the bar's end
-  takes the tick's place. Other badges are Likely used up, Used up, Not used yet, Too early and
-  Resetting.
+  takes the tick's place. Other badges are Likely used up, Used up, Not used yet, Just started, Too
+  early and Resetting.
+- With Live usage, a model that has a weekly limit of its own gets a row under Weekly, such as
+  **Weekly · Fable**.
 - When Copilot's reading isn't live, a line says where it comes from, such as the Copilot CLI's
   cache.
 
 <table>
   <tr>
-    <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-near-end-dark-2x.png"><img src="docs/images/readme-near-end-light-2x.png" width="250" height="249" alt="Claude Code's details: Session 15% used, on track, about 28% by then; Weekly 62% used, on track, about 93% by then, the forecast and the badge's dot in amber."></picture></td>
+    <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-near-end-dark-2x.png"><img src="docs/images/readme-near-end-light-2x.png" width="250" height="249" alt="Claude Code's details: Session 15% used, on track, about 28% by then; Weekly 62% used, close to limit, about 93% by then, the forecast and the badge's dot in amber."></picture></td>
     <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-badge-runs-out-dark-2x.png"><img src="docs/images/readme-badge-runs-out-light-2x.png" width="250" height="234" alt="Claude Code's details: Session 70% used, an amber bar with a mark at its end and the badge Runs out 9:15 PM; Weekly 45% used, on track, about 80% by then."></picture></td>
     <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-copilot-note-dark-2x.png"><img src="docs/images/readme-copilot-note-light-2x.png" width="250" height="199" alt="GitHub Copilot's details: AI credits 17% used, on track, about 53% by then, 2,550 of 15,000 credits, from the Copilot CLI as of 9:25 AM."></picture></td>
   </tr>

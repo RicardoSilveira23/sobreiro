@@ -152,13 +152,17 @@ impl Step {
     pub fn settle(&mut self, toast: &Toast, shown: bool, save: &dyn Fn(Save)) -> bool {
         let tries = &mut self.tries[toast.service as usize];
         if !shown {
-            let of: Vec<(LimitKind, i32)> = self
+            let mut of: Vec<(LimitKind, i32)> = self
                 .next
                 .marks
                 .iter()
                 .filter(|(kind, _)| toast.kinds.contains(kind))
                 .map(|(kind, mark)| (*kind, mark.threshold))
                 .collect();
+            if toast.kinds.contains(&LimitKind::ModelWeekly) {
+                let models = self.next.models.values();
+                of.extend(models.map(|mark| (LimitKind::ModelWeekly, mark.threshold)));
+            }
             if tries.of != of {
                 *tries = Tries { of, count: 0 };
             }

@@ -562,6 +562,7 @@ fn cores_providers_feed_the_pill() {
                     seven_day: None,
                     spend: None,
                 }),
+                models: Vec::new(),
                 outcome: PollOutcome::Ok,
             })
         },

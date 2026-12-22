@@ -32,6 +32,13 @@ pub fn check(
 ) -> (Vec<Alert>, Option<AlertState>) {
     let mut alerts = Vec::new();
     let mut marks = state.marks.clone();
+    let mut models = state.models.clone();
+    // A mark is of no use once its week is over, and a model that is gone would leave its own.
+    // Over means past the tolerance too: until then a reset that moved is the same week.
+    models.retain(|_, mark| {
+        mark.resets_at
+            .is_none_or(|at| now.signed_duration_since(at) <= reset_period::TOLERANCE)
+    });
 
     for limit in limits {
         if limit.is_reset {
@@ -42,7 +49,13 @@ pub fn check(
             continue;
         };
 
-        if let Some(mark) = state.marks.get(&limit.kind)
+        let is_model = limit.kind == LimitKind::ModelWeekly;
+        let told = if is_model {
+            state.models.get(limit.label.as_ref())
+        } else {
+            state.marks.get(&limit.kind)
+        };
+        if let Some(mark) = told
             && reset_period::same(mark.resets_at, limit.resets_at)
             && mark.threshold >= crossed
         {
@@ -69,13 +82,15 @@ pub fn check(
             title,
             body,
         });
-        marks.insert(
-            limit.kind,
-            AlertMark {
-                resets_at: limit.resets_at,
-                threshold: crossed,
-            },
-        );
+        let mark = AlertMark {
+            resets_at: limit.resets_at,
+            threshold: crossed,
+        };
+        if is_model {
+            models.insert(limit.label.to_string(), mark);
+        } else {
+            marks.insert(limit.kind, mark);
+        }
     }
 
     if alerts.is_empty() {
@@ -83,5 +98,5 @@ pub fn check(
     }
     // A stable sort: alerts of the same threshold and kind keep the order the limits came in.
     alerts.sort_by(|a, b| b.threshold.cmp(&a.threshold).then(a.kind.cmp(&b.kind)));
-    (alerts, Some(AlertState { marks }))
+    (alerts, Some(AlertState { marks, models }))
 }

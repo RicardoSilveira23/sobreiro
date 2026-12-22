@@ -3293,7 +3293,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|2%|3f947ae147ae147b|3fa256a637c78ee9|Normal|OnTrack:On track|resets in 1h 12m|<none>\nWeekly|Weekly|true|1%|3f9374bc6a7ef9db|3f963c413118d5d7|Normal|NotUsedYet:Not used yet|resets in 1d 18h|<none>\n<none>\nUpdated 59 min ago\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|2%|3f947ae147ae147b|3fa256a637c78ee9|Normal|OnTrack:On track|resets in 1h 12m|<none>\nWeekly|Weekly|true|1%|3f9374bc6a7ef9db|3f963c413118d5d7|Normal|NotUsedYet:Just started|resets in 1d 18h|<none>\n<none>\nUpdated 59 min ago\n<none>\ntrue",
     ),
     (
         &[
@@ -3420,7 +3420,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|true|0%|0000000000000000|<none>|Normal|Resetting:Resetting|resets in under 1m|<none>\nWeekly|Weekly|true|1%|3f9374bc6a7ef9db|3f9989374bc6a7ef|Normal|NotUsedYet:Not used yet|resets in 16h|<none>\n<none>\nUpdated Tue 7:00 AM. Anthropic asked Sobreiro to wait. Nothing to do: it asks again by itself. (C104)\nCredits|AI credits|true|100%|3ff0000000000000|<none>|Error|UsedUp:Used up|resets in 24d|15,420 of 15,000 credits|note=<none>\ntrue",
+        "Claude Code\nSession|Session|true|0%|0000000000000000|<none>|Normal|Resetting:Resetting|resets in under 1m|<none>\nWeekly|Weekly|true|1%|3f9374bc6a7ef9db|3f9989374bc6a7ef|Normal|NotUsedYet:Just started|resets in 16h|<none>\n<none>\nUpdated Tue 7:00 AM. Anthropic asked Sobreiro to wait. Nothing to do: it asks again by itself. (C104)\nCredits|AI credits|true|100%|3ff0000000000000|<none>|Error|UsedUp:Used up|resets in 24d|15,420 of 15,000 credits|note=<none>\ntrue",
     ),
     (
         &[(
@@ -3848,7 +3848,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         Some("A note."),
         "weekdays",
-        "Claude Code\nSession|Session|true|2%|3f947ae147ae147b|3f96b20028584a34|Normal|OnTrack:On track|resets in 28m|<none>\nWeekly|Weekly|true|89%|3feccbfb15b573ea|3fed8a154a889280|Warning|OnTrack:On track|resets in 3h|<none>\nSpend|Spend|true|100%|3ff0000000000000|<none>|Error|UsedUp:Used up|resets in 8d 7h|<none>\nUpdated just now. Claude Code isn't signed in on this PC. Right-click Sobreiro and choose Sign in to Claude Code. (C102)\nCredits|AI credits|true|93%|3fee1450efdc9c4e|3ff0000000000000|Error|RunsOut:Runs out 18:28|resets in 16d 13h|14,100 of 15,000 credits|note=A note.\ntrue",
+        "Claude Code\nSession|Session|true|2%|3f947ae147ae147b|3f96b20028584a34|Normal|OnTrack:On track|resets in 28m|<none>\nWeekly|Weekly|true|89%|3feccbfb15b573ea|3fed8a154a889280|Warning|OnTrack:Close to limit|resets in 3h|<none>\nSpend|Spend|true|100%|3ff0000000000000|<none>|Error|UsedUp:Used up|resets in 8d 7h|<none>\nUpdated just now. Claude Code isn't signed in on this PC. Right-click Sobreiro and choose Sign in to Claude Code. (C102)\nCredits|AI credits|true|93%|3fee1450efdc9c4e|3ff0000000000000|Error|RunsOut:Runs out 18:28|resets in 16d 13h|14,100 of 15,000 credits|note=A note.\ntrue",
     ),
     (
         &[
@@ -4001,7 +4001,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "every",
-        "Claude Code\nSession|Session|true|89%|3feccbfb15b573ea|<none>|Warning|Resetting:Resetting|resets in under 1m|<none>\nWeekly|Weekly|true|0%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|resets in 4d 18h|<none>\n<none>\nUpdated Tue 4:00 AM\nCredits|AI credits|true|32%|3fd4f297a946269d|3fedee5ddbc4b62e|Normal|OnTrack:On track|resets in 16d 12h|4,910 of 15,000 credits|note=<none>\ntrue",
+        "Claude Code\nSession|Session|true|89%|3feccbfb15b573ea|<none>|Warning|Resetting:Resetting|resets in under 1m|<none>\nWeekly|Weekly|true|0%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|resets in 4d 18h|<none>\n<none>\nUpdated Tue 4:00 AM\nCredits|AI credits|true|32%|3fd4f297a946269d|3fedee5ddbc4b62e|Normal|OnTrack:Close to limit|resets in 16d 12h|4,910 of 15,000 credits|note=<none>\ntrue",
     ),
     (
         &[
@@ -4098,7 +4098,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         None,
         "weekdays",
-        "Claude Code\nSession|Session|true|1%|3f9374bc6a7ef9db|3fb858d86b11f09f|Normal|NotUsedYet:Not used yet|resets in 3h 59m|<none>\nWeekly|Weekly|false|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\n<none>\nUpdated 1 min ago. Claude Code's sign-in has expired. Right-click Sobreiro and choose Sign in to Claude Code. (C101)\n<none>\ntrue",
+        "Claude Code\nSession|Session|true|1%|3f9374bc6a7ef9db|3fb858d86b11f09f|Normal|NotUsedYet:Just started|resets in 3h 59m|<none>\nWeekly|Weekly|false|–|0000000000000000|<none>|Normal|<none>|No reading yet|<none>\n<none>\nUpdated 1 min ago. Claude Code's sign-in has expired. Right-click Sobreiro and choose Sign in to Claude Code. (C101)\n<none>\ntrue",
     ),
     (
         &[
@@ -5104,7 +5104,7 @@ const FLYOUT: &[FlyoutRow] = &[
         true,
         Some("A note."),
         "every",
-        "Claude Code\nSession|Session|true|74%|3fe7ae147ae147ae|<none>|Warning|TooEarly:Too early|resets in 4h 35m|<none>\nWeekly|Weekly|true|27%|3fd147ae147ae148|3fee3d652bd81ce1|Normal|OnTrack:On track|resets in 4d 23h|<none>\n<none>\nUpdated 59 min ago. Claude Code isn't signed in on this PC. Right-click Sobreiro and choose Sign in to Claude Code. (C102)\nCredits|AI credits|true|0%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|reset at Tue 10:00 ÀÉÎÕÜ ante meridiem do dia|<none>|note=A note.\ntrue",
+        "Claude Code\nSession|Session|true|74%|3fe7ae147ae147ae|<none>|Warning|TooEarly:Too early|resets in 4h 35m|<none>\nWeekly|Weekly|true|27%|3fd147ae147ae148|3fee3d652bd81ce1|Normal|OnTrack:Close to limit|resets in 4d 23h|<none>\n<none>\nUpdated 59 min ago. Claude Code isn't signed in on this PC. Right-click Sobreiro and choose Sign in to Claude Code. (C102)\nCredits|AI credits|true|0%|0000000000000000|<none>|Normal|NotUsedYet:Not used yet|reset at Tue 10:00 ÀÉÎÕÜ ante meridiem do dia|<none>|note=A note.\ntrue",
     ),
     (
         &[
