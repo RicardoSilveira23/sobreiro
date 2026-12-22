@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use super::GitHubToken;
 use super::copilot_token;
+use super::gh_wait::Stamp;
 use crate::app_paths::is_full_path;
 
 /// What `gh` is asked, one argument each.
@@ -34,6 +35,12 @@ pub fn find(path: Option<&str>) -> Option<PathBuf> {
     None
 }
 
+/// Whether a run of `gh` that ended with this code gave an answer: a token (0) or none (1). Any
+/// other end, a crash among them, says nothing about the sign-in.
+pub fn answered(exit_code: Option<i32>) -> bool {
+    matches!(exit_code, Some(0 | 1))
+}
+
 /// The tokens a finished run of `gh` gave. `exit_code` is how it ended, `None` when it did
 /// not say. No exit code, or one that is not zero, gives none, whatever it printed. Otherwise
 /// the first token in `stdout`, read as UTF-8, is the one.
@@ -44,4 +51,21 @@ pub fn tokens_from_run(exit_code: Option<i32>, stdout: &[u8]) -> Vec<GitHubToken
         return Vec::new();
     }
     copilot_token::find_in_utf8(stdout).into_iter().collect()
+}
+
+/// Where `gh` is and when its `hosts.yml` was last written, which it is at every sign-in,
+/// sign-out and change of account, also when the token itself goes to Credential Manager. Only
+/// the file's time is asked for: it is not opened. `get_env` looks an environment variable up;
+/// the folder is the one `gh` itself uses: `GH_CONFIG_DIR`, else `XDG_CONFIG_HOME\gh`, else
+/// `APPDATA\GitHub CLI`.
+pub fn stamp(get_env: impl Fn(&str) -> Option<String>) -> Stamp {
+    let set = |name| get_env(name).filter(|value| !value.is_empty());
+    let folder = set("GH_CONFIG_DIR")
+        .map(PathBuf::from)
+        .or_else(|| set("XDG_CONFIG_HOME").map(|home| PathBuf::from(home).join("gh")))
+        .or_else(|| set("APPDATA").map(|data| PathBuf::from(data).join("GitHub CLI")));
+    let written = folder
+        .and_then(|folder| std::fs::metadata(folder.join("hosts.yml")).ok())
+        .and_then(|metadata| metadata.modified().ok());
+    (find(get_env("PATH").as_deref()), written)
 }

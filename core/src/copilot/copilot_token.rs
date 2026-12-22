@@ -5,6 +5,8 @@
 //! in by whoever looked them up, which is the work of the area that has Copilot's sign-in.
 use std::fmt;
 
+use crate::io::wipe::wipe_string;
+
 /// A GitHub token: the one that lets Sobreiro ask for Copilot's AI credits.
 ///
 /// Nothing prints the token. Rust has two ways to turn a value into text: `Display`, which
@@ -29,6 +31,17 @@ impl GitHubToken {
     /// The token itself. Only the request asks for it, to put it in its `Authorization` header.
     pub fn value(&self) -> &str {
         &self.value
+    }
+
+    /// Overwrites the token; dropping it does this.
+    fn erase(&mut self) {
+        wipe_string(&mut self.value);
+    }
+}
+
+impl Drop for GitHubToken {
+    fn drop(&mut self) {
+        self.erase();
     }
 }
 
@@ -97,13 +110,15 @@ pub fn from_blob(blob: &[u8]) -> Option<GitHubToken> {
 pub fn from_environment(get_env: impl Fn(&str) -> Option<String>) -> Vec<GitHubToken> {
     let mut tokens: Vec<GitHubToken> = Vec::new();
     for name in ["COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"] {
-        let Some(value) = get_env(name) else {
+        let Some(mut held) = get_env(name) else {
             continue;
         };
-        let value = value.trim();
+        let value = held.trim();
         if !value.is_empty() && !tokens.iter().any(|token| token.value() == value) {
             tokens.push(GitHubToken::new(value.to_string()));
         }
+        // The text the environment gave is ours, and is not left behind.
+        wipe_string(&mut held);
     }
     tokens
 }
@@ -130,10 +145,24 @@ fn first_token(length: usize, byte_at: impl Fn(usize) -> Option<u8>) -> Option<G
             }
             // A start with nothing after it is no token. The search goes on behind it.
             if end > first {
-                let value = (start..end).filter_map(&byte_at).map(char::from).collect();
+                // Sized once: a text that grew would leave parts of the token behind.
+                let mut value = String::with_capacity(end - start);
+                value.extend((start..end).filter_map(&byte_at).map(char::from));
                 return Some(GitHubToken::new(value));
             }
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::GitHubToken;
+
+    #[test]
+    fn erasing_leaves_no_token() {
+        let mut token = GitHubToken::new("secret".to_string());
+        token.erase();
+        assert_eq!(token.value(), "");
+    }
 }

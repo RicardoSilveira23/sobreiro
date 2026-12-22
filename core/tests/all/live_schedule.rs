@@ -126,7 +126,8 @@ fn a_refusal_remembers_the_expiry_and_reads_the_file_again_in_a_minute() {
         s.refused,
         Some(RefusedSignIn {
             expires_at: Some(expiry),
-            at: t0()
+            at: t0(),
+            for_a_while: false,
         })
     );
     assert_eq!(s.next_due, t0() + minutes(1));
@@ -361,7 +362,7 @@ fn a_schedule_holds_moments_and_counts_and_prints_them() {
         format!("{s:?}"),
         "LiveSchedule { next_due: 2026-11-09T12:01:00Z, last_success: None, rate_limit_step: 0, \
          wait_until: None, refused: Some(RefusedSignIn { expires_at: Some(2026-11-09T13:00:00Z), \
-         at: 2026-11-09T12:00:00Z }), misses: 1, set_at: 2026-11-09T12:00:00Z }"
+         at: 2026-11-09T12:00:00Z, for_a_while: false }), misses: 1, set_at: 2026-11-09T12:00:00Z }"
     );
     assert_eq!(
         s,
@@ -1223,4 +1224,17 @@ fn refuses_answers_as_the_csharp_did() {
             "row {index}"
         );
     }
+}
+
+#[test]
+fn a_403_holds_the_same_sign_in_for_half_an_hour_only() {
+    let expiry = Some(t0() + hours(8));
+    let forbidden = LiveSchedule::start(t0()).after_forbidden(expiry, t0());
+    assert!(forbidden.refuses(expiry, t0() + minutes(29)));
+    assert!(!forbidden.refuses(expiry, t0() + minutes(30)));
+    // Another sign-in is sent at once.
+    assert!(!forbidden.refuses(Some(t0() + hours(9)), t0()));
+
+    let unauthorized = LiveSchedule::start(t0()).after_refused(expiry, t0());
+    assert!(unauthorized.refuses(expiry, t0() + minutes(30)));
 }

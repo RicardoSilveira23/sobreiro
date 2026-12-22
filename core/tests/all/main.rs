@@ -157,10 +157,12 @@ fn schedule_of(row: ScheduleRow) -> LiveSchedule {
             NO_EXPIRY => Some(RefusedSignIn {
                 expires_at: None,
                 at: at_ticks(0),
+                for_a_while: false,
             }),
             expiry => Some(RefusedSignIn {
                 expires_at: Some(at_ticks(expiry)),
                 at: at_ticks(0),
+                for_a_while: false,
             }),
         },
         misses,
@@ -175,6 +177,8 @@ fn as_a_row_holds(schedule: LiveSchedule) -> LiveSchedule {
         set_at: DateTime::<Utc>::MIN_UTC,
         refused: schedule.refused.map(|refused| RefusedSignIn {
             at: at_ticks(0),
+            // Nor the difference between a 401 and a 403.
+            for_a_while: false,
             ..refused
         }),
         ..schedule

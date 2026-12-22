@@ -4,8 +4,8 @@
 //   npm run smoke                          the public address, from wrangler.jsonc
 //   npm run smoke -- http://localhost:8787 (npm run dev)
 //
-// The public address is open. Staging (workers.dev and each pull request's preview) is not:
-// CI reaches it with credentials from its environment, and without them it sees no pages.
+// With no address given it checks the public one; CI also runs it against the other builds of a
+// change before that change is public.
 import { readdirSync } from "node:fs";
 import { siteAddress } from "./check-site.mjs";
 

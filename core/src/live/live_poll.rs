@@ -136,7 +136,11 @@ pub fn run_with(
     // expiry of the sign-in that was refused.
     let Ok(next) = schedule.after_fetch(&result, now) else {
         return Ok(LivePollResult {
-            schedule: schedule.after_refused(token.expires_at(), now),
+            schedule: if result.outcome == LiveOutcome::Forbidden {
+                schedule.after_forbidden(token.expires_at(), now)
+            } else {
+                schedule.after_refused(token.expires_at(), now)
+            },
             state: ProviderState::Refused,
             limits: None,
             outcome: PollOutcome::Unauthorized,
@@ -146,7 +150,7 @@ pub fn run_with(
         LiveOutcome::Ok => (ProviderState::Ok, PollOutcome::Ok, result.limits),
         LiveOutcome::RateLimited => (ProviderState::RateLimited, PollOutcome::RateLimited, None),
         LiveOutcome::Unreachable => (ProviderState::Offline, PollOutcome::Unreachable, None),
-        LiveOutcome::Failed | LiveOutcome::Unauthorized => {
+        LiveOutcome::Failed | LiveOutcome::Unauthorized | LiveOutcome::Forbidden => {
             (ProviderState::BadAnswer, PollOutcome::Failed, None)
         }
     };

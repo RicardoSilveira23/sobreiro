@@ -581,6 +581,7 @@ fn cores_providers_feed_the_pill() {
                     source: CopilotSource::Live,
                 }),
                 log: "Copilot poll ok".to_string(),
+                signed_out: false,
             })
         },
         || None,

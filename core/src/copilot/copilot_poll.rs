@@ -15,6 +15,7 @@ use chrono::{DateTime, Utc};
 use super::CopilotReading;
 use super::copilot_sign_in::{CopilotSignIn, CopilotSourceKind};
 use super::copilot_usage_client::{CopilotOutcome, CopilotUsageClient};
+use super::gh_wait::{GhWait, Recall};
 use crate::live::live_schedule::LiveSchedule;
 use crate::live::live_usage_client::{Cancelled, LiveOutcome, LiveResult};
 use crate::polling::ProviderState;
@@ -28,6 +29,8 @@ pub struct CopilotPollResult {
     pub state: ProviderState,
     pub reading: Option<CopilotReading>,
     pub log: String,
+    /// Every place was searched and none holds a sign-in: a reading kept from before goes.
+    pub signed_out: bool,
 }
 
 /// What each of the three places came to, for the log. `None` is a place the poll never
@@ -60,7 +63,21 @@ pub fn run(
     now: DateTime<Utc>,
     cancelled: &AtomicBool,
 ) -> Result<CopilotPollResult, Cancelled> {
+    run_with_wait(sign_ins, client, schedule, now, cancelled, None)
+}
+
+/// As [`run`], leaving `gh` alone for a while after it gave nothing to show: see [`GhWait`].
+pub fn run_with_wait(
+    sign_ins: &[CopilotSignIn],
+    client: &CopilotUsageClient,
+    schedule: &LiveSchedule,
+    now: DateTime<Utc>,
+    cancelled: &AtomicBool,
+    gh_wait: Option<&GhWait>,
+) -> Result<CopilotPollResult, Cancelled> {
     let mut results = Results::default();
+    // A place that failed, or an entry with no token in it: there may be a sign-in after all.
+    let mut in_doubt = false;
     let mut any_token = false;
     let mut no_budget = false;
     let mut unknown = false;
@@ -86,6 +103,23 @@ pub fn run(
         if cancelled.load(Ordering::SeqCst) {
             return Err(Cancelled);
         }
+        let gh_wait = gh_wait.filter(|_| sign_in.kind == CopilotSourceKind::Gh);
+        let stamp = gh_wait.map(GhWait::stamp);
+        let mut none_before = false;
+        if let (Some(wait), Some(stamp)) = (gh_wait, &stamp) {
+            match wait.recall(stamp, now) {
+                Recall::Stands(word) => {
+                    results.set(sign_in.kind, word);
+                    any_token |= matches!(word, "refused" | "no-budget");
+                    no_budget |= word == "no-budget";
+                    in_doubt |= word == "no-token";
+                    continue;
+                }
+                Recall::Ask {
+                    none_before: before,
+                } => none_before = before,
+            }
+        }
         let search = match (sign_in.tokens)() {
             Ok(search) => search,
             Err(_) => {
@@ -94,12 +128,14 @@ pub fn run(
                 if cancelled.load(Ordering::SeqCst) {
                     return Err(Cancelled);
                 }
+                in_doubt = true;
                 results.set(sign_in.kind, "error");
                 continue;
             }
         };
 
         if search.tokens.is_empty() {
+            in_doubt |= search.entry_found;
             results.set(
                 sign_in.kind,
                 if search.entry_found {
@@ -168,7 +204,11 @@ pub fn run(
                     ));
                 }
             }
-            // The token goes out of use here, and Rust frees it before the next is asked with.
+            // The token goes out of use here, and is wiped before the next is asked with.
+        }
+        // Early returns above leave nothing held, so the next poll asks again.
+        if let (Some(wait), Some(stamp), Some(word)) = (gh_wait, stamp, results.gh) {
+            in_doubt |= !wait.keep(word, stamp, now, none_before);
         }
     }
 
@@ -182,7 +222,9 @@ pub fn run(
     } else {
         ProviderState::NoSignIn
     };
-    Ok(done(schedule.after_no_reading(now), state, None, &results))
+    let mut result = done(schedule.after_no_reading(now), state, None, &results);
+    result.signed_out = state == ProviderState::NoSignIn && !in_doubt;
+    Ok(result)
 }
 
 /// The answer, with its log line: `copilot`, the state's name, and what each place came to.
@@ -206,5 +248,6 @@ fn done(
         state,
         reading,
         log,
+        signed_out: false,
     }
 }

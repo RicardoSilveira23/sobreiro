@@ -38,13 +38,20 @@ one shows "no data" rather than an error. Copilot Free has no credit budget and 
 The bridge uses only documented data; the status line fires in the terminal CLI only, so Live
 usage covers work done elsewhere while it can fetch.
 
+`gh`, the last place a GitHub token is looked for, is started for it. When it gave nothing to show
+(no token, a refused one or a plan with no budget) it is not started again for 30 minutes, unless
+`gh.exe` or the time of its `hosts.yml` changed. The live Copilot reading is dropped only when
+every place was searched and none holds a sign-in; `gh` has to say so twice, as it ends the same way
+when it cannot read the sign-in it has.
+
 Failure behaviour, one state and one sentence in the flyout per cause: an endpoint that changes
 or refuses, an expired Claude Code token, no sign-in at all. On a 429 the poll waits 5 minutes
-(or `Retry-After`), doubling up to 30; any other failure waits 2 minutes; a sign-in that is
-refused is not sent again until Claude Code saves a new one (one that names no expiry is tried
-again after 30 minutes). A clock set back ends a wait. The last reading stays on screen,
-and the pill keeps its figures, marked with `*` on a grey fill, once two polls in a row brought
-nothing and the figures are over 15 minutes old (a day for Copilot).
+(or `Retry-After`), doubling up to 30; any other failure waits 2 minutes; a refused sign-in (401)
+is not sent again until Claude Code saves a new one (one that names no expiry, and any refused
+with a 403, which may be passing, is tried again after 30 minutes). A clock set back ends a wait.
+The last reading stays on screen, and the pill keeps its figures, marked with `*` on a grey fill,
+once two polls in a row brought nothing and the figures are over 15 minutes old (a day for
+Copilot).
 
 Readings merge by window: from the status line, the higher used percentage stays within one
 reset period, and a new period replaces the old one. Live usage replaces the session and weekly

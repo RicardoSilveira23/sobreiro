@@ -91,11 +91,14 @@ fn a_reset_over_400_days_away_is_dropped_and_the_percentage_stays() {
 }
 
 #[test]
-fn a_401_or_403_is_unauthorized() {
-    for status in [401, 403] {
+fn a_401_is_unauthorized_and_a_403_is_forbidden() {
+    for (status, outcome) in [
+        (401, LiveOutcome::Unauthorized),
+        (403, LiveOutcome::Forbidden),
+    ] {
         let (result, _) = run(move || reply(status, ""));
 
-        assert_eq!(result.outcome, LiveOutcome::Unauthorized, "{status}");
+        assert_eq!(result.outcome, outcome, "{status}");
         assert_eq!(result.limits, None, "{status}");
     }
 }
@@ -406,7 +409,7 @@ fn every_status_answers_as_the_csharp_did() {
         (400, LiveOutcome::Failed),
         (401, LiveOutcome::Unauthorized),
         (402, LiveOutcome::Failed),
-        (403, LiveOutcome::Unauthorized),
+        (403, LiveOutcome::Forbidden),
         (404, LiveOutcome::Failed),
         (405, LiveOutcome::Failed),
         (406, LiveOutcome::Failed),

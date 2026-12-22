@@ -17,6 +17,7 @@ use sobreiro_core::copilot::copilot_token;
 use sobreiro_core::copilot::copilot_usage_client::CopilotUsageClient;
 use sobreiro_core::copilot::gh_cli;
 use sobreiro_core::io::http::Sender;
+use sobreiro_core::io::wipe::Wiped;
 use sobreiro_core::live::claude_provider::ClaudeProvider;
 use sobreiro_core::live::live_usage_client::{LiveUsageClient, network_sender};
 use sobreiro_core::polling::Trace;
@@ -87,9 +88,10 @@ pub fn make(places: &Locations, diagnostics: &Arc<Diagnostics>) -> Providers {
         &places.app.usage_file(),
         Some(trace.clone()),
     );
-    let copilot = CopilotProvider::new(
+    let copilot = CopilotProvider::with_gh_wait(
         CopilotUsageClient::new(sender, &user_agent()),
         sign_ins(places),
+        || gh_cli::stamp(|name| std::env::var(name).ok()),
         &copilot_cache::default_path(|name| std::env::var(name).ok(), &places.local_app_data),
         trace,
     );
@@ -131,8 +133,8 @@ fn cli_has_been_used(local_app_data: &Path, user_profile: &Path) -> bool {
     local_app_data.join("copilot").is_dir() || user_profile.join(".copilot").is_dir()
 }
 
-/// `gh auth token`, when `gh` is on the PATH. A run that fails or takes longer than Core's limit
-/// gives no token.
+/// `gh auth token`, when `gh` is on the PATH. A run that cannot be started, takes longer than
+/// Core's limit or ends without an answer is a place that could not be searched, not one with no sign-in.
 fn gh_tokens() -> Result<TokenSearch, SignInFailed> {
     let none = || TokenSearch {
         tokens: Vec::new(),
@@ -142,12 +144,10 @@ fn gh_tokens() -> Result<TokenSearch, SignInFailed> {
     let Some(exe) = gh_cli::find(path.as_deref()) else {
         return Ok(none());
     };
-    let Some((code, mut output)) = run_gh(&exe) else {
-        return Ok(none());
+    let Some((code, output)) = run_gh(&exe).filter(|(code, _)| gh_cli::answered(*code)) else {
+        return Err(SignInFailed);
     };
-    let tokens = gh_cli::tokens_from_run(code, &output);
-    output.fill(0);
-    std::hint::black_box(&output);
+    let tokens = gh_cli::tokens_from_run(code, &output.0);
     Ok(TokenSearch {
         tokens,
         entry_found: false,
@@ -160,7 +160,7 @@ const OUTPUT_CAP: usize = 16 * 1024;
 /// Runs `gh` and gives its exit code and what it printed. None when it cannot be started or does
 /// not end and answer within Core's limit. `gh` runs in a job object, so that on a timeout, and
 /// when this returns, it and anything it started are ended, and no one keeps the pipe open.
-fn run_gh(exe: &Path) -> Option<(Option<i32>, Vec<u8>)> {
+fn run_gh(exe: &Path) -> Option<(Option<i32>, Wiped)> {
     let mut child = Command::new(exe)
         .args(gh_cli::ARGUMENTS)
         .stdin(Stdio::null())
@@ -174,24 +174,23 @@ fn run_gh(exe: &Path) -> Option<(Option<i32>, Vec<u8>)> {
         let _ = job.assign(&child);
     }
     let mut stdout = child.stdout.take()?;
-    let (sender, receiver) = mpsc::channel::<Vec<u8>>();
+    let (sender, receiver) = mpsc::channel::<Wiped>();
     let reader = std::thread::Builder::new()
         .name("gh-output".to_string())
         .spawn(move || {
             // Sized once and never grown: what is read is at most the cap.
-            let mut buffer = vec![0u8; OUTPUT_CAP];
+            // It is wiped wherever it is dropped, also unread in the channel.
+            let mut buffer = Wiped(vec![0u8; OUTPUT_CAP]);
             let mut length = 0;
             while length < OUTPUT_CAP {
-                match stdout.read(&mut buffer[length..]) {
+                match stdout.read(&mut buffer.0[length..]) {
                     Ok(0) | Err(_) => break,
                     Ok(read) => length += read,
                 }
             }
-            buffer.truncate(length);
-            // Nobody is waiting any more: the bytes are zeroed and dropped here.
-            if let Err(mpsc::SendError(mut late)) = sender.send(buffer) {
-                late.fill(0);
-            }
+            buffer.0.truncate(length);
+            // Nobody may be waiting any more: the bytes are zeroed as they are dropped.
+            let _ = sender.send(buffer);
         });
     let deadline = Instant::now() + gh_cli::TIMEOUT;
     let status = reader.ok().and_then(|_| {
