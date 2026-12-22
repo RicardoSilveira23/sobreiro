@@ -76,6 +76,7 @@ Figures from another PC are not comparable with them.
 | 1.1.0 | 2026-11-14 | 96 MB | 167 MB | 2.0 s | 0.54 s | 0.47 s | 168.9 MB | 2.2 MB | 9 ms |
 | 2.0.0 | 2026-11-17 | 7 MB | 31 MB | 1.7 s | 0.20 s | 0.05 s | 11.6 MB | 0.4 MB | 9 ms |
 | 2.3.0 | 2026-12-21 | 6 MB | 31 MB | 5.3 s | 0.20 s | 0.06 s | 11.6 MB | 0.4 MB | 10 ms |
+| 2.4.0 | 2026-12-22 | 6 MB | 31 MB | 0.6 s | 0.20 s | 0.07 s | 11.8 MB | 0.4 MB | 10 ms |
 
 ## Targets
 
