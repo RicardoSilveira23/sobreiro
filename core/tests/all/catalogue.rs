@@ -95,7 +95,11 @@ fn catalogue_has_an_entry_for_every_failed_provider_state() {
         assert_eq!(copilot.code, format!("G{}", 101 + n));
         assert!(ALL.contains(&claude) && ALL.contains(&copilot));
     }
-    for state in [ProviderState::Off, ProviderState::Ok] {
+    for state in [
+        ProviderState::Off,
+        ProviderState::Ok,
+        ProviderState::NoBudget,
+    ] {
         assert!(claude_state(state).is_none());
         assert!(copilot_state(state).is_none());
     }

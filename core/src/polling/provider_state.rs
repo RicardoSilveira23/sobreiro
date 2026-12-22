@@ -13,6 +13,8 @@ pub enum ProviderState {
     NoSignIn,
     /// The service did not accept the sign-in.
     Refused,
+    /// The service accepted a sign-in whose plan has no credit budget. Copilot only.
+    NoBudget,
     /// The service asked Sobreiro to wait.
     RateLimited,
     /// The service could not be reached.

@@ -18,9 +18,9 @@
 //!
 //! The card draws a snapshot's `flyout()` view (`pill_feed`). Each redraw hands its snapshot in;
 //! the flyout takes the newest one handed in when its turn comes, so a step that had to wait never
-//! puts back an older one, and draws it only while open. Every open asks both pollers and redraws
-//! (`app_host::flyout_opened`) before the window is shown, so it opens on the snapshot of that
-//! redraw; the polls' answers redraw it again.
+//! puts back an older one, and draws it only while open. Every open asks both pollers and for a
+//! redraw (`app_host::flyout_opened`): it opens on the last snapshot, the fresh one follows once the
+//! files were read, and the polls' answers redraw it again.
 //!
 //! The state lives in a value of the UI thread. A call that comes while it is busy runs a turn of
 //! the event loop later.

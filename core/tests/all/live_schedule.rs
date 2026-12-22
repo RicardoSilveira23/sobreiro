@@ -6,7 +6,9 @@ use chrono::{DateTime, TimeDelta, Utc};
 use sobreiro_core::live::live_schedule::{LiveSchedule, RefusalNeedsItsExpiry, RefusedSignIn};
 use sobreiro_core::live::{LiveOutcome, LiveResult};
 
-use crate::{D, H, M, NO_EXPIRY, NONE, S, ScheduleRow, at_ticks, maybe_at, schedule_of, time};
+use crate::{
+    D, H, M, NO_EXPIRY, NONE, S, ScheduleRow, as_a_row_holds, at_ticks, maybe_at, schedule_of, time,
+};
 
 fn t0() -> DateTime<Utc> {
     time("2026-11-09T12:00:00Z")
@@ -123,24 +125,25 @@ fn a_refusal_remembers_the_expiry_and_reads_the_file_again_in_a_minute() {
     assert_eq!(
         s.refused,
         Some(RefusedSignIn {
-            expires_at: Some(expiry)
+            expires_at: Some(expiry),
+            at: t0()
         })
     );
     assert_eq!(s.next_due, t0() + minutes(1));
     assert_eq!(s.wait_until, None);
     // Opening only reads the file: the poll sends nothing while it refuses.
     assert!(s.fetch_on_open(t0()));
-    assert!(s.refuses(Some(expiry)));
-    assert!(!s.refuses(Some(expiry + hours(8))));
-    assert!(!s.refuses(None));
+    assert!(s.refuses(Some(expiry), t0()));
+    assert!(!s.refuses(Some(expiry + hours(8)), t0()));
+    assert!(!s.refuses(None, t0()));
 }
 
 #[test]
 fn a_refusal_without_an_expiry_refuses_only_a_file_without_one() {
     let s = LiveSchedule::start(t0()).after_refused(None, t0());
-    assert!(s.refuses(None));
-    assert!(!s.refuses(Some(t0() + hours(2))));
-    assert!(!LiveSchedule::start(t0()).refuses(None));
+    assert!(s.refuses(None, t0()));
+    assert!(!s.refuses(Some(t0() + hours(2)), t0()));
+    assert!(!LiveSchedule::start(t0()).refuses(None, t0()));
 }
 
 #[test]
@@ -150,7 +153,7 @@ fn a_refusal_lasts_through_rereads_and_a_missing_file() {
         .after_refused(Some(expiry), t0())
         .after_no_credentials(t0() + minutes(1))
         .after_no_credentials(t0() + minutes(2));
-    assert!(s.refuses(Some(expiry)));
+    assert!(s.refuses(Some(expiry), t0()));
     assert_eq!(s.next_due, t0() + minutes(3));
 }
 
@@ -341,7 +344,8 @@ fn a_moment_past_the_end_of_the_calendar_is_the_calendars_last() {
         last_success: Some(last),
         ..start
     };
-    assert!(!at_the_end.fetch_on_open(first));
+    // The clock at the first moment is set back from the schedule's: it asks.
+    assert!(at_the_end.fetch_on_open(first));
     let at_the_start = LiveSchedule {
         last_success: Some(first),
         ..start
@@ -356,8 +360,8 @@ fn a_schedule_holds_moments_and_counts_and_prints_them() {
     assert_eq!(
         format!("{s:?}"),
         "LiveSchedule { next_due: 2026-11-09T12:01:00Z, last_success: None, rate_limit_step: 0, \
-         wait_until: None, refused: Some(RefusedSignIn { expires_at: Some(2026-11-09T13:00:00Z) }), \
-         misses: 1 }"
+         wait_until: None, refused: Some(RefusedSignIn { expires_at: Some(2026-11-09T13:00:00Z), \
+         at: 2026-11-09T12:00:00Z }), misses: 1, set_at: 2026-11-09T12:00:00Z }"
     );
     assert_eq!(
         s,
@@ -365,20 +369,63 @@ fn a_schedule_holds_moments_and_counts_and_prints_them() {
     );
 }
 
-// The clock of a PC can be set back. A schedule made before that waits until the old moment
-// comes round again, and opening the flyout does not ask sooner: this is what 1.x does, kept
-// as it is. The rows of `is_due_and_fetch_on_open_answer_as_the_csharp_did` hold more of it.
+// The clock of a PC can be set back. The moments a schedule holds would then be far off, so
+// no wait counts: a poll is due, and opening the flyout asks. A minute back is let pass.
 #[test]
-fn a_clock_set_back_waits_for_the_old_moment() {
-    let s = after(&LiveSchedule::start(t0()), &ok(), t0());
+fn a_clock_set_back_ends_the_wait() {
     let yesterday = t0() - TimeDelta::days(1);
-    assert!(!s.is_due(yesterday));
-    assert!(!s.fetch_on_open(yesterday));
-    assert!(!s.is_due(yesterday + hours(23)));
-    // A poll that does run then is counted from the clock as it is now.
-    let again = after(&s, &ok(), yesterday);
+    for result in [ok(), failed(), limited(Some(hours(2)))] {
+        let s = after(&LiveSchedule::start(t0()), &result, t0());
+        assert!(s.is_due(yesterday), "{result:?}");
+        assert!(s.fetch_on_open(yesterday), "{result:?}");
+        assert!(!s.is_waiting(yesterday), "{result:?}");
+        assert!(!s.is_due(t0() - minutes(1)), "{result:?}");
+        assert!(!s.fetch_on_open(t0() - minutes(1)), "{result:?}");
+        assert!(s.is_due(t0() - minutes(1) - seconds(1)), "{result:?}");
+    }
+    // A poll that runs then is counted from the clock as it is now.
+    let again = after(
+        &after(&LiveSchedule::start(t0()), &ok(), t0()),
+        &ok(),
+        yesterday,
+    );
     assert_eq!(again.next_due, yesterday + minutes(5));
     assert_eq!(again.last_success, Some(yesterday));
+    assert!(!again.is_due(yesterday));
+}
+
+// These two are made from the schedule before them, so its wait must not come through either.
+#[test]
+fn a_clock_set_back_ends_the_wait_with_no_sign_in_and_after_a_refusal() {
+    let yesterday = t0() - TimeDelta::days(1);
+    let limited = after(&LiveSchedule::start(t0()), &limited(Some(hours(2))), t0());
+    for (name, s) in [
+        ("no credentials", limited.after_no_credentials(t0())),
+        (
+            "refused",
+            limited.after_refused(Some(t0() + hours(8)), t0()),
+        ),
+    ] {
+        assert!(!s.is_due(t0() + seconds(59)), "{name}");
+        assert!(!s.is_due(t0() - minutes(1)), "{name}");
+        assert!(s.is_due(yesterday), "{name}");
+        assert!(!s.is_waiting(yesterday), "{name}");
+        assert!(s.fetch_on_open(yesterday), "{name}");
+    }
+}
+
+#[test]
+fn a_refusal_of_a_sign_in_without_expiry_holds_for_half_an_hour() {
+    let s = LiveSchedule::start(t0()).after_refused(None, t0());
+    // The minute-by-minute reads of the file do not start the half hour again.
+    let s = s.after_no_credentials(t0() + minutes(20));
+    assert!(s.refuses(None, t0() + minutes(29)));
+    assert!(!s.refuses(None, t0() + minutes(30)));
+    assert!(!s.refuses(None, t0() - hours(1)));
+    // One that names an expiry holds for as long as the file gives it.
+    let expiry = Some(t0() + hours(8));
+    let dated = LiveSchedule::start(t0()).after_refused(expiry, t0());
+    assert!(dated.refuses(expiry, t0() + hours(5)));
 }
 
 // A clock set forward makes the next poll due at once, and the one after it is counted from
@@ -823,7 +870,11 @@ fn every_event_answers_as_the_csharp_did() {
     assert_eq!(rows.len(), 375);
     for (index, &(before, event, with, now, after)) in rows.iter().enumerate() {
         let got = apply(&schedule_of(before), event, with, at_ticks(now));
-        assert_eq!(got, after.map(schedule_of), "row {index}: {event:?}");
+        assert_eq!(
+            got.map(as_a_row_holds),
+            after.map(schedule_of),
+            "row {index}: {event:?}"
+        );
     }
 }
 
@@ -906,7 +957,11 @@ fn several_events_in_a_row_answer_as_the_csharp_did() {
         let mut schedule = LiveSchedule::start(at_ticks(0));
         for (index, &(event, with, now, after)) in steps.iter().enumerate() {
             schedule = apply(&schedule, event, with, at_ticks(now)).unwrap();
-            assert_eq!(schedule, schedule_of(after), "{name}, step {index}");
+            assert_eq!(
+                as_a_row_holds(schedule),
+                schedule_of(after),
+                "{name}, step {index}"
+            );
         }
     }
 }
@@ -1163,7 +1218,7 @@ fn refuses_answers_as_the_csharp_did() {
     assert_eq!(rows.len(), 35);
     for (index, &(schedule, expiry, refuses)) in rows.iter().enumerate() {
         assert_eq!(
-            schedule_of(schedule).refuses(maybe_at(expiry)),
+            schedule_of(schedule).refuses(maybe_at(expiry), at_ticks(0)),
             refuses,
             "row {index}"
         );

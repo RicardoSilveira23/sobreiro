@@ -7,6 +7,7 @@
 use chrono::{DateTime, NaiveDate, TimeDelta, Utc};
 
 use crate::connect::json_reader::{self, Dialect, Kind, Member};
+use crate::copilot::copilot_user_json::FURTHEST_RESET;
 use crate::usage::{LimitWindow, RateLimits};
 
 /// The limits in a reply. `None` when it is not JSON or holds neither window.
@@ -31,6 +32,20 @@ pub fn parse(json: &str) -> Option<RateLimits> {
         seven_day,
         spend: None,
     })
+}
+
+/// Drops a reset more than [`FURTHEST_RESET`] from `now`, which is nonsense; the percentage
+/// stays.
+pub(crate) fn drop_far_resets(mut limits: RateLimits, now: DateTime<Utc>) -> RateLimits {
+    for window in [&mut limits.five_hour, &mut limits.seven_day]
+        .into_iter()
+        .flatten()
+    {
+        window.resets_at = window
+            .resets_at
+            .filter(|reset| (*reset - now).abs() <= FURTHEST_RESET);
+    }
+    limits
 }
 
 /// A text in the reply spells out half a character (`\ud800` with no second half after it),

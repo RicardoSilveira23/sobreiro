@@ -1,8 +1,8 @@
 //! Sobreiro's Windows shell. With no argument it shows the pill on the taskbar with live figures,
 //! one copy per data folder: a second launch on the same folder asks the first to show its details
 //! and exits. The arguments say its version, explain an error code, draw the specimen of its fonts
-//! and the pill's pictures, run the born test, bring the bridge in the data folder up to date, and
-//! run Connect or Disconnect alone; they take no part in the one-copy rule. The flyout and the tray
+//! and the pill's pictures, run the born test, and bring the bridge in the data folder up to date;
+//! they take no part in the one-copy rule. The flyout and the tray
 //! icons come next.
 #![windows_subsystem = "windows"]
 
@@ -17,6 +17,7 @@ mod clock;
 mod connect_flow;
 mod copy_diagnostics;
 mod diagnostics;
+mod disk_worker;
 mod flyout;
 mod icon_pictures;
 mod licences;
@@ -72,7 +73,7 @@ fn main() -> ExitCode {
             }
             Err(kind) => {
                 let written = diagnostics::installed().is_some_and(|log| {
-                    log.error_with_kind(&catalogue::S105, "startup-failed", kind)
+                    log.last_error(&catalogue::S105, "startup-failed", Some(kind))
                 });
                 drop(guard);
                 show_startup_failed(kind, written);
@@ -92,9 +93,6 @@ fn main() -> ExitCode {
         Some("--born") => born_test::run(args.next().as_deref().and_then(|arg| arg.to_str())),
         // Hidden: what the exe test launches.
         Some("--refresh-bridge") => carried_bridge::refresh_now(),
-        // Hidden: the Connect and Disconnect flow alone, for a live run before the menu calls it.
-        Some("--connect") => connect_flow::run_now(true),
-        Some("--disconnect") => connect_flow::run_now(false),
         Some("--pill-pictures") => pictures::run(args.next()),
         Some("--icon-pictures") => icon_pictures::run(args.next()),
         Some("--flyout-pictures") => flyout::pictures::run(args.next(), args),
@@ -118,9 +116,9 @@ fn explain(code: Option<&str>) -> ExitCode {
     }
 }
 
-/// Writes a line to this run's log, when there is one.
+/// Writes a line of the run's end to its log, when there is one.
 fn info_line(event: &str) -> bool {
-    diagnostics::installed().is_some_and(|log| log.info(event))
+    diagnostics::installed().is_some_and(|log| log.last_info(event))
 }
 
 /// The last entry of a run, as 1.1's.
@@ -141,6 +139,8 @@ fn session_end_line(logoff: bool) -> &'static str {
 fn on_session_ending(logoff: bool) {
     info_line(session_end_line(logoff));
     let _ = slint::quit_event_loop();
+    // Windows may end the process once this returns.
+    disk_worker::finish_saves();
 }
 
 /// A panic's place as `<file name>:<line>:<column>`: the file's own name, so no folder of the
@@ -156,12 +156,16 @@ fn on_panic(info: &std::panic::PanicHookInfo<'_>) {
         return;
     };
     match info.location() {
-        Some(at) => log.error_with_kind(
+        Some(at) => log.last_error(
             &catalogue::S106,
             "unhandled-exception terminating=true",
-            &panic_place(at.file(), at.line(), at.column()),
+            Some(&panic_place(at.file(), at.line(), at.column())),
         ),
-        None => log.error(&catalogue::S106, "unhandled-exception terminating=true"),
+        None => log.last_error(
+            &catalogue::S106,
+            "unhandled-exception terminating=true",
+            None,
+        ),
     };
 }
 

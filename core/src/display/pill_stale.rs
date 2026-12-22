@@ -46,6 +46,7 @@ fn stopped(state: ProviderState) -> bool {
         ProviderState::Expired
             | ProviderState::NoSignIn
             | ProviderState::Refused
+            | ProviderState::NoBudget
             | ProviderState::Offline
             | ProviderState::BadAnswer
             | ProviderState::RateLimited

@@ -158,7 +158,7 @@ fn interpret(answer: &Answer, now: DateTime<Utc>) -> LiveResult {
         200..=299 => match usage_api_json::parse(&text_of(&answer.body)) {
             Some(limits) => LiveResult {
                 outcome: LiveOutcome::Ok,
-                limits: Some(limits),
+                limits: Some(usage_api_json::drop_far_resets(limits, now)),
                 retry_after: None,
             },
             None => LiveResult::of(LiveOutcome::Failed),

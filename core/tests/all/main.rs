@@ -154,12 +154,30 @@ fn schedule_of(row: ScheduleRow) -> LiveSchedule {
         wait_until: maybe_at(wait_until),
         refused: match refused {
             NONE => None,
-            NO_EXPIRY => Some(RefusedSignIn { expires_at: None }),
+            NO_EXPIRY => Some(RefusedSignIn {
+                expires_at: None,
+                at: at_ticks(0),
+            }),
             expiry => Some(RefusedSignIn {
                 expires_at: Some(at_ticks(expiry)),
+                at: at_ticks(0),
             }),
         },
         misses,
+        // The C# kept no such moment (nor when a sign-in was refused: here, just now). The earliest one: no clock stands before it.
+        set_at: DateTime::<Utc>::MIN_UTC,
+    }
+}
+
+/// A schedule without the moments the C# did not keep, as such a row holds it.
+fn as_a_row_holds(schedule: LiveSchedule) -> LiveSchedule {
+    LiveSchedule {
+        set_at: DateTime::<Utc>::MIN_UTC,
+        refused: schedule.refused.map(|refused| RefusedSignIn {
+            at: at_ticks(0),
+            ..refused
+        }),
+        ..schedule
     }
 }
 

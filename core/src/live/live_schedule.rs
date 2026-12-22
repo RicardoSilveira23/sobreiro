@@ -8,10 +8,13 @@ use chrono::{DateTime, TimeDelta, Utc};
 use super::{LiveOutcome, LiveResult};
 
 /// The sign-in Anthropic refused, known by the moment it runs out. That moment is no secret.
-/// `None` when the sign-in file named none.
+/// `None` when the sign-in file named none: such a refusal cannot tell a new sign-in from the
+/// old one, so it holds for half an hour only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RefusedSignIn {
     pub expires_at: Option<DateTime<Utc>>,
+    /// When it was refused.
+    pub at: DateTime<Utc>,
 }
 
 /// What [`LiveSchedule::after_fetch`] gives for a refused sign-in. The refusal has to be
@@ -32,6 +35,7 @@ pub struct RefusalNeedsItsExpiry;
 ///   the step back to the start; a failure between two 429s leaves it where it was.
 /// - After a request that failed or got no answer, two minutes.
 /// - With no sign-in to send, the file is read again in a minute.
+/// - A clock set back ends any wait: its moments would otherwise be far off.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LiveSchedule {
     /// From this moment on a poll is due.
@@ -49,6 +53,8 @@ pub struct LiveSchedule {
     pub refused: Option<RefusedSignIn>,
     /// The polls in a row that brought no reading. A success puts it back to zero.
     pub misses: u32,
+    /// When `next_due` and `wait_until` were counted from.
+    pub set_at: DateTime<Utc>,
 }
 
 /// Between two polls that go well. `CLAUDE.md` and the About box say "every 5 minutes".
@@ -59,6 +65,12 @@ const RETRY_INTERVAL: TimeDelta = TimeDelta::minutes(2);
 
 /// With no sign-in to send. Only the sign-in file is read then: no request is made.
 const NO_CREDENTIALS_INTERVAL: TimeDelta = TimeDelta::minutes(1);
+
+/// How far the clock may step back before a wait no longer counts.
+const CLOCK_SLACK: TimeDelta = TimeDelta::minutes(1);
+
+/// How long a refusal of a sign-in with no expiry holds.
+const UNDATED_REFUSAL: TimeDelta = TimeDelta::minutes(30);
 
 /// Opening the flyout asks early when the last success is older than this.
 const OPEN_FRESHNESS: TimeDelta = TimeDelta::minutes(1);
@@ -80,30 +92,41 @@ impl LiveSchedule {
             wait_until: None,
             refused: None,
             misses: 0,
+            set_at: now,
         }
     }
 
     /// Whether a poll is due at `now`.
     pub fn is_due(&self, now: DateTime<Utc>) -> bool {
-        now >= self.next_due
+        now >= self.next_due || set_back(self.set_at, now)
+    }
+
+    /// Whether a wait after a 429 or a failure still runs at `now`.
+    pub fn is_waiting(&self, now: DateTime<Utc>) -> bool {
+        !set_back(self.set_at, now) && self.wait_until.is_some_and(|until| now < until)
     }
 
     /// Whether opening the flyout at `now` asks early: when the last success is over a minute
     /// old, unless a wait after a 429 or a failure is running. So a request that keeps failing
     /// is not sent again on every open.
     pub fn fetch_on_open(&self, now: DateTime<Utc>) -> bool {
-        let waiting = self.wait_until.is_some_and(|until| now < until);
-        let fresh = self
-            .last_success
-            .is_some_and(|last| now.signed_duration_since(last) <= OPEN_FRESHNESS);
-        !waiting && !fresh
+        let fresh = !set_back(self.set_at, now)
+            && self
+                .last_success
+                .is_some_and(|last| now.signed_duration_since(last) <= OPEN_FRESHNESS);
+        !self.is_waiting(now) && !fresh
     }
 
     /// True when the sign-in file still gives the sign-in Anthropic refused: send nothing.
-    /// `expires_at` is the expiry the file gives now.
-    pub fn refuses(&self, expires_at: Option<DateTime<Utc>>) -> bool {
-        self.refused
-            .is_some_and(|refused| refused.expires_at == expires_at)
+    /// `expires_at` is the expiry the file gives now. With no expiry to tell sign-ins apart,
+    /// this stops being true half an hour after the refusal.
+    pub fn refuses(&self, expires_at: Option<DateTime<Utc>>, now: DateTime<Utc>) -> bool {
+        self.refused.is_some_and(|refused| {
+            refused.expires_at == expires_at
+                && (expires_at.is_some()
+                    || (!set_back(refused.at, now)
+                        && now.signed_duration_since(refused.at) < UNDATED_REFUSAL))
+        })
     }
 
     /// The schedule after a request came to `result`. Any outcome but a refusal, which gives
@@ -121,6 +144,7 @@ impl LiveSchedule {
                 wait_until: None,
                 refused: None,
                 misses: 0,
+                set_at: now,
             }),
             LiveOutcome::Unauthorized => Err(RefusalNeedsItsExpiry),
             LiveOutcome::RateLimited => Ok(self.after_rate_limit(result.retry_after, now)),
@@ -148,6 +172,7 @@ impl LiveSchedule {
             rate_limit_step: one_more(self.rate_limit_step).min(STEP_MINUTES.len() as u32),
             refused: None,
             misses: one_more(self.misses),
+            set_at: now,
             ..*self
         }
     }
@@ -161,6 +186,7 @@ impl LiveSchedule {
             wait_until: Some(until),
             refused: None,
             misses: one_more(self.misses),
+            set_at: now,
             ..*self
         }
     }
@@ -173,7 +199,10 @@ impl LiveSchedule {
         now: DateTime<Utc>,
     ) -> LiveSchedule {
         LiveSchedule {
-            refused: Some(RefusedSignIn { expires_at }),
+            refused: Some(RefusedSignIn {
+                expires_at,
+                at: now,
+            }),
             ..self.after_no_credentials(now)
         }
     }
@@ -185,6 +214,7 @@ impl LiveSchedule {
             next_due: later(now, NO_CREDENTIALS_INTERVAL),
             wait_until: None,
             misses: one_more(self.misses),
+            set_at: now,
             ..*self
         }
     }
@@ -198,9 +228,15 @@ impl LiveSchedule {
             wait_until: Some(until),
             refused: None,
             misses: one_more(self.misses),
+            set_at: now,
             ..*self
         }
     }
+}
+
+/// True when the clock at `now` stands before `from` by more than the slack.
+fn set_back(from: DateTime<Utc>, now: DateTime<Utc>) -> bool {
+    now.signed_duration_since(from) < -CLOCK_SLACK
 }
 
 /// `now` and `wait` after it. A plain `now + wait` stops the program when the sum is past the

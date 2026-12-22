@@ -68,7 +68,7 @@ struct Slot {
 
 /// Why a balloon was let go.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum LetGo {
+pub enum LetGo {
     /// The icon is hidden, or not added yet.
     Hidden,
     /// The shell refused the balloon.
@@ -251,28 +251,38 @@ pub fn stop() {
     }
 }
 
-/// Shows a balloon from the service's icon, as 1.1 does. An icon that is hidden or not there yet,
-/// or a balloon the shell refuses, is let go and told once. The icon's state is not touched, so the
-/// redraw goes on as before. Called on the UI thread; elsewhere it does nothing.
-pub fn balloon(service: Service, title: &str, text: &str) {
-    let (title, text) = (title.to_owned(), text.to_owned());
-    with_tray(move |tray| {
+/// Shows a balloon from the service's icon, as 1.1 does, and says at once whether it was shown: not
+/// from an icon that is hidden or not there yet, nor when the shell refuses it. The icon's state is
+/// not touched, so the redraw goes on as before. Called on the UI thread; elsewhere nothing shows.
+pub fn balloon(service: Service, title: &str, text: &str) -> Result<(), LetGo> {
+    TRAY.try_with(|cell| {
+        let mut tray = cell.try_borrow_mut().ok()?;
+        let tray = tray.as_mut()?;
         let window = tray.window;
-        let slot = match service {
-            Service::Claude => &mut tray.claude,
-            Service::Copilot => &mut tray.copilot,
-        };
-        let outcome = if !slot.added {
-            Some(LetGo::Hidden)
-        } else if notify_icon::balloon(window, slot.id, &title, &text) {
-            None
+        let slot = tray.slot(service);
+        Some(if !slot.added {
+            Err(LetGo::Hidden)
+        } else if notify_icon::balloon(window, slot.id, title, text) {
+            to_tell(&mut slot.told_balloon, None);
+            Ok(())
         } else {
-            Some(LetGo::Refused)
-        };
-        if let Some(why) = to_tell(&mut slot.told_balloon, outcome) {
+            Err(LetGo::Refused)
+        })
+    })
+    .ok()
+    .flatten()
+    .unwrap_or(Err(LetGo::Hidden))
+}
+
+/// Tells the log, once for each reason until a balloon is shown, that a balloon was given up.
+pub fn tell_let_go(service: Service, why: LetGo) {
+    with_tray(move |tray| {
+        let slot = tray.slot(service);
+        let name = slot.name;
+        if let Some(why) = to_tell(&mut slot.told_balloon, Some(why)) {
             tray.diagnostics.warn(
                 &catalogue::P112,
-                &format!("a toast from the {} tray icon {}", slot.name, why.why()),
+                &format!("a toast from the {name} tray icon {}", why.why()),
             );
         }
     });
@@ -294,6 +304,13 @@ fn flyout_hook(x: i32, y: i32) {
 }
 
 impl Tray {
+    fn slot(&mut self, service: Service) -> &mut Slot {
+        match service {
+            Service::Claude => &mut self.claude,
+            Service::Copilot => &mut self.copilot,
+        }
+    }
+
     fn show(&mut self, snapshot: &Snapshot) {
         let size = match taskbar::small_icon_size() {
             0 => FALLBACK_SIZE,

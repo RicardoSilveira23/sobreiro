@@ -17,6 +17,7 @@ use sobreiro_core::connect::connection::ConnectionState;
 use sobreiro_core::display::PaceDays;
 use sobreiro_core::live::claude_sign_in::{self, Offer};
 use std::path::Path;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 const PURPLE: u32 = 1;
 const ACCENT: u32 = 2;
@@ -176,9 +177,18 @@ pub fn with_change(config: &AppConfig, change: ConfigChange) -> Option<AppConfig
     (next != *config).then_some(next)
 }
 
+static CONFIG_WRITER: Mutex<()> = Mutex::new(());
+
+/// Held from the load of `config.json` to its save, by the menu and by Connect, so neither
+/// saves over what the other has just written.
+pub fn config_writer() -> MutexGuard<'static, ()> {
+    CONFIG_WRITER.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// Loads `config.json`, makes the change and saves it. True when the file now holds a change.
 /// A file that cannot be read or is not JSON is not saved over.
 pub fn change_config(path: &Path, change: ConfigChange) -> Result<bool, ChangeError> {
+    let _writer = config_writer();
     let config = AppConfig::load(path).map_err(ChangeError::Load)?;
     match with_change(&config, change) {
         Some(next) => {
@@ -212,6 +222,28 @@ mod tests {
         let _ = std::fs::remove_dir_all(&folder);
         let _ = std::fs::create_dir_all(&folder);
         folder
+    }
+
+    #[test]
+    fn a_menu_change_waits_for_connect_and_keeps_what_it_saved() {
+        let path = folder("writer").join("config.json");
+        let connect = config_writer();
+        let menu = std::thread::spawn({
+            let path = path.clone();
+            move || change_config(&path, ConfigChange::Pace(PaceDays::Weekdays))
+        });
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        assert!(!path.exists());
+        let connected = AppConfig {
+            chained_command: Some("mine".to_string()),
+            ..AppConfig::default()
+        };
+        assert!(connected.save(&path).is_ok());
+        drop(connect);
+        assert!(matches!(menu.join(), Ok(Ok(true))));
+        let config = AppConfig::load(&path).unwrap_or_default();
+        assert_eq!(config.chained_command.as_deref(), Some("mine"));
+        assert_eq!(config.pace_days, PaceDays::Weekdays);
     }
 
     fn submenu(entries: &[Entry], at: usize) -> (&str, Vec<(&str, bool)>) {

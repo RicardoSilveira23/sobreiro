@@ -36,7 +36,8 @@ chrono = { version = "0.4", default-features = false, features = ["std"] }
 # Windows' own calls, for the pill's window and the taskbar it follows. Already in the build
 # through the toolkit; only the parts the shell calls are asked for. UI Automation's interfaces
 # need COM, OLE and VARIANT; monitors are in GDI; the notification state is the shell's. The
-# theme and the Windows build are read from the registry, the time zone is asked of Windows, the
+# theme and the Windows build are read from the registry, the session's lock and the display's
+# power say when the pill is not seen, the time zone is asked of Windows, the
 # Copilot CLI's sign-in is read from Credential Manager, and Copy diagnostics writes the clipboard.
 # Every feature the tests ask for is listed here too: cargo test builds the exe with the features
 # of both lists, and the release ships only the exe its tests ran.
@@ -56,11 +57,14 @@ windows = { version = "0.62", features = [
     "Win32_System_LibraryLoader",
     "Win32_System_Memory",
     "Win32_System_Ole",
+    "Win32_System_Power",
     "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
     "Win32_System_Time",
     "Win32_System_Variant",
+    "Win32_System_WindowsProgramming",
     "Win32_UI_Accessibility",
     "Win32_UI_Controls",
     "Win32_UI_HiDpi",
@@ -75,7 +79,7 @@ slint-build = "=1.18.1"
 [dev-dependencies]
 serde_json = "1"
 # The born and desktop tests look at windows from outside, with Windows' own calls; the desktop
-# tests also list processes, read the idle time and send input.
+# tests also list processes, read the idle time and a process's cycles, and send input.
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
@@ -85,6 +89,7 @@ windows = { version = "0.62", features = [
     "Win32_System_LibraryLoader",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
+    "Win32_System_WindowsProgramming",
     "Win32_UI_Accessibility",
     "Win32_UI_HiDpi",
     "Win32_UI_Input_KeyboardAndMouse",

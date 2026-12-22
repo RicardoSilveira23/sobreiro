@@ -6,7 +6,7 @@
 
 use super::tray_picture::TrayIcon;
 use std::ffi::c_void;
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{ERROR_SUCCESS, ERROR_TIMEOUT, GetLastError, HWND, SetLastError};
 use windows::Win32::UI::Shell::{
     NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIIF_NONE, NIM_ADD, NIM_DELETE,
     NIM_MODIFY, NIM_SETVERSION, NIN_SELECT, NOTIFY_ICON_MESSAGE, NOTIFYICON_VERSION_4,
@@ -148,10 +148,15 @@ pub fn modify(window: isize, id: u32, icon: &TrayIcon, tip: &str) -> bool {
     notify(NIM_MODIFY, &data(window, id, icon, tip))
 }
 
-/// Shows a balloon from an added icon. False when the shell refuses it. With Windows
+/// Shows a balloon from an added icon. False when the shell refuses it. A shell that did not answer
+/// in time may show it all the same, so that counts as shown: it is never shown twice. With Windows
 /// notifications off the call still succeeds and nothing shows.
 pub fn balloon(window: isize, id: u32, title: &str, text: &str) -> bool {
+    // SAFETY: sets this thread's last error, so one from an earlier call is not read below.
+    unsafe { SetLastError(ERROR_SUCCESS) };
     notify(NIM_MODIFY, &balloon_data(window, id, title, text))
+        // SAFETY: reads this thread's last error, straight after the call that failed.
+        || unsafe { GetLastError() } == ERROR_TIMEOUT
 }
 
 /// Removes the icon; one that is not there is not an error.

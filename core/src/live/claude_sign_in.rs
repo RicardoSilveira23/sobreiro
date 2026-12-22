@@ -82,6 +82,7 @@ pub fn offer(state: ProviderState, show_claude: bool) -> Option<Offer> {
             Some(Offer::SignIn)
         }
         ProviderState::Ok
+        | ProviderState::NoBudget
         | ProviderState::RateLimited
         | ProviderState::Offline
         | ProviderState::BadAnswer => Some(Offer::SignOut),

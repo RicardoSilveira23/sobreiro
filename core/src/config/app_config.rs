@@ -156,7 +156,7 @@ impl AppConfig {
     /// Writes `config.json` in one step, making the folder when it is missing.
     pub fn save(&self, path: &Path) -> Result<(), ConfigError> {
         let json = self.to_json()?;
-        atomic_file::write_all_text(path, &json).map_err(ConfigError::Io)
+        atomic_file::write_all_text_synced(path, &json).map_err(ConfigError::Io)
     }
 
     /// The text [`AppConfig::save`] writes. Gives [`ConfigError::ValueNotJson`] when a raw

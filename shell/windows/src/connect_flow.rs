@@ -4,6 +4,7 @@
 //! box and leaves them as they were.
 use crate::carried_bridge;
 use crate::clock;
+use crate::pill_menu::config_writer;
 use crate::providers::Locations;
 use crate::win::{local_zone, message_box};
 use chrono::NaiveDateTime;
@@ -13,7 +14,6 @@ use sobreiro_core::connect::connect_message::{self, RECONNECT_TITLE};
 use sobreiro_core::connect::connection::{self, ConnectError, ConnectionState};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 
@@ -114,14 +114,6 @@ pub fn start(connect: bool, then: impl FnOnce() + Send + 'static) -> Option<Join
         .ok()
 }
 
-/// Hidden: one flow, waited for. Success when it ran, failure when it could not start.
-pub fn run_now(connect: bool) -> ExitCode {
-    match start(connect, || {}).map(JoinHandle::join) {
-        Some(Ok(())) => ExitCode::SUCCESS,
-        _ => ExitCode::FAILURE,
-    }
-}
-
 fn run_on_this_thread(connect: bool) {
     let Some(places) = Locations::find() else {
         Native.error(NO_FOLDERS);
@@ -198,7 +190,10 @@ fn attempt(
     if let (Some(bridge), Some(opener)) = (bridge, carried) {
         bridge_install::ensure(opener, bridge)?;
     }
-    let backup = connection::apply(&plan, &files.config, local_now)?;
+    let backup = {
+        let _writer = config_writer();
+        connection::apply(&plan, &files.config, local_now)?
+    };
     Ok(Some(Done {
         backup,
         reconnects: plan.reconnects,

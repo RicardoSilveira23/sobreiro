@@ -79,3 +79,19 @@ fn write_from_a_stream_replaces_the_file() {
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
     assert!(folder.temp_files().is_empty());
 }
+
+#[test]
+fn the_synced_writes_and_copy_leave_the_whole_content() {
+    let folder = TestFolder::new("atomic-synced");
+    let path = folder.path().join("deep").join("a.txt");
+    let copy = folder.path().join("deep").join("a.bak");
+
+    atomic_file::write_all_text_synced(&path, "one").unwrap();
+    atomic_file::write_all_text_synced(&path, "two").unwrap();
+    atomic_file::copy_synced(&path, &copy).unwrap();
+
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "two");
+    assert_eq!(std::fs::read_to_string(&copy).unwrap(), "two");
+    // A backup is never written over.
+    assert!(atomic_file::copy_synced(&path, &copy).is_err());
+}

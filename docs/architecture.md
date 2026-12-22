@@ -41,12 +41,15 @@ usage covers work done elsewhere while it can fetch.
 Failure behaviour, one state and one sentence in the flyout per cause: an endpoint that changes
 or refuses, an expired Claude Code token, no sign-in at all. On a 429 the poll waits 5 minutes
 (or `Retry-After`), doubling up to 30; any other failure waits 2 minutes; a sign-in that is
-refused is not sent again until Claude Code saves a new one. The last reading stays on screen,
+refused is not sent again until Claude Code saves a new one (one that names no expiry is tried
+again after 30 minutes). A clock set back ends a wait. The last reading stays on screen,
 and the pill keeps its figures, marked with `*` on a grey fill, once two polls in a row brought
 nothing and the figures are over 15 minutes old (a day for Copilot).
 
-Readings merge by window: within one reset period the higher used percentage stays, and a new
-period or a new spend cap replaces the old one. Several sessions all write `usage.json`.
+Readings merge by window: from the status line, the higher used percentage stays within one
+reset period, and a new period replaces the old one. Live usage replaces the session and weekly
+windows whatever their reset. A new spend cap always replaces the old one. Several sessions
+all write `usage.json`.
 
 ## Invariants
 
@@ -70,7 +73,7 @@ period or a new spend cap replaces the old one. Several sessions all write `usag
   end and a change of a service's state; a source does not write the same state twice in a row.
   The log records times, the version, exit codes and the kind or place of an error; never
   messages, usage figures, file contents, paths or tokens. It rolls at 256 KiB, and each of a run's
-  log writers writes at most 500 lines.
+  log writers writes at most 500 lines, the lines on how the run ended aside.
 - **The pill never takes focus,** is owned by the taskbar window, finds the tray icons through
   UI Automation so it never covers them, and hides while a full-screen app runs. The tray icon
   always stays as the fallback. The UI thread must never block: its input is tied to

@@ -146,6 +146,7 @@ fn state(state: ProviderState, claude: bool) -> String {
         ProviderState::Expired => "sign-in expired",
         ProviderState::NoSignIn => "no sign-in",
         ProviderState::Refused => "sign-in refused",
+        ProviderState::NoBudget => "no credit budget",
         ProviderState::RateLimited => "asked to wait",
         ProviderState::Offline => "offline",
         ProviderState::BadAnswer => "answer not understood",

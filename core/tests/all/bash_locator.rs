@@ -122,3 +122,16 @@ fn ignores_relative_path_entries() {
         Some(r"C:\Program Files\Git\usr\bin\bash.exe")
     );
 }
+
+#[test]
+fn a_claude_code_git_bash_path_that_is_not_full_is_passed_over() {
+    for configured in [
+        "bash.exe",
+        r"tools\bash.exe",
+        r"\tools\bash.exe",
+        "D:bash.exe",
+    ] {
+        let found = find(&[("CLAUDE_CODE_GIT_BASH_PATH", configured)], &[configured]);
+        assert_eq!(found, None, "{configured}");
+    }
+}

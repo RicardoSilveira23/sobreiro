@@ -11,8 +11,9 @@ pub enum ReadingFrom {
     /// Claude Code's status line, through the bridge. Several sessions report, some of them idle
     /// with old numbers, so within a period the higher percentage is kept.
     StatusLine,
-    /// Live usage, which comes from Anthropic itself: within a period it replaces the stored
-    /// session and weekly windows whatever their percentage.
+    /// Live usage, which comes from Anthropic itself: it replaces the stored session and weekly
+    /// windows whatever their percentage and reset. After an account switch the stored ones
+    /// are the old account's.
     LiveUsage,
 }
 
@@ -26,8 +27,8 @@ pub fn merge(
 ) -> UsageSnapshot {
     let old = stored.map(|snapshot| &snapshot.limits);
     let old_at = stored.map_or(now, |snapshot| snapshot.observed_at);
-    let window_fresher: fn(&LimitWindow, &LimitWindow) -> bool = match from {
-        ReadingFrom::StatusLine => higher_or_equal,
+    let take_window: fn(&LimitWindow, &LimitWindow) -> bool = match from {
+        ReadingFrom::StatusLine => |stored, incoming| by_period(stored, incoming, higher_or_equal),
         ReadingFrom::LiveUsage => always,
     };
 
@@ -37,21 +38,21 @@ pub fn merge(
             incoming.five_hour.as_ref(),
             old_at,
             now,
-            window_fresher,
+            take_window,
         ),
         seven_day: pick(
             old.and_then(|limits| limits.seven_day.as_ref()),
             incoming.seven_day.as_ref(),
             old_at,
             now,
-            window_fresher,
+            take_window,
         ),
         spend: pick(
             old.and_then(|limits| limits.spend.as_ref()),
             incoming.spend.as_ref(),
             old_at,
             now,
-            spend_fresher,
+            |stored, incoming| by_period(stored, incoming, spend_fresher),
         ),
     };
     UsageSnapshot {
@@ -131,7 +132,7 @@ fn pick<T: Reading>(
     incoming: Option<&T>,
     stored_at: DateTime<Utc>,
     now: DateTime<Utc>,
-    fresher: fn(&T, &T) -> bool,
+    take: fn(&T, &T) -> bool,
 ) -> Option<T> {
     // A stored window from before windows kept their own time was read when its file was written.
     let stored = stored.map(|stored| stored.seen_at(stored.observed_at().unwrap_or(stored_at)));
@@ -144,20 +145,24 @@ fn pick<T: Reading>(
         return Some(incoming.seen_at(now));
     };
 
-    let take_incoming = match (stored.resets_at(), incoming.resets_at()) {
+    if take(&stored, incoming) {
+        Some(incoming.seen_at(now))
+    } else {
+        Some(stored)
+    }
+}
+
+/// Whether the incoming reading is the newer one, going by the period each belongs to.
+fn by_period<T: Reading>(stored: &T, incoming: &T, fresher: fn(&T, &T) -> bool) -> bool {
+    match (stored.resets_at(), incoming.resets_at()) {
         // Both say when they reset: a later period wins, an earlier one loses, and within the
         // same period the fresher of the two is kept.
         (Some(old_reset), Some(new_reset)) => {
             new_reset - old_reset > reset_period::TOLERANCE
                 || (reset_period::same(Some(old_reset), Some(new_reset))
-                    && fresher(&stored, incoming))
+                    && fresher(stored, incoming))
         }
         // Without both reset times there is nothing to compare: the new reading is taken.
         _ => true,
-    };
-    if take_incoming {
-        Some(incoming.seen_at(now))
-    } else {
-        Some(stored)
     }
 }

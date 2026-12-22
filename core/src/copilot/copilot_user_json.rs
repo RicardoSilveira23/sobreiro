@@ -40,8 +40,30 @@ pub fn parse(body: &str, now: DateTime<Utc>) -> Reply {
     }
 }
 
+/// Whether a reply that gave no reading says in so many words that there is no budget: its
+/// credits are unlimited, or it names a budget of nothing, as Copilot Free's does. Without that,
+/// it is a reply in a shape this Sobreiro does not know.
+pub(crate) fn says_no_budget(body: &str) -> bool {
+    let Ok(root) = json_reader::read(body, Dialect::Strict) else {
+        return false;
+    };
+    let Kind::Object(response) = &root.kind else {
+        return false;
+    };
+    let Some(snapshot) = object(response, "quota_snapshots").and_then(credits_of) else {
+        return false;
+    };
+    matches!(json_reader::member(snapshot, "unlimited"), Some(Kind::True))
+        || number(snapshot, "entitlement").is_some_and(|budget| budget <= 0.0)
+}
+
+/// The snapshot of the AI credits among a reply's snapshots.
+fn credits_of<'a>(snapshots: &'a [Member<'a>]) -> Option<&'a [Member<'a>]> {
+    object(snapshots, "premium_models").or_else(|| object(snapshots, "premium_interactions"))
+}
+
 /// How far from the reading a reset may be. A date further off than this is nonsense.
-const FURTHEST_RESET: TimeDelta = TimeDelta::days(400);
+pub(crate) const FURTHEST_RESET: TimeDelta = TimeDelta::days(400);
 
 /// The reading in a reply the Copilot CLI cached: `response` is the value under the cache
 /// entry's `response`, `retrieved_at` is when the entry was retrieved, which stands in for a
@@ -68,9 +90,7 @@ fn from_response(
         return Ok(None);
     };
     // The first of the two that is an object counts, with or without a budget in it.
-    let snapshot =
-        object(snapshots, "premium_models").or_else(|| object(snapshots, "premium_interactions"));
-    let Some(snapshot) = snapshot else {
+    let Some(snapshot) = credits_of(snapshots) else {
         return Ok(None);
     };
 

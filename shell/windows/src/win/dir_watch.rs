@@ -14,7 +14,9 @@ use windows::Win32::Storage::FileSystem::{
     FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING, ReadDirectoryChangesW,
 };
 use windows::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
-use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForMultipleObjects};
+use windows::Win32::System::Threading::{
+    CreateEventW, SetEvent, WaitForMultipleObjects, WaitForSingleObject,
+};
 use windows::core::HSTRING;
 
 /// The record's action codes this watch looks at: a file added, changed, or a name it was
@@ -47,6 +49,13 @@ impl StopEvent {
     pub fn set(&self) -> bool {
         // SAFETY: the handle is open for as long as `self` lives.
         unsafe { SetEvent(self.0) }.is_ok()
+    }
+
+    /// Waits for the event, at most `time`. True when it was set, or when Windows cannot say.
+    pub fn wait(&self, time: Duration) -> bool {
+        let millis = u32::try_from(time.as_millis()).unwrap_or(u32::MAX - 1);
+        // SAFETY: the handle is open for as long as `self` lives.
+        unsafe { WaitForSingleObject(self.0, millis) != WAIT_TIMEOUT }
     }
 }
 

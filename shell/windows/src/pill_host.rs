@@ -4,6 +4,11 @@
 //! brings a snapshot (see `pill_feed`), and the pill's model, colours and tooltip text are taken
 //! from it. The polls, the refresh, the settings and the theme are the app host's (`app_host`).
 //! The UI Automation question is asked on a worker, when Core's schedule says a tick should ask.
+//! While the pill cannot be seen (switched off, the session locked, the display off, a full-screen
+//! app) nothing is asked, and but for the full-screen app the tick stops too (Core's `PillWatch`);
+//! one question goes out at once when that ends. Each redraw, every 30 seconds at least, looks
+//! again whether the lock and the display still hold it, so a missed message does not stop the pill
+//! for good.
 //!
 //! The pill answers the pointer as 1.1's does: a tooltip in a window of its own (`tooltip_window`)
 //! opens when the pointer has rested on it (`tooltip` says when and where), a left click calls the
@@ -19,14 +24,16 @@ use crate::claude_sign_in;
 use crate::connect_flow;
 use crate::copy_diagnostics::{self, Facts};
 use crate::diagnostics::Diagnostics;
+use crate::disk_worker;
 use crate::pill_face::face_data;
 use crate::pill_feed::{self, Snapshot};
 use crate::pill_menu::{self, Command, ConfigChange};
 use crate::providers::Locations;
-use crate::tooltip::{self, Hover, Step};
+use crate::tooltip::{self, Hover, Remake, Step};
 use crate::tooltip_window::TooltipWindow;
 use crate::ui::Pill;
 use crate::win::probe::{Found, Prober};
+use crate::win::session_state::{self, SessionNotices};
 use crate::win::taskbar::{self, Broadcast, WinEvent, WinEventHook};
 use crate::win::{born, known_folders, menu, message_box};
 use chrono::TimeDelta;
@@ -41,6 +48,8 @@ use sobreiro_core::polling::ProviderState;
 use sobreiro_core::taskbar::full_screen::is_full_screen;
 use sobreiro_core::taskbar::pill_placement;
 use sobreiro_core::taskbar::pill_show::{self, PillShowStep, ZOrder};
+use sobreiro_core::taskbar::pill_watch::{LockCheck, PillWatch, Unseen};
+use sobreiro_core::taskbar::probe_wait::ProbeWait;
 use sobreiro_core::taskbar::taskbar_layout::{MissingPart, TaskbarAnchors};
 use sobreiro_core::taskbar::taskbar_query_schedule::TaskbarQuerySchedule;
 use std::cell::RefCell;
@@ -92,6 +101,10 @@ pub fn start(setup: Setup) -> bool {
             .diagnostics
             .warn(&catalogue::P105, "the foreground hook could not be set");
     }
+    // The notices are asked for first, so no change falls between the two.
+    let notices = setup.messages.map(SessionNotices::new);
+    let mut watch = PillWatch::default();
+    watch.set(Unseen::Locked, session_state::is_locked().unwrap_or(false));
     let host = Host {
         started: Instant::now(),
         model: None,
@@ -107,11 +120,14 @@ pub fn start(setup: Setup) -> bool {
         component_failed: false,
         placed: PlacementLog::new(),
         window_failed: false,
-        tooltip_failed: false,
+        tooltip_remake: Remake::default(),
         timer: Timer::default(),
         find_timer: Timer::default(),
         hover_timer: Timer::default(),
         messages: setup.messages,
+        notices,
+        watch,
+        lock_check: LockCheck::default(),
         _foreground_hook: foreground,
         location_hook: None,
         pill: None,
@@ -125,20 +141,14 @@ pub fn start(setup: Setup) -> bool {
         anchors: None,
         missing: None,
         anchors_dpi: 0,
-        querying: false,
+        wait: ProbeWait::default(),
         requery: false,
         generation: 0,
         schedule: TaskbarQuerySchedule::default(),
         prober: Prober::default(),
     };
-    if HOST.try_with(|cell| cell.replace(Some(host))).is_err() {
-        return false;
-    }
-    with_host(|host| {
-        host.timer
-            .start(TimerMode::Repeated, TICK, || with_host(Host::tick));
-    });
-    true
+    // The tick starts with the first snapshot that shows a pill.
+    HOST.try_with(|cell| cell.replace(Some(host))).is_ok()
 }
 
 /// Lets the tracker, its pill and its hooks go. Called on the UI thread before the thread's
@@ -304,6 +314,8 @@ struct PillWindow {
     /// The windows `born` listed before this one was shown.
     before: Vec<isize>,
     shown_at: Instant,
+    /// Hidden through the toolkit.
+    hidden: bool,
 }
 
 impl PillWindow {
@@ -339,13 +351,19 @@ struct Host {
     /// The placement outcome last told to the log, once the probe has answered for the anchors.
     placed: PlacementLog,
     window_failed: bool,
-    tooltip_failed: bool,
+    /// When a tooltip window that failed is made again.
+    tooltip_remake: Remake,
     timer: Timer,
     find_timer: Timer,
     /// Wakes the tooltip's timing at the next moment it has something to do.
     hover_timer: Timer,
     /// The app host's hidden window, which the pill's menu is owned by.
     messages: Option<isize>,
+    /// Has Windows tell that window of the session's lock and the display's power.
+    notices: Option<SessionNotices>,
+    lock_check: LockCheck,
+    /// Whether the pill can be seen, which decides the tick and the questions.
+    watch: PillWatch,
     _foreground_hook: Option<WinEventHook>,
     location_hook: Option<WinEventHook>,
     pill: Option<PillWindow>,
@@ -366,7 +384,8 @@ struct Host {
     missing: Option<MissingPart>,
     /// The taskbar's DPI when the anchors were read.
     anchors_dpi: u32,
-    querying: bool,
+    /// The question that is out.
+    wait: ProbeWait,
     requery: bool,
     generation: u64,
     schedule: TaskbarQuerySchedule,
@@ -401,11 +420,83 @@ impl Host {
             self.create_window();
         }
         self.keep_tooltip();
+        self.look_for_full_screen();
+        if self.wait.give_up(self.now()) {
+            // The question hangs, and its worker with it: another is asked on a new one.
+            self.prober.let_go();
+            self.requery = false;
+            self.schedule = self.schedule.foreground_switched();
+        }
         // Conditional: asking UI Automation on every tick was most of 1.1's idle processor time.
         if self.schedule.due(self.now()) {
             self.ask();
         }
-        self.place();
+        self.place_now();
+    }
+
+    /// Notes whether a full-screen app covers the taskbar. When it is gone the pill takes what
+    /// changed meanwhile, and a question is owed: the next tick asks it.
+    fn look_for_full_screen(&mut self) -> bool {
+        let covered = taskbar::notification_state().is_some_and(is_full_screen);
+        let was_covered = self.watch.holds(Unseen::FullScreen);
+        let resumed = self.watch.set(Unseen::FullScreen, covered);
+        if was_covered && !covered {
+            self.draw();
+        }
+        if resumed {
+            self.schedule = self.schedule.foreground_switched();
+        }
+        resumed
+    }
+
+    /// Notes whether the pill cannot be seen for this reason. When it can be again it is looked
+    /// after at once, with a question, as the taskbar may have changed.
+    fn note_unseen(&mut self, reason: Unseen, holds: bool) {
+        if self.watch.set(reason, holds) {
+            self.schedule = self.schedule.foreground_switched();
+            self.tick();
+        }
+        self.keep_time();
+    }
+
+    /// Runs the tick while the pill can be seen, and while a pill that was switched off still has
+    /// to be let go.
+    fn keep_time(&mut self) {
+        let wanted = self.watch.ticks() || (self.watch.holds(Unseen::Off) && self.pill.is_some());
+        if wanted && !self.timer.running() {
+            self.timer
+                .start(TimerMode::Repeated, TICK, || with_host(Host::on_tick));
+        } else if !wanted {
+            self.timer.stop();
+        }
+    }
+
+    fn on_tick(&mut self) {
+        self.tick();
+        self.keep_time();
+    }
+
+    /// A lock or a dark display that holds the pill back is looked at again: the message that it
+    /// ended may have been missed.
+    fn check_unseen(&mut self) {
+        if self.watch.holds(Unseen::Locked) {
+            let now = self.now();
+            if !self
+                .lock_check
+                .still_locked(session_state::is_locked(), now)
+            {
+                self.note_unseen(Unseen::Locked, false);
+            }
+        }
+        // Windows answers with the message it sends on a change.
+        if self.watch.holds(Unseen::DisplayOff)
+            && !self
+                .notices
+                .as_mut()
+                .is_some_and(SessionNotices::ask_display)
+        {
+            self.note_unseen(Unseen::DisplayOff, false);
+        }
     }
 
     /// Takes what a snapshot says of the pill: the model, the colours and the tooltip's text, and
@@ -425,8 +516,12 @@ impl Host {
         self.light_theme = Some(snapshot.theme.light);
         let text_changed = text != self.tooltip_text;
         self.tooltip_text = text;
-        if self.model.is_some() && self.pill.is_none() {
+        self.check_unseen();
+        self.note_unseen(Unseen::Off, self.model.is_none());
+        // Also while the timer rests, so the taskbar is followed, if slowly.
+        if self.pill.is_none() || !self.watch.ticks() {
             self.tick();
+            self.keep_time();
         }
         self.show_model();
         if text_changed && self.hover.is_open() {
@@ -447,14 +542,33 @@ impl Host {
     }
 
     /// Draws the model, the pointer's ground and the name on the pill. True when there is a pill.
+    ///
+    /// The toolkit never draws a hidden window, and after a change to one it asks for the drawing
+    /// again at every frame until it is shown. So a hidden pill that changed is shown and hidden
+    /// once, off the screen, which ends that. Not under a full-screen app, which showing any window
+    /// of the taskbar's could bring the taskbar over: the pill takes its figures when that is gone.
     fn draw(&self) -> bool {
         let (Some(model), Some(pill)) = (self.model.as_ref(), self.pill.as_ref()) else {
             return false;
         };
-        pill.component
-            .set_data(face_data(model, &self.colours, self.hovered));
-        pill.component
-            .set_name(slint::SharedString::from(self.tooltip_text.as_str()));
+        if pill.hidden && self.watch.holds(Unseen::FullScreen) {
+            return true;
+        }
+        let data = face_data(model, &self.colours, self.hovered);
+        let name = slint::SharedString::from(self.tooltip_text.as_str());
+        let changed = pill.component.get_data() != data || pill.component.get_name() != name;
+        if !changed {
+            return true;
+        }
+        pill.component.set_data(data);
+        pill.component.set_name(name);
+        if pill.hidden
+            && let Some(window) = self.live_window()
+        {
+            taskbar::move_hidden(window, OFF_SCREEN, OFF_SCREEN);
+            let _ = pill.component.show();
+            let _ = pill.component.hide();
+        }
         true
     }
 
@@ -462,6 +576,7 @@ impl Host {
         self.location_hook = None;
         self.close_window();
         self.drop_anchors();
+        self.tooltip_remake.reset();
         self.taskbar = taskbar;
         self.tray_notify = taskbar::find_tray_notify(taskbar);
         let (process, thread) = taskbar::process_and_thread(taskbar);
@@ -532,6 +647,7 @@ impl Host {
             window: None,
             before,
             shown_at: Instant::now(),
+            hidden: false,
         });
         self.find_timer.start(TimerMode::Repeated, FIND_POLL, || {
             with_host(Host::on_find_poll)
@@ -613,8 +729,9 @@ impl Host {
     /// is shown (a window hidden behind the toolkit's back is never drawn again), and with it an
     /// open tooltip: the pointer is no longer on it.
     fn hide_window(&mut self, _window: isize) {
-        if let Some(pill) = self.pill.as_ref() {
+        if let Some(pill) = self.pill.as_mut() {
             let _ = pill.component.hide();
+            pill.hidden = true;
         }
         self.hover.reset();
         self.hover_timer.stop();
@@ -628,16 +745,16 @@ impl Host {
     }
 
     /// One UI Automation question at a time, on the worker; the answer comes back through the
-    /// event loop.
+    /// event loop. None while the pill cannot be seen: one is owed when it can be again.
     fn ask(&mut self) {
-        if self.taskbar == 0 {
+        if self.taskbar == 0 || !self.watch.asks() {
             return;
         }
-        if self.querying {
+        if self.wait.is_out() {
             self.requery = true;
             return;
         }
-        self.querying = true;
+        let question = self.wait.asked(self.now());
         self.schedule = self.schedule.asked(self.now());
         let taskbar = self.taskbar;
         let generation = self.generation;
@@ -645,20 +762,23 @@ impl Host {
             taskbar,
             Box::new(move |answer| {
                 let _ = slint::invoke_from_event_loop(move || {
-                    with_host(move |host| host.on_probed(taskbar, generation, answer));
+                    with_host(move |host| host.on_probed(question, taskbar, generation, answer));
                 });
             }),
         );
         if !sent {
-            self.querying = false;
+            self.wait.answered(question);
             // No answer will come: a pill left without anchors is written as hidden.
             self.placed.probe_answered();
         }
     }
 
-    fn on_probed(&mut self, taskbar: isize, generation: u64, answer: Found) {
+    fn on_probed(&mut self, question: u64, taskbar: isize, generation: u64, answer: Found) {
+        // The late answer of a worker that was let go.
+        if !self.wait.answered(question) {
+            return;
+        }
         let found = answer.ok();
-        self.querying = false;
         // The taskbar changed or the anchors were dropped while the question ran: the answer is
         // stale. No answer (auto-hidden, restarting) keeps the last good anchors.
         if taskbar == self.taskbar && generation == self.generation {
@@ -684,7 +804,15 @@ impl Host {
         }
     }
 
+    /// Places the pill, and asks at once when a full-screen app that hid it is gone.
     fn place(&mut self) {
+        if self.look_for_full_screen() {
+            self.ask();
+        }
+        self.place_now();
+    }
+
+    fn place_now(&mut self) {
         let Some(pill) = self.pill.as_ref() else {
             return;
         };
@@ -696,7 +824,6 @@ impl Host {
             self.close_window();
             return;
         }
-        let full_screen = taskbar::notification_state().is_some_and(is_full_screen);
         let (Some(taskbar_rect), Some(monitor)) = (
             taskbar::window_rect(self.taskbar),
             taskbar::monitor_rect(self.taskbar),
@@ -705,7 +832,7 @@ impl Host {
             return;
         };
         let dpi = taskbar::dpi_of(self.taskbar);
-        if full_screen || dpi == 0 {
+        if self.watch.holds(Unseen::FullScreen) || dpi == 0 {
             self.hide_window(window);
             return;
         }
@@ -784,14 +911,15 @@ impl Host {
     /// may have raised the taskbar past it) without moving the taskbar. A visible pill below the
     /// taskbar is only raised; otherwise it only moves, and not at all when it is in place. True
     /// when a call was made.
-    fn show_at(&self, window: isize, x: i32, y: i32) -> bool {
+    fn show_at(&mut self, window: isize, x: i32, y: i32) -> bool {
         let visible = taskbar::is_visible(window);
         let in_place = taskbar::window_rect(window).is_some_and(|r| r.left == x && r.top == y);
         let above = ZOrder::is_above(window, self.taskbar, taskbar::window_above);
         match pill_show::step(visible, above, in_place) {
             PillShowStep::Show => {
                 taskbar::move_hidden(window, x, y);
-                if let Some(pill) = self.pill.as_ref() {
+                if let Some(pill) = self.pill.as_mut() {
+                    pill.hidden = false;
                     let _ = pill.component.show();
                     taskbar::raise_to(window, x, y);
                     pill.component.window().request_redraw();
@@ -818,20 +946,18 @@ impl Host {
         };
         if lost {
             if never_came {
-                // Said once until a window comes, so a window that never does is not written
-                // about every two seconds.
-                if !self.tooltip_failed {
+                // Said once until a window comes.
+                if self.tooltip_remake.failed(self.started.elapsed()) {
                     self.diagnostics.warn(
                         &catalogue::P108,
                         "the tooltip's window did not come, so a new one is made",
                     );
                 }
-                self.tooltip_failed = true;
             }
             self.drop_tooltip();
         }
         if found {
-            self.tooltip_failed = false;
+            self.tooltip_remake.reset();
             // The pointer rested while the window was on its way: it opens now.
             if self.hover.is_open() {
                 self.open_tooltip(SCALE_TRIES);
@@ -840,12 +966,13 @@ impl Host {
         if self.tooltip.is_some() || self.taskbar == 0 || born::is_pending() {
             return;
         }
-        if self.pill.as_ref().is_none_or(|pill| pill.window.is_none()) {
+        if self.pill.as_ref().is_none_or(|pill| pill.window.is_none())
+            || !self.tooltip_remake.may_try(self.started.elapsed())
+        {
             return;
         }
         match TooltipWindow::create(self.taskbar) {
             Ok(tooltip) => {
-                self.tooltip_failed = false;
                 tooltip.set_text(&self.tooltip_text);
                 self.tooltip = Some(tooltip);
                 self.find_timer.start(TimerMode::Repeated, FIND_POLL, || {
@@ -853,11 +980,10 @@ impl Host {
                 });
             }
             Err(_) => {
-                if !self.tooltip_failed {
+                if self.tooltip_remake.failed(self.started.elapsed()) {
                     self.diagnostics
                         .warn(&catalogue::P108, "the tooltip's window could not be made");
                 }
-                self.tooltip_failed = true;
             }
         }
     }
@@ -1037,7 +1163,7 @@ impl Host {
         }
     }
 
-    /// Copies the diagnostics to the clipboard; a failure is logged as one fixed line.
+    /// Copies the diagnostics to the clipboard, on a thread; a failure is logged as one fixed line.
     fn copy_diagnostics(&self) {
         let dpi = taskbar::dpi_of(self.taskbar);
         let facts = Facts {
@@ -1048,7 +1174,7 @@ impl Host {
             claude: self.claude_state,
             copilot: self.copilot_state,
         };
-        copy_diagnostics::copy(self.messages.unwrap_or(0), &facts, &self.diagnostics);
+        copy_diagnostics::start(self.messages.unwrap_or(0), facts, self.diagnostics.clone());
     }
 
     /// Runs the connect flow on its own thread, as it has boxes to wait on. When it is done the
@@ -1096,22 +1222,26 @@ impl Host {
         }
     }
 
-    /// Saves the change through Core and asks the app host to draw it at once. The redraw is
-    /// asked for once this tracker is let go: made now, its snapshot would wait for the tracker
-    /// and could land after a newer one. So is the error box, a modal loop.
-    fn change_config(&mut self, change: ConfigChange) {
-        match pill_menu::change_config(&self.config_file, change) {
-            Ok(true) => Timer::single_shot(Duration::ZERO, app_host::redraw),
+    /// Saves the change through Core on the files' thread, in the order the changes were chosen,
+    /// then asks the app host to draw it at once: that redraw's gather comes after the save.
+    fn change_config(&self, change: ConfigChange) {
+        let file = self.config_file.clone();
+        let diagnostics = self.diagnostics.clone();
+        // Handing over to the UI thread fails only when the event loop has ended.
+        disk_worker::save(move || match pill_menu::change_config(&file, change) {
+            Ok(true) => {
+                let _ = slint::invoke_from_event_loop(app_host::redraw);
+            }
             Ok(false) => {}
             Err(error) => {
-                self.diagnostics.warn(
+                diagnostics.warn(
                     &catalogue::F102,
                     "config.json was not changed: it could not be read or saved",
                 );
                 let text = pill_menu::error_text(&error);
-                Timer::single_shot(Duration::ZERO, move || error_box(text, MENU_TRIES));
+                let _ = slint::invoke_from_event_loop(move || error_box(text, MENU_TRIES));
             }
-        }
+        });
     }
 
     fn on_win_event(&mut self, event: WinEvent) {
@@ -1140,7 +1270,12 @@ impl Host {
 
     fn on_broadcast(&mut self, broadcast: Broadcast) {
         match broadcast {
-            Broadcast::TaskbarCreated => self.tick(),
+            Broadcast::TaskbarCreated => self.on_tick(),
+            Broadcast::Locked(locked) => {
+                self.lock_check.told();
+                self.note_unseen(Unseen::Locked, locked);
+            }
+            Broadcast::DisplayOff(off) => self.note_unseen(Unseen::DisplayOff, off),
             Broadcast::DisplayChanged => {
                 self.drop_anchors();
                 self.ask();

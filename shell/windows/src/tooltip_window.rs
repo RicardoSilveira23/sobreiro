@@ -127,9 +127,13 @@ impl TooltipWindow {
             .set_size(LogicalSize::new(width, height));
     }
 
-    /// Hides it, through the toolkit.
+    /// Hides it, through the toolkit. A window still on its way is left alone, and is hidden when
+    /// `find` has it: hidden before the toolkit made it, it would be made but never shown, and
+    /// `born` gives the owner, and lists it, at the first show only.
     pub fn hide(&self) {
-        let _ = self.component.hide();
+        if self.window.is_some() {
+            let _ = self.component.hide();
+        }
     }
 
     /// Shows it with its top left corner at (x, y): moved there while hidden, shown through the

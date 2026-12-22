@@ -1,7 +1,10 @@
 //! Runs what the app needs besides the taskbar: the places, the diagnostics log, the feed and its
 //! polls (each on a thread of its own, whose answer comes back through the event loop), the early
-//! read of Copilot's cache, the 30 second refresh, the theme and `config.json` read for drawing,
-//! and the broadcasts of the message window.
+//! read of Copilot's cache, the 30 second refresh, and the broadcasts of the message window.
+//!
+//! A redraw first gathers what it draws from (`config.json`, `usage.json`, the theme and the rest)
+//! on the files' thread (`disk_worker`), one gather at a time, and draws when it comes back; until
+//! then the last picture stays. Only the first, before the event loop, gathers where it stands.
 //!
 //! Each redraw makes one snapshot (`pill_feed::Snapshot`) and hands it to each part in turn: for
 //! now the pill (`pill_host`, which keeps the taskbar work), the tray icons (`tray_icons`), the
@@ -12,7 +15,7 @@
 //! the release build aborts on one.)
 //!
 //! Redraws come at the start, every 30 seconds, when a poll answers, when Copilot's cache is
-//! read early, after the menu changes the bar colour, when the flyout opens, and when Windows says
+//! read early, after the menu changes a setting, when the flyout opens, and when Windows says
 //! a setting, a display or the time changed.
 //!
 //! Windows calls back with no data of ours, so the host lives in a value of the UI thread. A
@@ -21,21 +24,29 @@ use crate::alerts;
 use crate::carried_bridge;
 use crate::clock;
 use crate::diagnostics::Diagnostics;
-use crate::pill_feed::{self, Feed, Run, Service, Snapshot, Surroundings};
+use crate::disk_worker;
+use crate::pill_feed::{self, ClaudeRead, Feed, Run, Service, Snapshot, Surroundings};
 use crate::pill_host;
 use crate::providers::{self, Locations};
+use crate::theme::Theme;
 use crate::tray_icons;
 use crate::usage_watch;
-use crate::win::local_zone::local_zone;
+use crate::win::local_zone::ZoneCache;
 use crate::win::taskbar::{self, Broadcast, MessageWindow};
 use crate::win::{locale, registry};
 use slint::{Timer, TimerMode};
+use sobreiro_core::config::AppConfig;
 use sobreiro_core::connect::connection;
 use sobreiro_core::copilot::copilot_provider::CopilotProvider;
 use sobreiro_core::diagnostics::catalogue;
+use sobreiro_core::display::ClockFormat;
 use sobreiro_core::io::bounded_read;
+use sobreiro_core::live::claude_provider::ClaudeProvider;
+use sobreiro_core::polling::Provider;
+use sobreiro_core::polling::gather_turns::GatherTurns;
 use sobreiro_core::polling::provider_poller::Finished;
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::process::ExitCode;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -55,6 +66,8 @@ pub fn run() -> Result<ExitCode, &'static str> {
     };
     let diagnostics = Arc::new(Diagnostics::new(&places.app.log_file()));
     let made = providers::make(&places, &diagnostics);
+    disk_worker::start(&diagnostics);
+    let claude = made.claude.clone();
     let copilot = made.copilot.clone();
     let feed = Feed::new(made.claude, made.copilot);
     taskbar::become_dpi_aware();
@@ -77,11 +90,14 @@ pub fn run() -> Result<ExitCode, &'static str> {
         config_file: places.app.config_file(),
     };
     let host = Host {
-        places,
+        places: Arc::new(places),
         diagnostics,
         feed,
+        claude,
         copilot,
+        turns: GatherTurns::default(),
         config_unreadable: false,
+        zone: ZoneCache::default(),
         refresh_timer: Timer::default(),
         _messages: messages,
     };
@@ -93,8 +109,10 @@ pub fn run() -> Result<ExitCode, &'static str> {
         return Err("PillNotStarted");
     }
     with_host(|host| {
-        // Drawn once with what is there, as 1.1 does.
-        host.redraw();
+        // Drawn once with what is there, as 1.1 does: a gather's answer needs the event loop, which
+        // is not there yet.
+        let gathered = Gathered::now(&host.places, host.feed.claude().as_ref());
+        host.draw(gathered);
         host.refresh_timer
             .start(TimerMode::Repeated, REFRESH, || with_host(Host::refresh));
     });
@@ -109,6 +127,7 @@ pub fn run() -> Result<ExitCode, &'static str> {
     pill_host::stop();
     tray_icons::stop();
     usage_watch::stop();
+    disk_worker::finish_saves();
     let host = HOST
         .try_with(|cell| cell.try_borrow_mut().map(|mut host| host.take()))
         .ok()
@@ -121,8 +140,8 @@ pub fn run() -> Result<ExitCode, &'static str> {
     })
 }
 
-/// Asks for a redraw: the host makes a snapshot and hands it to each part, now or a turn of the
-/// event loop later if it is busy.
+/// Asks for a redraw: the files are read on their own thread, and when they were the host makes a
+/// snapshot and hands it to each part.
 pub fn redraw() {
     with_host(Host::redraw);
 }
@@ -166,12 +185,21 @@ fn on_broadcast(broadcast: Broadcast) {
         // The taskbar work first, so the pill is placed before it is drawn again.
         if matches!(
             broadcast,
-            Broadcast::TaskbarCreated | Broadcast::DisplayChanged
+            Broadcast::TaskbarCreated
+                | Broadcast::DisplayChanged
+                | Broadcast::Locked(_)
+                | Broadcast::DisplayOff(_)
         ) {
             pill_host::on_broadcast(broadcast);
         }
         if broadcast == Broadcast::TaskbarCreated {
             tray_icons::on_taskbar_created();
+        }
+        if matches!(
+            broadcast,
+            Broadcast::SettingChanged | Broadcast::TimeChanged
+        ) {
+            with_host(|host| host.zone.forget());
         }
         if matches!(
             broadcast,
@@ -185,14 +213,51 @@ fn on_broadcast(broadcast: Broadcast) {
     });
 }
 
+/// What a redraw reads from files and from Windows' settings, away from the UI thread.
+struct Gathered {
+    config: AppConfig,
+    /// `config.json` could not be read, so `config` is the default.
+    config_unreadable: bool,
+    theme: Theme,
+    clock: ClockFormat,
+    credentials_file_exists: bool,
+    claude: ClaudeRead,
+}
+
+impl Gathered {
+    /// `config.json` is only read, and a file that cannot be read draws as the default.
+    fn now(places: &Locations, claude: &dyn Provider) -> Gathered {
+        let (config, config_unreadable) = pill_feed::config_for_display(&places.app.config_file());
+        Gathered {
+            config,
+            config_unreadable,
+            theme: registry::theme(),
+            clock: locale::clock_format(),
+            credentials_file_exists: places.claude.credentials_file().is_file(),
+            claude: ClaudeRead::new(claude, clock::now(), || {
+                // A file over the cap, like one that is no UTF-8, counts as no settings.
+                let text = bounded_read::read_file(&places.claude.settings_file())
+                    .ok()
+                    .and_then(|bytes| String::from_utf8(bytes).ok())
+                    .unwrap_or_default();
+                connection::state(&text, carried_bridge::own(&places.app).as_deref())
+            }),
+        }
+    }
+}
+
 struct Host {
-    places: Locations,
+    places: Arc<Locations>,
     diagnostics: Arc<Diagnostics>,
     feed: Feed,
+    /// Kept to tell the usage watch what is news.
+    claude: Arc<ClaudeProvider>,
+    turns: GatherTurns,
     /// Kept to read its cache ahead of the first poll.
     copilot: Arc<CopilotProvider>,
     /// `config.json` could not be read at the last redraw, so it is told once.
     config_unreadable: bool,
+    zone: ZoneCache,
     refresh_timer: Timer,
     /// The hidden window the broadcasts are heard on and the pill's menu is owned by; kept for as
     /// long as the host lives.
@@ -202,7 +267,12 @@ struct Host {
 impl Host {
     /// Switches both providers on, and reads Copilot's cache file ahead of the first poll.
     fn start_polls(&mut self) {
-        usage_watch::start(self.places.app.data_directory(), self.diagnostics.clone());
+        let claude = self.claude.clone();
+        usage_watch::start(
+            self.places.app.data_directory(),
+            self.diagnostics.clone(),
+            move || claude.is_news(),
+        );
         let runs = self.feed.start(clock::now());
         self.spawn(runs);
         let copilot = self.copilot.clone();
@@ -235,21 +305,25 @@ impl Host {
     }
 
     /// As 1.1's `OpenFlyout`: a reading over a minute old is fetched at once, and everything is
-    /// drawn again, so the flyout opens on figures read now.
+    /// drawn again. The flyout opens on its last snapshot, and the fresh one follows.
     fn flyout_opened(&mut self) {
         let runs = self.feed.flyout_opened(clock::now());
         self.spawn(runs);
         self.redraw();
     }
 
-    /// Each poll runs on a thread of its own, which may wait ten seconds for the network, and
-    /// its answer is handled on this thread again.
-    fn spawn(&self, runs: Vec<Run>) {
-        for Run { service, poll } in runs {
+    /// Each poll runs on a thread of its own, which may wait ten seconds for the network and a
+    /// moment for the file its reading is kept in. Its answer is handled on this thread again.
+    /// A poll whose thread cannot start is handed back as failed, so the next one is due after the
+    /// wait of a failure.
+    fn spawn(&mut self, runs: Vec<Run>) {
+        let mut left = VecDeque::from(runs);
+        while let Some(Run { service, poll }) = left.pop_front() {
+            let not_started = poll.if_not_started();
             let started = std::thread::Builder::new()
                 .name("poll".to_string())
                 .spawn(move || {
-                    let finished = poll.run();
+                    let finished = poll.run().keep(clock::now());
                     // Runs from the loop's first turn (see `run`), so the toolkit has its event
                     // loop and this fails only when the loop has ended: nothing is left to draw.
                     let _ = slint::invoke_from_event_loop(move || {
@@ -259,6 +333,7 @@ impl Host {
             if started.is_err() {
                 self.diagnostics
                     .warn(&catalogue::S102, "a thread for a poll could not start");
+                left.extend(self.feed.done(service, not_started, clock::now()).runs);
             }
         }
     }
@@ -275,39 +350,49 @@ impl Host {
         self.redraw();
     }
 
-    /// Reads `config.json`, the theme and the rest of what is drawn from, makes the snapshot and
-    /// hands it to each part. `config.json` is only read, and a file that cannot be read draws
-    /// as the default.
+    /// Starts a gather, or leaves it to the one under way to be followed by another.
     fn redraw(&mut self) {
-        let now = clock::now();
-        let (config, unreadable) = pill_feed::config_for_display(&self.places.app.config_file());
-        if unreadable != self.config_unreadable {
-            self.config_unreadable = unreadable;
-            if unreadable {
-                self.diagnostics.warn(
-                    &catalogue::F102,
-                    "config.json could not be read, so the defaults draw",
-                );
-            }
+        if self.turns.ask() {
+            self.gather();
         }
+    }
+
+    fn gather(&self) {
+        let places = self.places.clone();
+        let claude = self.feed.claude();
+        disk_worker::run(move || {
+            let gathered = Gathered::now(&places, claude.as_ref());
+            // Fails only when the event loop has ended: nothing is left to draw.
+            let _ = slint::invoke_from_event_loop(move || {
+                with_host(move |host| {
+                    host.draw(gathered);
+                    if host.turns.taken() {
+                        host.gather();
+                    }
+                });
+            });
+        });
+    }
+
+    /// Makes the snapshot from what was gathered and hands it to each part.
+    fn draw(&mut self, gathered: Gathered) {
+        let now = clock::now();
+        if gathered.config_unreadable && !self.config_unreadable {
+            self.diagnostics.warn(
+                &catalogue::F102,
+                "config.json could not be read, so the defaults draw",
+            );
+        }
+        self.config_unreadable = gathered.config_unreadable;
         let around = Surroundings {
-            theme: registry::theme(),
-            config,
-            zone: local_zone(now),
-            clock: locale::clock_format(),
-            credentials_file_exists: self.places.claude.credentials_file().is_file(),
+            theme: gathered.theme,
+            config: gathered.config,
+            zone: self.zone.local(now),
+            clock: gathered.clock,
+            credentials_file_exists: gathered.credentials_file_exists,
             copilot_reading: self.copilot.shown(),
         };
-        let settings = self.places.claude.settings_file();
-        let bridge = carried_bridge::own(&self.places.app);
-        let snapshot = Rc::new(self.feed.snapshot(now, around, || {
-            // A file over the cap, like one that is no UTF-8, counts as no settings.
-            let text = bounded_read::read_file(&settings)
-                .ok()
-                .and_then(|bytes| String::from_utf8(bytes).ok())
-                .unwrap_or_default();
-            connection::state(&text, bridge.as_deref())
-        }));
+        let snapshot = Rc::new(self.feed.snapshot(now, around, gathered.claude));
         // Each part takes the snapshot on its own and answers for its own failures.
         let parts: [fn(Rc<Snapshot>); 4] = [
             pill_host::show,

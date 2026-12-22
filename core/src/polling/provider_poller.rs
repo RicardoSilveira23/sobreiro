@@ -7,13 +7,14 @@
 //! 1. It calls [`ProviderPoller::tick`] now and then (1.x does every 30 seconds) and
 //!    [`ProviderPoller::flyout_opened`] when the flyout opens, each with the time.
 //! 2. When a call gives back a [`PollRun`], it runs it with [`PollRun::run`] on another
-//!    thread, because a poll may wait ten seconds for the network.
+//!    thread, because a poll may wait ten seconds for the network, and there it calls
+//!    [`Finished::keep`], because keeping a reading may wait for a file another program holds.
 //! 3. It hands what `run` gave back to [`ProviderPoller::done`], on the first thread again,
 //!    with the time it is then. [`Done`] says whether to draw again, what to write to the
-//!    debug log, and sometimes the next poll to run. `done` is also where a reading is kept,
-//!    and keeping one may wait a moment for a file another program holds.
+//!    debug log, and sometimes the next poll to run. A reading not kept yet is kept there.
 //!
-//! Every poll that is handed out must be run and handed back, the one in [`Done`] too: until
+//! A poll whose thread cannot start is handed back too, as [`PollRun::if_not_started`] made it.
+//! Every poll that is handed out must be handed back, the one in [`Done`] too: until
 //! then no other one starts, and the poller has no way to tell that a poll was lost.
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -35,6 +36,16 @@ pub struct PollRun {
 }
 
 impl PollRun {
+    /// What to hand back when this poll cannot be run, taken before the run is given to a thread
+    /// that may not start. It counts as a request that failed. Of this and the poll's own
+    /// answer, only the first handed back counts.
+    pub fn if_not_started(&self) -> Finished {
+        Finished {
+            cancelled: self.cancelled.clone(),
+            answer: Answer::NotStarted,
+        }
+    }
+
     /// The poll itself, with the schedule and the time it was started with. It may wait for
     /// the network. Calling it uses the run up: a poll runs once.
     pub fn run(self) -> Finished {
@@ -43,7 +54,7 @@ impl PollRun {
             .poll(&self.schedule, self.started, &self.cancelled);
         Finished {
             cancelled: self.cancelled,
-            answer,
+            answer: Answer::Ran(answer),
         }
     }
 }
@@ -52,7 +63,29 @@ impl PollRun {
 /// away, so the same answer cannot be handed back twice.
 pub struct Finished {
     cancelled: Arc<AtomicBool>,
-    answer: Result<ProviderPoll, Cancelled>,
+    answer: Answer,
+}
+
+impl Finished {
+    /// Keeps the reading now, on the thread the poll ran on, and not in [`ProviderPoller::done`].
+    /// A poll that was given up keeps nothing. One given up after this has kept its reading, which
+    /// was good when it came; the rest of its answer is dropped all the same.
+    #[must_use = "the answer still has to be handed back"]
+    pub fn keep(mut self, now: DateTime<Utc>) -> Finished {
+        if !self.cancelled.load(Ordering::SeqCst)
+            && let Answer::Ran(Ok(poll)) = &mut self.answer
+            && let Some(keep) = poll.keep.take()
+        {
+            keep(now);
+        }
+        self
+    }
+}
+
+enum Answer {
+    Ran(Result<ProviderPoll, Cancelled>),
+    /// The poll never ran.
+    NotStarted,
 }
 
 /// What handing an answer back came to.
@@ -186,14 +219,12 @@ impl ProviderPoller {
             return None;
         }
         match self.schedule {
-            Some(schedule)
-                if signed_out || !schedule.wait_until.is_some_and(|until| now < until) =>
-            {
+            Some(schedule) if signed_out || !schedule.is_waiting(now) => {
                 // A sign-out's poll sends no request, so its answer must not clear a wait the
                 // service asked for: the next sign-in still has to respect it.
                 let held_wait = schedule
                     .wait_until
-                    .filter(|until| signed_out && now < *until);
+                    .filter(|_| signed_out && schedule.is_waiting(now));
                 self.start_poll(schedule, now, held_wait)
             }
             _ => None,
@@ -231,7 +262,7 @@ impl ProviderPoller {
     }
 
     /// Takes the answer of the poll under way, at `now`: the time it is handled, which is
-    /// the time a reading is kept with.
+    /// the time a reading is kept with when [`Finished::keep`] has not kept it.
     pub fn done(&mut self, finished: Finished, now: DateTime<Utc>) -> Done {
         // The answer belongs to the poll under way when both hold the very same flag. An
         // answer from anywhere else does nothing.
@@ -250,14 +281,26 @@ impl ProviderPoller {
             return Done::dropped(self.tick(now));
         }
 
+        let ran = matches!(finished.answer, Answer::Ran(_));
         let poll = match finished.answer {
-            Ok(poll) => poll,
+            Answer::Ran(Ok(poll)) => poll,
             // A poll gives itself up only when it is told to, and this one was not told.
             // It counts as a request that failed, from the moment it started.
-            Err(Cancelled) => ProviderPoll {
+            Answer::Ran(Err(Cancelled)) => ProviderPoll {
                 schedule: running.schedule.after_failure(running.started),
                 state: ProviderState::BadAnswer,
                 log: format!("{} poll was cancelled", self.provider.name()),
+                keep: None,
+            },
+            // Nothing was learnt of the service, so the state stays. The shell tells the log.
+            // Nor was a refused sign-in changed: it is still not sent again.
+            Answer::NotStarted => ProviderPoll {
+                schedule: LiveSchedule {
+                    refused: running.schedule.refused,
+                    ..running.schedule.after_failure(now)
+                },
+                state: self.state,
+                log: String::new(),
                 keep: None,
             },
         };
@@ -279,7 +322,7 @@ impl ProviderPoller {
         };
         Done {
             changed: true,
-            log: Some(poll.log),
+            log: ran.then_some(poll.log),
             next,
         }
     }

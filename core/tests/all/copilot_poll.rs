@@ -15,13 +15,15 @@ use sobreiro_core::copilot::copilot_sign_in::{
     CopilotSignIn, CopilotSourceKind, SignInFailed, TokenSearch,
 };
 use sobreiro_core::copilot::copilot_usage_client::CopilotUsageClient;
+use sobreiro_core::diagnostics::catalogue::copilot_state;
 use sobreiro_core::io::http::{Answer, NoAnswer};
 use sobreiro_core::live::live_schedule::LiveSchedule;
 use sobreiro_core::live::live_usage_client::Cancelled;
 use sobreiro_core::polling::ProviderState;
 
 use crate::{
-    FakeSender, H, M, NONE, ScheduleRow, at_ticks, reply, schedule_of, time, too_many_requests,
+    FakeSender, H, M, NONE, ScheduleRow, as_a_row_holds, at_ticks, reply, schedule_of, time,
+    too_many_requests,
 };
 
 const BUSINESS: &str = concat!(
@@ -291,10 +293,38 @@ fn several_tokens_in_one_source_log_the_last_result() {
         answers(&[(401, ""), (200, FREE)]),
         vec![source(Gh, &["A", "B"])],
     );
-    assert_eq!(result.state, ProviderState::Refused);
+    assert_eq!(result.state, ProviderState::NoBudget);
     assert_eq!(
         result.log,
-        "copilot Refused env=skipped credential-manager=skipped gh=no-budget"
+        "copilot NoBudget env=skipped credential-manager=skipped gh=no-budget"
+    );
+}
+
+#[test]
+fn a_plan_without_a_budget_is_no_error() {
+    let (result, _) = run(|| reply(200, FREE), vec![source(Gh, &["C"])]);
+    assert_eq!(result.state, ProviderState::NoBudget);
+    assert_eq!(copilot_state(result.state), None);
+    assert_eq!(result.schedule.next_due, now() + minutes(5));
+    assert_eq!(result.schedule.misses, 1);
+}
+
+#[test]
+fn an_answer_in_an_unknown_shape_is_told_even_after_a_plan_without_a_budget() {
+    let renamed = "{\"quota_snapshots\":{\"credits\":{\"entitlement\":15000}}}";
+    let asked = AtomicUsize::new(0);
+    let (result, _) = run(
+        move || match asked.fetch_add(1, Ordering::SeqCst) {
+            0 => reply(200, FREE),
+            _ => reply(200, renamed),
+        },
+        vec![source(Env, &["A"]), source(Gh, &["B"])],
+    );
+    assert_eq!(result.state, ProviderState::BadAnswer);
+    assert!(copilot_state(result.state).is_some());
+    assert_eq!(
+        result.log,
+        "copilot BadAnswer env=no-budget credential-manager=skipped gh=unknown"
     );
 }
 
@@ -556,9 +586,9 @@ fn a_poll_answers_as_the_csharp_did() {
         ("one token", "none", "none", &["404"], (0, NONE, 0, NONE, NONE, 0), 1, P::Refused, "copilot Refused env=refused credential-manager=none gh=none", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
         ("one token", "none", "none", &["404"], (0, -5 * M, 0, 0, NONE, 1), 1, P::Refused, "copilot Refused env=refused credential-manager=none gh=none", (5 * M, -5 * M, 0, 5 * M, NONE, 2), false),
         ("one token", "none", "none", &["404"], (0, NONE, 2, -M, NONE, 2), 1, P::Refused, "copilot Refused env=refused credential-manager=none gh=none", (5 * M, NONE, 2, 5 * M, NONE, 3), false),
-        ("one token", "none", "none", &["no budget"], (0, NONE, 0, NONE, NONE, 0), 1, P::Refused, "copilot Refused env=no-budget credential-manager=none gh=none", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
-        ("one token", "none", "none", &["no budget"], (0, -5 * M, 0, 0, NONE, 1), 1, P::Refused, "copilot Refused env=no-budget credential-manager=none gh=none", (5 * M, -5 * M, 0, 5 * M, NONE, 2), false),
-        ("one token", "none", "none", &["no budget"], (0, NONE, 2, -M, NONE, 2), 1, P::Refused, "copilot Refused env=no-budget credential-manager=none gh=none", (5 * M, NONE, 2, 5 * M, NONE, 3), false),
+        ("one token", "none", "none", &["no budget"], (0, NONE, 0, NONE, NONE, 0), 1, P::NoBudget, "copilot NoBudget env=no-budget credential-manager=none gh=none", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
+        ("one token", "none", "none", &["no budget"], (0, -5 * M, 0, 0, NONE, 1), 1, P::NoBudget, "copilot NoBudget env=no-budget credential-manager=none gh=none", (5 * M, -5 * M, 0, 5 * M, NONE, 2), false),
+        ("one token", "none", "none", &["no budget"], (0, NONE, 2, -M, NONE, 2), 1, P::NoBudget, "copilot NoBudget env=no-budget credential-manager=none gh=none", (5 * M, NONE, 2, 5 * M, NONE, 3), false),
         ("one token", "none", "none", &["429"], (0, NONE, 0, NONE, NONE, 0), 1, P::RateLimited, "copilot RateLimited env=rate-limited credential-manager=skipped gh=skipped", (5 * M, NONE, 1, 5 * M, NONE, 1), false),
         ("one token", "none", "none", &["429"], (0, -5 * M, 0, 0, NONE, 1), 1, P::RateLimited, "copilot RateLimited env=rate-limited credential-manager=skipped gh=skipped", (5 * M, -5 * M, 1, 5 * M, NONE, 2), false),
         ("one token", "none", "none", &["429"], (0, NONE, 2, -M, NONE, 2), 1, P::RateLimited, "copilot RateLimited env=rate-limited credential-manager=skipped gh=skipped", (20 * M, NONE, 3, 20 * M, NONE, 3), false),
@@ -577,9 +607,9 @@ fn a_poll_answers_as_the_csharp_did() {
         ("one token", "none", "none", &["500"], (0, NONE, 0, NONE, NONE, 0), 1, P::BadAnswer, "copilot BadAnswer env=failed credential-manager=skipped gh=skipped", (2 * M, NONE, 0, 2 * M, NONE, 1), false),
         ("one token", "none", "none", &["500"], (0, -5 * M, 0, 0, NONE, 1), 1, P::BadAnswer, "copilot BadAnswer env=failed credential-manager=skipped gh=skipped", (2 * M, -5 * M, 0, 2 * M, NONE, 2), false),
         ("one token", "none", "none", &["500"], (0, NONE, 2, -M, NONE, 2), 1, P::BadAnswer, "copilot BadAnswer env=failed credential-manager=skipped gh=skipped", (2 * M, NONE, 2, 2 * M, NONE, 3), false),
-        ("one token", "none", "none", &["200 unexpected"], (0, NONE, 0, NONE, NONE, 0), 1, P::Refused, "copilot Refused env=no-budget credential-manager=none gh=none", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
-        ("one token", "none", "none", &["200 unexpected"], (0, -5 * M, 0, 0, NONE, 1), 1, P::Refused, "copilot Refused env=no-budget credential-manager=none gh=none", (5 * M, -5 * M, 0, 5 * M, NONE, 2), false),
-        ("one token", "none", "none", &["200 unexpected"], (0, NONE, 2, -M, NONE, 2), 1, P::Refused, "copilot Refused env=no-budget credential-manager=none gh=none", (5 * M, NONE, 2, 5 * M, NONE, 3), false),
+        ("one token", "none", "none", &["200 unexpected"], (0, NONE, 0, NONE, NONE, 0), 1, P::BadAnswer, "copilot BadAnswer env=unknown credential-manager=none gh=none", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
+        ("one token", "none", "none", &["200 unexpected"], (0, -5 * M, 0, 0, NONE, 1), 1, P::BadAnswer, "copilot BadAnswer env=unknown credential-manager=none gh=none", (5 * M, -5 * M, 0, 5 * M, NONE, 2), false),
+        ("one token", "none", "none", &["200 unexpected"], (0, NONE, 2, -M, NONE, 2), 1, P::BadAnswer, "copilot BadAnswer env=unknown credential-manager=none gh=none", (5 * M, NONE, 2, 5 * M, NONE, 3), false),
         ("one token", "none", "none", &["200 not json"], (0, NONE, 0, NONE, NONE, 0), 1, P::BadAnswer, "copilot BadAnswer env=failed credential-manager=skipped gh=skipped", (2 * M, NONE, 0, 2 * M, NONE, 1), false),
         ("one token", "none", "none", &["200 not json"], (0, -5 * M, 0, 0, NONE, 1), 1, P::BadAnswer, "copilot BadAnswer env=failed credential-manager=skipped gh=skipped", (2 * M, -5 * M, 0, 2 * M, NONE, 2), false),
         ("one token", "none", "none", &["200 not json"], (0, NONE, 2, -M, NONE, 2), 1, P::BadAnswer, "copilot BadAnswer env=failed credential-manager=skipped gh=skipped", (2 * M, NONE, 2, 2 * M, NONE, 3), false),
@@ -590,14 +620,14 @@ fn a_poll_answers_as_the_csharp_did() {
         ("none", "none", "one token", &["401"], (0, NONE, 0, NONE, NONE, 0), 1, P::Refused, "copilot Refused env=none credential-manager=none gh=refused", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
         ("none", "none", "one token", &["429 after 600"], (0, NONE, 0, NONE, NONE, 0), 1, P::RateLimited, "copilot RateLimited env=none credential-manager=none gh=rate-limited", (10 * M, NONE, 1, 10 * M, NONE, 1), false),
         ("none", "none", "one token", &["no route"], (0, NONE, 0, NONE, NONE, 0), 1, P::Offline, "copilot Offline env=none credential-manager=none gh=unreachable", (2 * M, NONE, 0, 2 * M, NONE, 1), false),
-        ("none", "none", "one token", &["no budget"], (0, NONE, 0, NONE, NONE, 0), 1, P::Refused, "copilot Refused env=none credential-manager=none gh=no-budget", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
+        ("none", "none", "one token", &["no budget"], (0, NONE, 0, NONE, NONE, 0), 1, P::NoBudget, "copilot NoBudget env=none credential-manager=none gh=no-budget", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
         ("two tokens", "none", "none", &["401", "ok"], (0, NONE, 0, NONE, NONE, 0), 2, P::Ok, "copilot Ok env=ok credential-manager=skipped gh=skipped", (5 * M, 0, 0, NONE, NONE, 0), true),
         ("two tokens", "none", "none", &["401", "ok"], (0, -5 * M, 0, 0, NONE, 1), 2, P::Ok, "copilot Ok env=ok credential-manager=skipped gh=skipped", (5 * M, 0, 0, NONE, NONE, 0), true),
         ("two tokens", "none", "none", &["no budget", "ok"], (0, NONE, 0, NONE, NONE, 0), 2, P::Ok, "copilot Ok env=ok credential-manager=skipped gh=skipped", (5 * M, 0, 0, NONE, NONE, 0), true),
         ("two tokens", "none", "none", &["no budget", "ok"], (0, -5 * M, 0, 0, NONE, 1), 2, P::Ok, "copilot Ok env=ok credential-manager=skipped gh=skipped", (5 * M, 0, 0, NONE, NONE, 0), true),
         ("two tokens", "none", "none", &["401", "401"], (0, NONE, 0, NONE, NONE, 0), 2, P::Refused, "copilot Refused env=refused credential-manager=none gh=none", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
         ("two tokens", "none", "none", &["401", "401"], (0, NONE, 2, -M, NONE, 2), 2, P::Refused, "copilot Refused env=refused credential-manager=none gh=none", (5 * M, NONE, 2, 5 * M, NONE, 3), false),
-        ("two tokens", "none", "none", &["no budget", "401"], (0, NONE, 0, NONE, NONE, 0), 2, P::Refused, "copilot Refused env=refused credential-manager=none gh=none", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
+        ("two tokens", "none", "none", &["no budget", "401"], (0, NONE, 0, NONE, NONE, 0), 2, P::NoBudget, "copilot NoBudget env=refused credential-manager=none gh=none", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
         ("two tokens", "none", "none", &["401", "429 after 600"], (0, NONE, 0, NONE, NONE, 0), 2, P::RateLimited, "copilot RateLimited env=rate-limited credential-manager=skipped gh=skipped", (10 * M, NONE, 1, 10 * M, NONE, 1), false),
         ("two tokens", "none", "none", &["401", "429 after 600"], (0, NONE, 2, -M, NONE, 2), 2, P::RateLimited, "copilot RateLimited env=rate-limited credential-manager=skipped gh=skipped", (20 * M, NONE, 3, 20 * M, NONE, 3), false),
         ("two tokens", "none", "none", &["401", "429"], (0, NONE, 0, NONE, NONE, 0), 2, P::RateLimited, "copilot RateLimited env=rate-limited credential-manager=skipped gh=skipped", (5 * M, NONE, 1, 5 * M, NONE, 1), false),
@@ -606,8 +636,8 @@ fn a_poll_answers_as_the_csharp_did() {
         ("two tokens", "none", "none", &["401", "500"], (0, NONE, 0, NONE, NONE, 0), 2, P::BadAnswer, "copilot BadAnswer env=failed credential-manager=skipped gh=skipped", (2 * M, NONE, 0, 2 * M, NONE, 1), false),
         ("two tokens", "none", "none", &["401", "200 not json"], (0, NONE, 0, NONE, NONE, 0), 2, P::BadAnswer, "copilot BadAnswer env=failed credential-manager=skipped gh=skipped", (2 * M, NONE, 0, 2 * M, NONE, 1), false),
         ("two tokens", "none", "none", &["ok", "ok"], (0, NONE, 0, NONE, NONE, 0), 1, P::Ok, "copilot Ok env=ok credential-manager=skipped gh=skipped", (5 * M, 0, 0, NONE, NONE, 0), true),
-        ("two tokens", "none", "none", &["no budget", "no budget"], (0, NONE, 0, NONE, NONE, 0), 2, P::Refused, "copilot Refused env=no-budget credential-manager=none gh=none", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
-        ("two tokens", "none", "none", &["no budget", "no budget"], (0, -5 * M, 0, 0, NONE, 1), 2, P::Refused, "copilot Refused env=no-budget credential-manager=none gh=none", (5 * M, -5 * M, 0, 5 * M, NONE, 2), false),
+        ("two tokens", "none", "none", &["no budget", "no budget"], (0, NONE, 0, NONE, NONE, 0), 2, P::NoBudget, "copilot NoBudget env=no-budget credential-manager=none gh=none", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
+        ("two tokens", "none", "none", &["no budget", "no budget"], (0, -5 * M, 0, 0, NONE, 1), 2, P::NoBudget, "copilot NoBudget env=no-budget credential-manager=none gh=none", (5 * M, -5 * M, 0, 5 * M, NONE, 2), false),
         ("none", "two tokens", "none", &["404", "ok"], (0, NONE, 0, NONE, NONE, 0), 2, P::Ok, "copilot Ok env=none credential-manager=ok gh=skipped", (5 * M, 0, 0, NONE, NONE, 0), true),
         ("none", "none", "two tokens", &["403", "429 after 30"], (0, NONE, 0, NONE, NONE, 0), 2, P::RateLimited, "copilot RateLimited env=none credential-manager=none gh=rate-limited", (5 * M, NONE, 1, 5 * M, NONE, 1), false),
         ("one token", "one token", "one token", &["401", "401", "401"], (0, NONE, 0, NONE, NONE, 0), 3, P::Refused, "copilot Refused env=refused credential-manager=refused gh=refused", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
@@ -620,7 +650,7 @@ fn a_poll_answers_as_the_csharp_did() {
         ("one token", "one token", "one token", &["401", "429 after 600"], (0, NONE, 0, NONE, NONE, 0), 2, P::RateLimited, "copilot RateLimited env=refused credential-manager=rate-limited gh=skipped", (10 * M, NONE, 1, 10 * M, NONE, 1), false),
         ("one token", "one token", "one token", &["401", "429 after 600"], (0, NONE, 2, -M, NONE, 2), 2, P::RateLimited, "copilot RateLimited env=refused credential-manager=rate-limited gh=skipped", (20 * M, NONE, 3, 20 * M, NONE, 3), false),
         ("one token", "one token", "one token", &["401", "401", "no route"], (0, NONE, 0, NONE, NONE, 0), 3, P::Offline, "copilot Offline env=refused credential-manager=refused gh=unreachable", (2 * M, NONE, 0, 2 * M, NONE, 1), false),
-        ("one token", "one token", "one token", &["no budget", "no budget", "no budget"], (0, NONE, 0, NONE, NONE, 0), 3, P::Refused, "copilot Refused env=no-budget credential-manager=no-budget gh=no-budget", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
+        ("one token", "one token", "one token", &["no budget", "no budget", "no budget"], (0, NONE, 0, NONE, NONE, 0), 3, P::NoBudget, "copilot NoBudget env=no-budget credential-manager=no-budget gh=no-budget", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
         ("one token", "none", "one token", &["401", "ok"], (0, NONE, 0, NONE, NONE, 0), 2, P::Ok, "copilot Ok env=refused credential-manager=none gh=ok", (5 * M, 0, 0, NONE, NONE, 0), true),
         ("error", "none", "one token", &["ok"], (0, NONE, 0, NONE, NONE, 0), 1, P::Ok, "copilot Ok env=error credential-manager=none gh=ok", (5 * M, 0, 0, NONE, NONE, 0), true),
         ("error", "none", "one token", &["ok"], (0, -5 * M, 0, 0, NONE, 1), 1, P::Ok, "copilot Ok env=error credential-manager=none gh=ok", (5 * M, 0, 0, NONE, NONE, 0), true),
@@ -630,7 +660,7 @@ fn a_poll_answers_as_the_csharp_did() {
         ("none", "error", "two tokens", &["401", "ok"], (0, NONE, 0, NONE, NONE, 0), 2, P::Ok, "copilot Ok env=none credential-manager=error gh=ok", (5 * M, 0, 0, NONE, NONE, 0), true),
         ("one token", "error", "none", &["401"], (0, NONE, 0, NONE, NONE, 0), 1, P::Refused, "copilot Refused env=refused credential-manager=error gh=none", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
         ("one token", "error", "none", &["401"], (0, -5 * M, 0, 0, NONE, 1), 1, P::Refused, "copilot Refused env=refused credential-manager=error gh=none", (5 * M, -5 * M, 0, 5 * M, NONE, 2), false),
-        ("one token", "no token", "none", &["no budget"], (0, NONE, 0, NONE, NONE, 0), 1, P::Refused, "copilot Refused env=no-budget credential-manager=no-token gh=none", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
+        ("one token", "no token", "none", &["no budget"], (0, NONE, 0, NONE, NONE, 0), 1, P::NoBudget, "copilot NoBudget env=no-budget credential-manager=no-token gh=none", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
         ("one token", "none", "error", &["401"], (0, NONE, 0, NONE, NONE, 0), 1, P::Refused, "copilot Refused env=refused credential-manager=none gh=error", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
         ("two tokens", "two tokens", "two tokens", &["401", "401", "401", "401", "401", "401"], (0, NONE, 0, NONE, NONE, 0), 6, P::Refused, "copilot Refused env=refused credential-manager=refused gh=refused", (5 * M, NONE, 0, 5 * M, NONE, 1), false),
         ("two tokens", "two tokens", "two tokens", &["401", "401", "401", "401", "401", "401"], (0, -5 * M, 0, 0, NONE, 1), 6, P::Refused, "copilot Refused env=refused credential-manager=refused gh=refused", (5 * M, -5 * M, 0, 5 * M, NONE, 2), false),
@@ -677,7 +707,11 @@ fn a_poll_answers_as_the_csharp_did() {
         assert_eq!(sender.seen().len(), sent, "{row}: requests sent");
         assert_eq!(result.state, state, "{row}: state");
         assert_eq!(result.log, log, "{row}: log");
-        assert_eq!(result.schedule, schedule_of(after), "{row}: schedule");
+        assert_eq!(
+            as_a_row_holds(result.schedule),
+            schedule_of(after),
+            "{row}: schedule"
+        );
         assert_eq!(result.reading.is_some(), reads, "{row}: reading");
     }
 }

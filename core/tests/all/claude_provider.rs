@@ -18,8 +18,8 @@ use sobreiro_core::polling::{Provider, ProviderState, Trace};
 use sobreiro_core::usage::{RateLimits, UsageSnapshot, usage_file};
 
 use crate::{
-    FakeSender, H, M, NO_EXPIRY, NONE, S, ScheduleRow, TestFolder, at_ticks, hold_alone, reply,
-    schedule_of, time, window, window_seen,
+    FakeSender, H, M, NO_EXPIRY, NONE, S, ScheduleRow, TestFolder, as_a_row_holds, at_ticks,
+    hold_alone, reply, schedule_of, time, window, window_seen,
 };
 
 const SECRET: &str = "sk-ant-oat01-SECRETVALUE";
@@ -170,6 +170,24 @@ fn the_reading_reaches_usage_json_only_through_keep() {
     assert_eq!(limits.len(), 1);
     assert_eq!(limits[0].kind, LimitKind::Session);
     assert_eq!(limits[0].percent, 27.0);
+}
+
+#[test]
+fn a_save_of_our_own_is_no_news_once_the_limits_were_read_and_a_later_write_is() {
+    let fixture = Fixture::new("news");
+    let provider = fixture.provider(ok());
+    assert!(provider.is_news(), "a file that cannot be read");
+    let poll = provider.poll(&start(), now(), &not_cancelled()).unwrap();
+    (poll.keep.unwrap())(now());
+    assert!(provider.is_news(), "saved and not read yet");
+    let _ = provider.limits(now());
+    assert!(!provider.is_news());
+
+    // The bridge writes the same figures a second later.
+    let mut stored = usage_file::read(&fixture.usage_path()).unwrap();
+    stored.observed_at += TimeDelta::seconds(1);
+    usage_file::write(&fixture.usage_path(), &stored).unwrap();
+    assert!(provider.is_news());
 }
 
 #[test]
@@ -688,7 +706,7 @@ fn a_poll_through_the_provider_answers_as_the_csharp_did() {
         }
         assert_eq!(poll.state, state, "{row}");
         assert_eq!(poll.log, log, "{row}");
-        assert_eq!(poll.schedule, schedule_of(after), "{row}");
+        assert_eq!(as_a_row_holds(poll.schedule), schedule_of(after), "{row}");
         assert_eq!(poll.keep.is_some(), keeps, "{row}");
         if let Some(keep) = poll.keep {
             keep(at_ticks(3 * S));

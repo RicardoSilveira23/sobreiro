@@ -4,7 +4,7 @@
 //! Nothing it hands to the log or the trace holds a token or the words of an error.
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
@@ -39,8 +39,8 @@ pub struct ClaudeProvider {
     /// The last `usage.json` that could be read, shown again while the file cannot be.
     ///
     /// A `Mutex` lets one thread at a time at what is inside. The provider is shared between
-    /// the thread that draws and the one a poll runs on, and Rust lets a shared value be
-    /// changed only through something like this. Only [`Provider::limits`] uses it.
+    /// the thread that gathers what is drawn and others, and Rust lets a shared value be
+    /// changed only through something like this. Only [`Provider::limits`] changes it.
     last: Mutex<Option<UsageSnapshot>>,
     /// What the last keep came to, so that a failure that repeats poll after poll is written
     /// once, and written again after a keep that succeeded.
@@ -83,6 +83,22 @@ impl ClaudeProvider {
             trace,
             last: Mutex::new(None),
             stored: Arc::new(Mutex::new(LogQuiet::new())),
+        }
+    }
+
+    /// Whether `usage.json` holds something else than the limits were last made from, or cannot be
+    /// read now. After a poll's own save was drawn it does not.
+    pub fn is_news(&self) -> bool {
+        let read = usage_file::read(&self.usage_path);
+        read.is_none() || read != *self.last()
+    }
+
+    /// A lock is "poisoned" when a thread stopped with an error while it held it. What is inside
+    /// is still a whole snapshot or none, so it is used all the same.
+    fn last(&self) -> MutexGuard<'_, Option<UsageSnapshot>> {
+        match self.last.lock() {
+            Ok(last) => last,
+            Err(poisoned) => poisoned.into_inner(),
         }
     }
 }
@@ -128,12 +144,7 @@ impl Provider for ClaudeProvider {
     }
 
     fn limits(&self, now: DateTime<Utc>) -> Vec<Limit> {
-        // A lock is "poisoned" when a thread stopped with an error while it held it. What is
-        // inside is still a whole snapshot or none, so it is used all the same.
-        let mut last = match self.last.lock() {
-            Ok(last) => last,
-            Err(poisoned) => poisoned.into_inner(),
-        };
+        let mut last = self.last();
         if let Some(read) = usage_file::read(&self.usage_path) {
             *last = Some(read);
         }
@@ -146,9 +157,8 @@ impl Provider for ClaudeProvider {
 /// period it replaces the stored session and weekly windows whatever their percentage.
 ///
 /// A `usage.json` the bridge holds is tried once more, fifty milliseconds later: the one
-/// place where a provider waits, on the thread that handles the answer, as in 1.x. Still
-/// held, this reading is skipped and not written over what the file keeps, the spend among
-/// it.
+/// place where a provider waits, on the thread that keeps the reading. Still held, this
+/// reading is skipped and not written over what the file keeps, the spend among it.
 fn store(usage_path: &Path, limits: &RateLimits, now: DateTime<Utc>) -> Stored {
     let stored = match usage_file::read_for_merge(usage_path) {
         ForMerge::SafeToWrite(stored) => stored,

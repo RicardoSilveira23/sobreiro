@@ -422,32 +422,33 @@ fn every_status_answers_as_the_csharp_did() {
 
 #[test]
 fn every_body_answers_as_the_csharp_did() {
-    // What a body is, its bytes as they came with a 200, and the outcome.
+    // What a body is, its bytes as they came with a 200, and the outcome. Unlike the C#, an
+    // object that does not say it has no budget is unknown.
     let rows: &[(&str, &[u8], CopilotOutcome)] = &[
         ("plain, no type", b"{\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":15000,\"quota_remaining\":100}}}", CopilotOutcome::Ok),
         ("bom, no type", b"\xef\xbb\xbf{\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":15000,\"quota_remaining\":100}}}", CopilotOutcome::Ok),
         ("two boms, no type", b"\xef\xbb\xbf\xef\xbb\xbf{\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":15000,\"quota_remaining\":100}}}", CopilotOutcome::Failed),
         ("bom and nothing", b"\xef\xbb\xbf", CopilotOutcome::Failed),
-        ("bom and an empty object", b"\xef\xbb\xbf{}", CopilotOutcome::NoBudget),
+        ("bom and an empty object", b"\xef\xbb\xbf{}", CopilotOutcome::Unknown),
         ("utf-16 no bom, no type", b"{\x00\"\x00q\x00u\x00o\x00t\x00a\x00_\x00s\x00n\x00a\x00p\x00s\x00h\x00o\x00t\x00s\x00\"\x00:\x00{\x00\"\x00p\x00r\x00e\x00m\x00i\x00u\x00m\x00_\x00i\x00n\x00t\x00e\x00r\x00a\x00c\x00t\x00i\x00o\x00n\x00s\x00\"\x00:\x00{\x00\"\x00e\x00n\x00t\x00i\x00t\x00l\x00e\x00m\x00e\x00n\x00t\x00\"\x00:\x001\x005\x000\x000\x000\x00,\x00\"\x00q\x00u\x00o\x00t\x00a\x00_\x00r\x00e\x00m\x00a\x00i\x00n\x00i\x00n\x00g\x00\"\x00:\x001\x000\x000\x00}\x00}\x00}\x00", CopilotOutcome::Failed),
         ("bad byte in another text", b"{\"x\":\"a\xffb\",\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":15000,\"quota_remaining\":100}}}", CopilotOutcome::Ok),
         ("bad byte outside a text", b"{\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":15000,\"quota_remaining\":100}}}\xff", CopilotOutcome::Failed),
-        ("bad byte in a key", b"{\"quota_snap\xffshots\":{\"premium_interactions\":{\"entitlement\":15000,\"quota_remaining\":100}}}", CopilotOutcome::NoBudget),
+        ("bad byte in a key", b"{\"quota_snap\xffshots\":{\"premium_interactions\":{\"entitlement\":15000,\"quota_remaining\":100}}}", CopilotOutcome::Unknown),
         ("bad byte in the stamp", b"{\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":15000,\"quota_remaining\":100,\"timestamp_utc\":\"2026-11-10T09:25:19\xffZ\"}}}", CopilotOutcome::Ok),
         ("empty", b"", CopilotOutcome::Failed),
         ("spaces", b"  ", CopilotOutcome::Failed),
         ("nul after", b"{\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":15000,\"quota_remaining\":100}}}\x00", CopilotOutcome::Failed),
         ("line end after", b"{\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":15000,\"quota_remaining\":100}}}\r\n", CopilotOutcome::Ok),
-        ("empty object", b"{}", CopilotOutcome::NoBudget),
-        ("empty object and a line end", b"{}\n", CopilotOutcome::NoBudget),
+        ("empty object", b"{}", CopilotOutcome::Unknown),
+        ("empty object and a line end", b"{}\n", CopilotOutcome::Unknown),
         ("empty object and a letter", b"{} x", CopilotOutcome::Failed),
         ("empty object and a bad byte", b"{}\xff", CopilotOutcome::Failed),
         ("empty object twice", b"{}{}", CopilotOutcome::Failed),
         ("object with a comma too many", b"{\"a\":1,}", CopilotOutcome::Failed),
         ("object with a comment", b"{/* c */}", CopilotOutcome::Failed),
         ("object too deep", b"{\"x\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", CopilotOutcome::Failed),
-        ("object just deep enough", b"{\"x\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", CopilotOutcome::NoBudget),
-        ("snapshots a number", b"{\"quota_snapshots\":5}", CopilotOutcome::NoBudget),
+        ("object just deep enough", b"{\"x\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", CopilotOutcome::Unknown),
+        ("snapshots a number", b"{\"quota_snapshots\":5}", CopilotOutcome::Unknown),
         ("a list", b"[]", CopilotOutcome::Failed),
         ("a list of an object", b"[{}]", CopilotOutcome::Failed),
         ("null", b"null", CopilotOutcome::Failed),
@@ -457,14 +458,14 @@ fn every_body_answers_as_the_csharp_did() {
         ("an open brace", b"{", CopilotOutcome::Failed),
         ("free", b"{\"quota_reset_at\":0,\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":0,\"has_quota\":false,\"remaining\":0}}}", CopilotOutcome::NoBudget),
         ("unlimited", b"{\"quota_snapshots\":{\"premium_interactions\":{\"unlimited\":true,\"entitlement\":15000,\"quota_remaining\":100}}}", CopilotOutcome::NoBudget),
-        ("no used field", b"{\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":15000}}}", CopilotOutcome::NoBudget),
+        ("no used field", b"{\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":15000}}}", CopilotOutcome::Unknown),
         ("half a character in the stamp", b"{\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":15000,\"quota_remaining\":100,\"timestamp_utc\":\"\\ud800-11-10T09:25:19Z\"}}}", CopilotOutcome::Failed),
         ("half a character in the reset", b"{\"quota_reset_date_utc\":\"\\ud800-12-01T00:00:00Z\",\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":15000,\"quota_remaining\":100}}}", CopilotOutcome::Failed),
         ("half a character in the reset, no budget", b"{\"quota_reset_date_utc\":\"\\ud800-12-01T00:00:00Z\",\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":0}}}", CopilotOutcome::NoBudget),
         ("half a character in a text nobody reads", b"{\"copilot_plan\":\"\\ud800\",\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":15000,\"quota_remaining\":100}}}", CopilotOutcome::Ok),
         ("half a character in a name", b"{\"\\ud800\":1,\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":15000,\"quota_remaining\":100}}}", CopilotOutcome::Ok),
-        ("half a character in a name, no budget", b"{\"\\ud800\":1}", CopilotOutcome::NoBudget),
-        ("half a character in a name after, no budget", b"{\"quota_snapshots\":5,\"\\ud800\":1}", CopilotOutcome::NoBudget),
+        ("half a character in a name, no budget", b"{\"\\ud800\":1}", CopilotOutcome::Unknown),
+        ("half a character in a name after, no budget", b"{\"quota_snapshots\":5,\"\\ud800\":1}", CopilotOutcome::Unknown),
     ];
     for (name, body, outcome) in rows {
         let body = body.to_vec();

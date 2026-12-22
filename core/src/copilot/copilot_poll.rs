@@ -62,6 +62,8 @@ pub fn run(
 ) -> Result<CopilotPollResult, Cancelled> {
     let mut results = Results::default();
     let mut any_token = false;
+    let mut no_budget = false;
+    let mut unknown = false;
 
     // What a poll comes to when the schedule moves on after `outcome` and no reading came.
     let stopped = |results: &Results, outcome, retry_after, state| {
@@ -129,7 +131,14 @@ pub fn run(
                     return Ok(done(next, ProviderState::Ok, Some(reading), &results));
                 }
                 (CopilotOutcome::Refused, _) => results.set(sign_in.kind, "refused"),
-                (CopilotOutcome::NoBudget, _) => results.set(sign_in.kind, "no-budget"),
+                (CopilotOutcome::NoBudget, _) => {
+                    no_budget = true;
+                    results.set(sign_in.kind, "no-budget");
+                }
+                (CopilotOutcome::Unknown, _) => {
+                    unknown = true;
+                    results.set(sign_in.kind, "unknown");
+                }
                 (CopilotOutcome::RateLimited, _) => {
                     results.set(sign_in.kind, "rate-limited");
                     return Ok(stopped(
@@ -163,7 +172,12 @@ pub fn run(
         }
     }
 
-    let state = if any_token {
+    // An answer that could not be read may be the one with the budget, so it is told first.
+    let state = if unknown {
+        ProviderState::BadAnswer
+    } else if no_budget {
+        ProviderState::NoBudget
+    } else if any_token {
         ProviderState::Refused
     } else {
         ProviderState::NoSignIn

@@ -1,5 +1,5 @@
 //! The shell's side of Core's diagnostics log: the file in the data folder, one entry for each
-//! line, and a cap on how many a run writes. A line is fixed words that name what happened; the
+//! line, and a cap on how many a run writes, its last lines apart. A line is fixed words that name what happened; the
 //! text of an error and a token are never in one.
 use crate::clock;
 use crate::win::local_zone;
@@ -66,17 +66,23 @@ impl Diagnostics {
         self.write(LogLevel::Error, Some(entry), words, None)
     }
 
-    /// As `error`, with a kind name (or a place in the code) as the second line.
-    pub fn error_with_kind(&self, entry: &ErrorCode, words: &str, kind: &str) -> bool {
-        self.write(LogLevel::Error, Some(entry), words, Some(kind))
-    }
-
     /// Writes the line a provider's trace tells: a warn or error with its code, or info.
     pub fn trace(&self, entry: Option<&ErrorCode>, words: &str) -> bool {
         match entry {
             Some(entry) => self.write(entry.level.into(), Some(entry), words, None),
             None => self.info(words),
         }
+    }
+
+    /// As `info`, for the last lines of a run (its exit, the session's end): written also when the
+    /// run has written its share.
+    pub fn last_info(&self, words: &str) -> bool {
+        self.append(LogLevel::Info, None, words, None)
+    }
+
+    /// As `error`, with a kind when there is one, for an error that ends the run. As `last_info`.
+    pub fn last_error(&self, entry: &ErrorCode, words: &str, kind: Option<&str>) -> bool {
+        self.append(LogLevel::Error, Some(entry), words, kind)
     }
 
     fn write(
@@ -89,6 +95,16 @@ impl Diagnostics {
         let Some(event) = self.budget.next(event) else {
             return false;
         };
+        self.append(level, entry, &event, kind)
+    }
+
+    fn append(
+        &self,
+        level: LogLevel,
+        entry: Option<&ErrorCode>,
+        event: &str,
+        kind: Option<&str>,
+    ) -> bool {
         let now = clock::now();
         let Some(offset) = local_zone::offset_at(now).or_else(|| FixedOffset::east_opt(0)) else {
             return false;
@@ -98,8 +114,32 @@ impl Diagnostics {
             std::process::id(),
             level,
             entry.map(|entry| entry.code),
-            &event,
+            event,
             kind,
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sobreiro_core::diagnostics::catalogue;
+
+    #[test]
+    fn the_last_lines_are_written_when_the_share_is_spent() {
+        let folder = std::env::temp_dir().join(format!("sobreiro-last-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        assert!(std::fs::create_dir_all(&folder).is_ok());
+        let log = Diagnostics::new(&folder.join("log.txt"));
+        for _ in 0..LINES_PER_RUN {
+            assert!(log.info("x"));
+        }
+        assert!(!log.info("one too many"));
+        assert!(log.last_info("exit code=0"));
+        assert!(log.last_error(&catalogue::S106, "unhandled-exception", Some("main.rs:1:2")));
+        let text = std::fs::read_to_string(log.path()).unwrap_or_default();
+        assert!(!text.contains("one too many"));
+        assert!(text.contains("exit code=0") && text.contains("main.rs:1:2"));
+        let _ = std::fs::remove_dir_all(&folder);
     }
 }

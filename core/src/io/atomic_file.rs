@@ -28,13 +28,43 @@ pub fn write_all_text(path: &Path, text: &str) -> io::Result<()> {
     )
 }
 
-/// Writes `text` to `path` as UTF-8, after a byte order mark.
+/// As [`write_all_text`], with the text on the disk before it takes the target's place, so
+/// that a power cut leaves the old file or the new one. For the files a user cannot do
+/// without; the wait for the disk is too long for the bridge.
+pub fn write_all_text_synced(path: &Path, text: &str) -> io::Result<()> {
+    replace(
+        path,
+        |temp| {
+            temp.write_all(text.as_bytes())?;
+            temp.sync_all()
+        },
+        ATTEMPTS,
+        RETRY_DELAY,
+    )
+}
+
+/// Copies `from` to `to`, which must not exist yet, and waits until the copy is on the disk.
+pub fn copy_synced(from: &Path, to: &Path) -> io::Result<()> {
+    let mut source = File::open(from)?;
+    let mut copy = File::options().write(true).create_new(true).open(to)?;
+    let result = io::copy(&mut source, &mut copy).and_then(|_| copy.sync_all());
+    if result.is_err() {
+        drop(copy);
+        // Best effort: the error worth reporting is the one above.
+        let _ = std::fs::remove_file(to);
+    }
+    result
+}
+
+/// Writes `text` to `path` as UTF-8, after a byte order mark, synced as
+/// [`write_all_text_synced`] is.
 pub fn write_all_text_with_bom(path: &Path, text: &str) -> io::Result<()> {
     replace(
         path,
         |temp| {
             temp.write_all(&BYTE_ORDER_MARK)?;
-            temp.write_all(text.as_bytes())
+            temp.write_all(text.as_bytes())?;
+            temp.sync_all()
         },
         ATTEMPTS,
         RETRY_DELAY,

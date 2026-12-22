@@ -11,8 +11,8 @@ use crate::limits::Limit;
 use crate::live::live_schedule::LiveSchedule;
 use crate::live::live_usage_client::Cancelled;
 
-/// Takes a poll's reading in. It is called with the time of the call, once, on the thread
-/// that handles the answer.
+/// Takes a poll's reading in. It is called with the time of the call, once. It may wait a
+/// moment for a file, so the shell calls it on the poll's thread (`Finished::keep`).
 ///
 /// `Box<dyn FnOnce(..)>` is a function made while the program runs, which carries what it
 /// needs with it (here the reading and where to put it) and can be called one time. `Send`
